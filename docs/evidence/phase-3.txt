@@ -1,0 +1,159 @@
+Phase 3 gate evidence (subscription-service, SPEC section 7). Generated 2026-12-02 14:58 EST by Claude Code.
+Gate: each of the five reason codes produced with curl; a grant returns 201; Catalog stopped returns 503.
+Auth (8080), Catalog (8082) and Subscription (8083) ran locally with java -jar against the Compose MySQL.
+Users were registered and subscribed through the API (checkout + PAID). Tokens are shown as <name>.
+
+---- Tests run with MySQL unused and JWT_SECRET/MYSQL_* unset:
+$ cd subscription-service && env -u JWT_SECRET -u MYSQL_USER -u MYSQL_PASSWORD ./mvnw -B clean test
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.471 s -- in com.gameflix.subscription.EntitlementServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.771 s -- in com.gameflix.subscription.AdminPathSecurityTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.gameflix.subscription.SubscriptionServiceTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+---- Startup log:
+com.gameflix.subscription.DataSeeder     : Seeded 3 plans.
+com.gameflix.subscription.DataSeeder     : Seeded 3 region currencies.
+
+---- curl transcript, all services up
+== Plans: no token (USD) and with an EU token (EUR)
+$ curl -X GET http://localhost:8083/api/v1/plans
+[{"planId":1,"name":"Essential","tierRank":1,"monthlyPrice":9.99,"annualPrice":99.99,"currency":"USD","concurrentSessions":1},{"planId":2,"name":"Premium","tierRank":2,"monthlyPrice":14.99,"annualPrice":149.99,"currency":"USD","concurrentSessions":2},{"planId":3,"name":"Ultimate","tierRank":3,"monthlyPrice":19.99,"annualPrice":199.99,"currency":"USD","concurrentSessions":3}]
+HTTP 200
+
+$ curl -X GET http://localhost:8083/api/v1/plans -H 'Authorization: Bearer <eu_user>'
+[{"planId":1,"name":"Essential","tierRank":1,"monthlyPrice":9.99,"annualPrice":99.99,"currency":"EUR","concurrentSessions":1},{"planId":2,"name":"Premium","tierRank":2,"monthlyPrice":14.99,"annualPrice":149.99,"currency":"EUR","concurrentSessions":2},{"planId":3,"name":"Ultimate","tierRank":3,"monthlyPrice":19.99,"annualPrice":199.99,"currency":"EUR","concurrentSessions":3}]
+HTTP 200
+
+== Checkout errors: acknowledgement missing (400), unknown plan (404), bad interval (400)
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/checkout -H 'Authorization: Bearer <essential_user>' -d '{"planId":1,"interval":"MONTHLY","withdrawalAcknowledged":false}'
+{"message":"You must accept the withdrawal acknowledgement"}
+HTTP 400
+
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/checkout -H 'Authorization: Bearer <essential_user>' -d '{"planId":99,"interval":"MONTHLY","withdrawalAcknowledged":true}'
+{"message":"Plan not found"}
+HTTP 404
+
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/checkout -H 'Authorization: Bearer <essential_user>' -d '{"planId":1,"interval":"WEEKLY","withdrawalAcknowledged":true}'
+{"message":"Invalid input"}
+HTTP 400
+
+== Checkout Essential (201), another user's confirmation attempt (403), PAID (200), PAID again (409)
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/checkout -H 'Authorization: Bearer <essential_user>' -d '{"planId":1,"interval":"MONTHLY","withdrawalAcknowledged":true}'
+{"subscriptionId":5,"status":"PENDING","checkoutUrl":"/checkout/5/pay"}
+HTTP 201
+
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/5/payment-confirmation -H 'Authorization: Bearer <nosub_user>' -d '{"outcome":"PAID"}'
+{"message":"This subscription belongs to another user"}
+HTTP 403
+
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/5/payment-confirmation -H 'Authorization: Bearer <essential_user>' -d '{"outcome":"PAID"}'
+{"subscriptionId":5,"status":"ACTIVE"}
+HTTP 200
+
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/5/payment-confirmation -H 'Authorization: Bearer <essential_user>' -d '{"outcome":"PAID"}'
+{"message":"This subscription is not waiting for payment"}
+HTTP 409
+
+$ curl -X GET http://localhost:8083/api/v1/subscriptions/current -H 'Authorization: Bearer <essential_user>'
+{"subscriptionId":5,"planName":"Essential","tierRank":1,"status":"ACTIVE","interval":"MONTHLY","currency":"USD","periodEnd":"2027-01-02T19:57:43.849260Z","concurrentSessions":1}
+HTTP 200
+
+== Second checkout while ACTIVE -> 409; current with no subscription -> 404
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/checkout -H 'Authorization: Bearer <essential_user>' -d '{"planId":2,"interval":"ANNUAL","withdrawalAcknowledged":true}'
+{"message":"You already have an active subscription"}
+HTTP 409
+
+$ curl -X GET http://localhost:8083/api/v1/subscriptions/current -H 'Authorization: Bearer <nosub_user>'
+{"message":"No active subscription"}
+HTTP 404
+
+== DECLINED: checkout then decline -> 200 {"status":"DECLINED"}; current still 404
+$ curl -X POST http://localhost:8083/api/v1/subscriptions/6/payment-confirmation -H 'Authorization: Bearer <nosub_user>' -d '{"outcome":"DECLINED"}'
+{"status":"DECLINED"}
+HTTP 200
+
+$ curl -X GET http://localhost:8083/api/v1/subscriptions/current -H 'Authorization: Bearer <nosub_user>'
+{"message":"No active subscription"}
+HTTP 404
+
+(setup: ultimate_user subscribed to plan 3 through checkout + PAID, subscription 7)
+(setup: eu_user subscribed to plan 3 through checkout + PAID, subscription 8)
+
+######## The five reason codes ########
+== 1 NO_SUBSCRIPTION: user without a plan plays game 1 (tier 1)
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <nosub_user>' -d '{"gameId":1}'
+{"reasonCode":"NO_SUBSCRIPTION","message":"Subscribe to play this game."}
+HTTP 403
+
+== 2 TIER_TOO_LOW: Essential user plays game 9 (Starfall Cartographers, tier 3)
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>' -d '{"gameId":9}'
+{"reasonCode":"TIER_TOO_LOW","message":"This game is included with Ultimate. Upgrade to play."}
+HTTP 403
+
+== 3 LICENSE_EXPIRED: Ultimate user plays game 12 (Nebula Courier, license window not open)
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <ultimate_user>' -d '{"gameId":12}'
+{"reasonCode":"LICENSE_EXPIRED","message":"This game has left the GameFlix catalog."}
+HTTP 403
+
+== 4 REGION_BLOCKED: EU Ultimate user plays game 3 (Clockwork Greenhouse, US only)
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <eu_user>' -d '{"gameId":3}'
+{"reasonCode":"REGION_BLOCKED","message":"This game isn't available in your region."}
+HTTP 403
+
+== GRANT: Essential user plays game 1 (tier 1) -> 201
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>' -d '{"gameId":1}'
+{"sessionId":3,"gameId":1,"gameTitle":"Lantern Moth Puzzleworks","startedAt":"2026-12-02T19:57:44.040894Z"}
+HTTP 201
+
+== 5 SESSION_LIMIT: same Essential user (1 session) plays game 2
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>' -d '{"gameId":2}'
+{"reasonCode":"SESSION_LIMIT","message":"Your plan allows 1 person playing at a time. End another session to continue."}
+HTTP 403
+
+== Unknown game -> 404 (from Catalog)
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <ultimate_user>' -d '{"gameId":999}'
+{"message":"Game not found"}
+HTTP 404
+
+######## Sessions (M-06) ########
+$ curl -X GET http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>'
+[{"sessionId":3,"gameId":1,"gameTitle":"Lantern Moth Puzzleworks","startedAt":"2026-12-02T19:57:44.040894Z","lastSeenAt":"2026-12-02T19:57:44.040894Z"}]
+HTTP 200
+
+== Another user tries to end it -> 403; owner ends it -> 204; unknown -> 404; list empty; play again -> 201
+$ curl -X DELETE http://localhost:8083/api/v1/sessions/3 -H 'Authorization: Bearer <ultimate_user>'
+{"message":"You can only end your own sessions"}
+HTTP 403
+
+$ curl -X DELETE http://localhost:8083/api/v1/sessions/3 -H 'Authorization: Bearer <essential_user>'
+
+HTTP 204
+
+$ curl -X DELETE http://localhost:8083/api/v1/sessions/999999 -H 'Authorization: Bearer <essential_user>'
+{"message":"Session not found"}
+HTTP 404
+
+$ curl -X GET http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>'
+[]
+HTTP 200
+
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <essential_user>' -d '{"gameId":2}'
+{"sessionId":4,"gameId":2,"gameTitle":"Velocity Pebble Rally","startedAt":"2026-12-02T19:57:44.135999Z"}
+HTTP 201
+
+== Without a token -> 401; rule E-7 admin path with USER token -> 403
+POST /api/v1/sessions without token -> HTTP 401
+GET /api/v1/admin/subscriptions with USER token -> HTTP 403
+
+---- Catalog stopped (pkill of the catalog JAR; curl localhost:8082/actuator/health -> connection refused)
+== Catalog stopped: Ultimate user asks to play game 1 -> 503, nothing created
+$ curl -X POST http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <ultimate_user>' -d '{"gameId":1}'
+{"message":"GameFlix cannot check access right now. Please try again."}
+HTTP 503
+
+== Sessions of that user afterwards (unchanged)
+$ curl -X GET http://localhost:8083/api/v1/sessions -H 'Authorization: Bearer <ultimate_user>'
+[]
+HTTP 200
+

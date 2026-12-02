@@ -2,8 +2,8 @@
 
 A new session starts here. Updated at the end of every phase.
 
-**Phase in progress:** 3 (Subscription, SPEC section 7)
-**Last updated:** 2026-12-02, end of phase 2
+**Phase in progress:** 4 (Frontend, SPEC section 8)
+**Last updated:** 2026-12-02, end of phase 3
 
 ## Done
 | Phase | Result | Evidence |
@@ -11,6 +11,7 @@ A new session starts here. Updated at the end of every phase.
 | 0 Setup | `auth-service/` copied; 17 of 17 tests pass against the Compose MySQL (port 3307). | `docs/evidence/phase-0.txt` |
 | 1 Auth | Region on account and token, nullable email, admin seed, legacy endpoints. 23 of 23 tests pass (16 integration, 7 Mockito). The four legacy bodies match byte for byte with curl; the decoded token shows `region`. | `docs/evidence/phase-1.txt` |
 | 2 Catalog | Games, genres, search/filter/paging, detail, access rules, seed data. 8 of 8 tests pass with no MySQL and no environment variables. `GET /api/v1/games?q=` returns the 10 visible seeded games. | `docs/evidence/phase-2.txt` |
+| 3 Subscription | Plans, checkout, payment confirmation, current subscription, access decision, sessions. 13 of 13 tests pass with no MySQL. All five reason codes, a 201 grant and a 503 with Catalog stopped produced with curl. | `docs/evidence/phase-3.txt` |
 
 ## Failed or not done
 - GitHub Actions results cannot be checked from this Mac: the `gh` command is not installed.
@@ -18,6 +19,9 @@ A new session starts here. Updated at the end of every phase.
 ## How to run things locally
 - Start MySQL: `docker compose up -d mysql`
 - Run a module's tests with the `.env` values loaded: `scripts/with-env.sh auth ./mvnw test`
+  (Catalog and Subscription tests need neither MySQL nor `.env`: `cd catalog-service && ./mvnw test`)
+- Run a service locally: `scripts/with-env.sh catalog ./mvnw spring-boot:run` (auth, catalog,
+  subscription; ports 8080, 8082, 8083)
 
 ## For Debra to check
 - Phase 1: paste a token into the JWT debugger (jwt.io) and confirm the `region` claim. The

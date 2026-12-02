@@ -1,0 +1,157 @@
+package com.gameflix.subscription;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/**
+ * One user's subscription to a plan, stored as a row of the table {@code subscription}.
+ *
+ * <p>Where it sits: {@link SubscriptionService} creates it at checkout (PENDING) and activates
+ * or deletes it when payment is confirmed; {@link EntitlementService} reads it for the first
+ * access condition.
+ *
+ * <p>Satisfies docs/SPEC.md section 7 (table {@code subscription}). {@code user_id} is a plain
+ * number with no foreign key: users live in the Auth Service's schema.
+ */
+@Entity
+@Table(name = "subscription")
+public class Subscription {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // The Auth Service's user id (the token's "sub"). No foreign key into another schema.
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    // @ManyToOne: many subscriptions can point to one plan. @JoinColumn names the column plan_id.
+    // The plan is loaded together with the subscription (the default for @ManyToOne).
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "plan_id", nullable = false)
+    private Plan plan;
+
+    // @Enumerated(STRING) with VARCHAR(20): the name is stored as text, not a MySQL ENUM (rule E-4).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "billing_interval", nullable = false, columnDefinition = "VARCHAR(20)")
+    private BillingInterval billingInterval;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, columnDefinition = "VARCHAR(20)")
+    private SubscriptionStatus status;
+
+    // The currency of the user's region at checkout, for example "EUR".
+    @Column(name = "currency_code", nullable = false, length = 3)
+    private String currencyCode;
+
+    // When the user ticked the withdrawal acknowledgement, and which wording they agreed to.
+    @Column(name = "withdrawal_acknowledged_at", nullable = false)
+    private Instant withdrawalAcknowledgedAt;
+
+    @Column(name = "policy_version", nullable = false, length = 20)
+    private String policyVersion;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    // Null while PENDING; set to one month or one year after payment.
+    @Column(name = "period_end")
+    private Instant periodEnd;
+
+    /** Empty constructor that JPA needs to build the object when it loads a row. */
+    protected Subscription() {
+    }
+
+    /**
+     * Creates a new PENDING subscription at checkout. It is ACTIVE only after payment.
+     *
+     * @param userId                   the user's id from the token
+     * @param plan                     the chosen plan
+     * @param billingInterval          MONTHLY or ANNUAL
+     * @param currencyCode             the currency of the user's region
+     * @param withdrawalAcknowledgedAt when the acknowledgement was given (the checkout moment)
+     * @param policyVersion            the wording version, "2026-12"
+     * @param createdAt                the checkout moment
+     */
+    public Subscription(Long userId, Plan plan, BillingInterval billingInterval, String currencyCode,
+                        Instant withdrawalAcknowledgedAt, String policyVersion, Instant createdAt) {
+        this.userId = userId;
+        this.plan = plan;
+        this.billingInterval = billingInterval;
+        this.status = SubscriptionStatus.PENDING;
+        this.currencyCode = currencyCode;
+        this.withdrawalAcknowledgedAt = withdrawalAcknowledgedAt;
+        this.policyVersion = policyVersion;
+        this.createdAt = createdAt;
+    }
+
+    /**
+     * Turns a PENDING subscription into an ACTIVE one after payment.
+     *
+     * @param newPeriodEnd when the paid period ends
+     */
+    public void activate(Instant newPeriodEnd) {
+        this.status = SubscriptionStatus.ACTIVE;
+        this.periodEnd = newPeriodEnd;
+    }
+
+    /** @return the database id */
+    public Long getId() {
+        return id;
+    }
+
+    /** @return the owner's user id */
+    public Long getUserId() {
+        return userId;
+    }
+
+    /** @return the plan */
+    public Plan getPlan() {
+        return plan;
+    }
+
+    /** @return MONTHLY or ANNUAL */
+    public BillingInterval getBillingInterval() {
+        return billingInterval;
+    }
+
+    /** @return PENDING, ACTIVE or EXPIRED */
+    public SubscriptionStatus getStatus() {
+        return status;
+    }
+
+    /** @return the currency code */
+    public String getCurrencyCode() {
+        return currencyCode;
+    }
+
+    /** @return when the withdrawal acknowledgement was given */
+    public Instant getWithdrawalAcknowledgedAt() {
+        return withdrawalAcknowledgedAt;
+    }
+
+    /** @return the acknowledgement wording version */
+    public String getPolicyVersion() {
+        return policyVersion;
+    }
+
+    /** @return when the checkout happened */
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    /** @return the end of the paid period, or null while PENDING */
+    public Instant getPeriodEnd() {
+        return periodEnd;
+    }
+}

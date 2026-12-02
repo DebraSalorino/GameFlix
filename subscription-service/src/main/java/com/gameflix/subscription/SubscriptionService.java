@@ -1,0 +1,245 @@
+package com.gameflix.subscription;
+
+import com.gameflix.subscription.dto.CheckoutRequest;
+import com.gameflix.subscription.dto.CheckoutResponse;
+import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
+import com.gameflix.subscription.dto.PaymentConfirmationResponse;
+import com.gameflix.subscription.dto.PlanResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Plans, checkout, the simulated payment, and the current subscription.
+ *
+ * <p>Where it sits: {@link SubscriptionController} → <b>SubscriptionService</b> →
+ * {@link PlanRepository}, {@link RegionCurrencyRepository}, {@link SubscriptionRepository} →
+ * database.
+ *
+ * <p>Satisfies docs/SPEC.md section 7 (plans by region, checkout with the withdrawal
+ * acknowledgement, payment confirmation, current subscription; M-04) and section 11, rule E-5
+ * (payment confirmation is the single method {@link #confirmPayment}, which a Stripe webhook
+ * could call later).
+ */
+// @Service: Spring creates one shared instance of this class and injects it where needed.
+@Service
+public class SubscriptionService {
+
+    // The currency shown when no region is known (no token, or a region without a row).
+    private static final String DEFAULT_CURRENCY = "USD";
+
+    // The version of the acknowledgement wording the user agreed to (docs/SPEC.md section 7).
+    static final String POLICY_VERSION = "2026-12";
+
+    private final PlanRepository planRepository;
+    private final RegionCurrencyRepository regionCurrencyRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final Clock clock;
+
+    /**
+     * @param planRepository           reads plans
+     * @param regionCurrencyRepository maps a region to its currency
+     * @param subscriptionRepository   reads and writes subscriptions
+     * @param clock                    tells the time; tests pass a fixed clock
+     */
+    public SubscriptionService(PlanRepository planRepository,
+                               RegionCurrencyRepository regionCurrencyRepository,
+                               SubscriptionRepository subscriptionRepository,
+                               Clock clock) {
+        this.planRepository = planRepository;
+        this.regionCurrencyRepository = regionCurrencyRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.clock = clock;
+    }
+
+    /**
+     * All plans with prices in the caller's currency.
+     *
+     * @param user the caller, or null when no token was sent
+     * @return the three plans, cheapest first
+     */
+    public List<PlanResponse> listPlans(CurrentUser user) {
+        // Without a token there is no region, so prices are shown in USD.
+        String currency = DEFAULT_CURRENCY;
+        if (user != null) {
+            currency = currencyFor(user.region());
+        }
+
+        // Same numbers in every currency: there is no conversion (docs/SPEC.md section 7).
+        List<PlanResponse> plans = new ArrayList<>();
+        for (Plan plan : planRepository.findAllByOrderByTierRankAsc()) {
+            plans.add(new PlanResponse(plan.getId(), plan.getName(), plan.getTierRank(),
+                    plan.getMonthlyPrice(), plan.getAnnualPrice(), currency, plan.getConcurrentSessions()));
+        }
+        return plans;
+    }
+
+    /**
+     * Starts a checkout: creates a PENDING subscription that becomes ACTIVE only after payment.
+     *
+     * @param user    the caller
+     * @param request the validated plan id and interval, and the acknowledgement flag
+     * @return the new subscription's id and the frontend URL of the simulated payment page
+     * @throws ApiException 400 if the acknowledgement was not given; 404 if the plan does not
+     *                      exist; 409 if the user already has an active subscription
+     */
+    public CheckoutResponse checkout(CurrentUser user, CheckoutRequest request) {
+        Instant now = clock.instant();
+
+        // The user must tick the box that gives up the 14-day right of withdrawal.
+        // Boolean.TRUE.equals(...) is false for both false and a missing (null) value.
+        if (!Boolean.TRUE.equals(request.withdrawalAcknowledged())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "You must accept the withdrawal acknowledgement");
+        }
+
+        // The plan must exist.
+        Optional<Plan> foundPlan = planRepository.findById(request.planId());
+        if (foundPlan.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Plan not found");
+        }
+
+        // One active subscription per user; plan changes are not built (docs/KNOWN_LIMITATIONS.md).
+        if (findCurrent(user.userId(), now).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "You already have an active subscription");
+        }
+
+        // An older, unpaid checkout of the same user is thrown away first, so at most one PENDING
+        // subscription exists per user.
+        List<Subscription> olderPending = subscriptionRepository.findByUserIdAndStatus(user.userId(), SubscriptionStatus.PENDING);
+        subscriptionRepository.deleteAll(olderPending);
+
+        // Store when the acknowledgement was given and which wording it was.
+        Subscription subscription = new Subscription(user.userId(), foundPlan.get(), request.interval(),
+                currencyFor(user.region()), now, POLICY_VERSION, now);
+        Subscription saved = subscriptionRepository.save(subscription);
+
+        return new CheckoutResponse(saved.getId(), SubscriptionStatus.PENDING.name(),
+                "/checkout/" + saved.getId() + "/pay");
+    }
+
+    /**
+     * Checks that a subscription exists and belongs to the caller. The controller calls this
+     * before {@link #confirmPayment}, which itself knows nothing about users (rule E-5).
+     *
+     * @param subscriptionId the subscription's id
+     * @param user           the caller
+     * @throws ApiException 404 if there is no such subscription; 403 if it belongs to someone else
+     */
+    public void requireOwner(Long subscriptionId, CurrentUser user) {
+        Subscription subscription = findSubscription(subscriptionId);
+        // SECURITY: owner only; nobody may pay for or decline someone else's checkout.
+        if (!subscription.getUserId().equals(user.userId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This subscription belongs to another user");
+        }
+    }
+
+    /**
+     * Records the payment result for a PENDING subscription. Rule E-5: the simulated payment page
+     * calls this today; a Stripe webhook controller would call the same method later.
+     *
+     * @param subscriptionId the subscription's id
+     * @param outcome        PAID or DECLINED
+     * @return PAID: the id and status ACTIVE; DECLINED: status DECLINED only
+     * @throws ApiException 404 if there is no such subscription; 409 if it is not PENDING
+     */
+    public PaymentConfirmationResponse confirmPayment(Long subscriptionId, PaymentOutcome outcome) {
+        Subscription subscription = findSubscription(subscriptionId);
+
+        // Only a PENDING subscription can be paid or declined; paying twice is refused.
+        if (subscription.getStatus() != SubscriptionStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "This subscription is not waiting for payment");
+        }
+
+        // DECLINED: the unpaid checkout is removed, as if it never happened.
+        if (outcome == PaymentOutcome.DECLINED) {
+            subscriptionRepository.delete(subscription);
+            return new PaymentConfirmationResponse(null, "DECLINED");
+        }
+
+        // PAID: active for one calendar month or one year from now. ZonedDateTime in UTC is used
+        // because "one month" has no fixed number of seconds; Instant cannot add months.
+        ZonedDateTime nowUtc = ZonedDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        ZonedDateTime periodEnd = nowUtc.plusMonths(1);
+        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
+            periodEnd = nowUtc.plusYears(1);
+        }
+        subscription.activate(periodEnd.toInstant());
+        subscriptionRepository.save(subscription);
+
+        return new PaymentConfirmationResponse(subscription.getId(), subscription.getStatus().name());
+    }
+
+    /**
+     * The caller's ACTIVE subscription whose period end is still ahead.
+     *
+     * @param user the caller
+     * @return its details
+     * @throws ApiException 404 "No active subscription"
+     */
+    public CurrentSubscriptionResponse getCurrentSubscription(CurrentUser user) {
+        Optional<Subscription> current = findCurrent(user.userId(), clock.instant());
+        if (current.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No active subscription");
+        }
+        Subscription subscription = current.get();
+        Plan plan = subscription.getPlan();
+        return new CurrentSubscriptionResponse(subscription.getId(), plan.getName(), plan.getTierRank(),
+                subscription.getStatus().name(), subscription.getBillingInterval().name(),
+                subscription.getCurrencyCode(), subscription.getPeriodEnd(), plan.getConcurrentSessions());
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /**
+     * @param userId the user's id
+     * @param now    the current moment
+     * @return the user's ACTIVE subscription whose period end is after now, if any
+     */
+    private Optional<Subscription> findCurrent(Long userId, Instant now) {
+        Optional<Subscription> latestActive =
+                subscriptionRepository.findFirstByUserIdAndStatusOrderByPeriodEndDesc(userId, SubscriptionStatus.ACTIVE);
+        if (latestActive.isEmpty()) {
+            return Optional.empty();
+        }
+        Instant periodEnd = latestActive.get().getPeriodEnd();
+        if (periodEnd == null || !periodEnd.isAfter(now)) {
+            return Optional.empty();
+        }
+        return latestActive;
+    }
+
+    /**
+     * @param subscriptionId the subscription's id
+     * @return the subscription
+     * @throws ApiException 404 if there is no such subscription
+     */
+    private Subscription findSubscription(Long subscriptionId) {
+        Optional<Subscription> found = subscriptionRepository.findById(subscriptionId);
+        if (found.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Subscription not found");
+        }
+        return found.get();
+    }
+
+    /**
+     * @param region "US", "EU", "UK" or null
+     * @return the region's currency, or USD if the region is unknown or missing
+     */
+    private String currencyFor(String region) {
+        if (region == null) {
+            return DEFAULT_CURRENCY;
+        }
+        Optional<RegionCurrency> found = regionCurrencyRepository.findById(region);
+        if (found.isEmpty()) {
+            return DEFAULT_CURRENCY;
+        }
+        return found.get().getCurrencyCode();
+    }
+}

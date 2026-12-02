@@ -1,0 +1,102 @@
+package com.gameflix.subscription;
+
+import com.gameflix.subscription.dto.CheckoutRequest;
+import com.gameflix.subscription.dto.CheckoutResponse;
+import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
+import com.gameflix.subscription.dto.PaymentConfirmationRequest;
+import com.gameflix.subscription.dto.PaymentConfirmationResponse;
+import com.gameflix.subscription.dto.PlanResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * The plan and subscription endpoints under {@code /api/v1}.
+ *
+ * <p>Where it sits: Spring Security has already checked the token ({@link SecurityConfig}) and
+ * turned it into a {@link CurrentUser}; then <b>controller</b> → {@link SubscriptionService} →
+ * repositories → database. Errors become JSON in {@link GlobalExceptionHandler}.
+ *
+ * <p>Satisfies docs/SPEC.md section 7, "Endpoints" (plans, checkout, payment confirmation,
+ * current subscription; M-04) and rule E-5 (the payment confirmation endpoint is a thin caller of
+ * {@link SubscriptionService#confirmPayment}).
+ */
+// @RestController: return values are written as JSON. @RequestMapping: paths start with /api/v1.
+@RestController
+@RequestMapping("/api/v1")
+public class SubscriptionController {
+
+    private final SubscriptionService subscriptionService;
+
+    /** @param subscriptionService the plan and subscription rules */
+    public SubscriptionController(SubscriptionService subscriptionService) {
+        this.subscriptionService = subscriptionService;
+    }
+
+    /**
+     * The three plans with prices in the caller's currency (public).
+     *
+     * @param user the caller, or null when no token was sent
+     * @return 200 with the plans
+     */
+    // @AuthenticationPrincipal: hands us the CurrentUser that SecurityConfig built from the token,
+    // or null when the request has no token (this path is public).
+    @GetMapping("/plans")
+    public List<PlanResponse> listPlans(@AuthenticationPrincipal CurrentUser user) {
+        return subscriptionService.listPlans(user);
+    }
+
+    /**
+     * Starts a checkout (needs a token).
+     *
+     * @param user    the caller
+     * @param request the plan, interval and acknowledgement
+     * @return 201 with the PENDING subscription and the payment page URL; 400, 404 or 409 on error
+     */
+    // @Valid @RequestBody: build the record from the JSON body and check its rules (failure → 400).
+    @PostMapping("/subscriptions/checkout")
+    public ResponseEntity<CheckoutResponse> checkout(@AuthenticationPrincipal CurrentUser user,
+                                                     @Valid @RequestBody CheckoutRequest request) {
+        CheckoutResponse response = subscriptionService.checkout(user, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Records the simulated payment's result (needs a token; owner only). Stands in for the
+     * Stripe webhook (D-02).
+     *
+     * @param user           the caller
+     * @param subscriptionId the id from the path
+     * @param request        PAID or DECLINED
+     * @return 200 with the new status; 403 if not the owner; 404 if missing; 409 if not PENDING
+     */
+    // @PathVariable: take subscriptionId from the {subscriptionId} part of the path.
+    @PostMapping("/subscriptions/{subscriptionId}/payment-confirmation")
+    public PaymentConfirmationResponse confirmPayment(@AuthenticationPrincipal CurrentUser user,
+                                                      @PathVariable Long subscriptionId,
+                                                      @Valid @RequestBody PaymentConfirmationRequest request) {
+        // SECURITY: check ownership here; confirmPayment itself is user-agnostic (rule E-5).
+        subscriptionService.requireOwner(subscriptionId, user);
+        return subscriptionService.confirmPayment(subscriptionId, request.outcome());
+    }
+
+    /**
+     * The caller's active subscription (needs a token).
+     *
+     * @param user the caller
+     * @return 200 with the subscription; 404 {@code {"message":"No active subscription"}}
+     */
+    @GetMapping("/subscriptions/current")
+    public CurrentSubscriptionResponse getCurrentSubscription(@AuthenticationPrincipal CurrentUser user) {
+        return subscriptionService.getCurrentSubscription(user);
+    }
+}

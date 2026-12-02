@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>Where it sits: a "web slice" test. {@code @WebMvcTest} starts only the web layer (the
  * controller, the exception handler and Spring Security with {@link SecurityConfig}); no database,
- * no JPA and no seed data, so it runs without MySQL (docs/SPEC.md section 9, D-36).
+ * no JPA and no seed data, so it runs without MySQL (docs/SPEC.md section 9, D-37).
  * Requests go through the real security filters via MockMvc.
  */
 // @WebMvcTest: start only the web layer for GameController.
