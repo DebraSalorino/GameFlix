@@ -163,9 +163,9 @@ developer are plain strings (the ERD has a `company` table; record the differenc
 
 | Endpoint | Access | Behaviour | Returns |
 |---|---|---|---|
-| `GET /api/v1/games` | public | Optional `q` (title contains, case-insensitive), `genre` (name), `tier` (1 to 3), `region` (code), `page` (default 0), `size` (default 12, max 48). Only visible games. Newest `release_date` first. | 200 `{"content":[summary],"page","size","totalElements","totalPages"}`; summary = gameId, title, shortDescription, coverImage, genres, tierRequired, leavingSoon |
+| `GET /api/v1/games` | public | Optional `q` (title contains, case-insensitive), `genre` (name), `tier` (1 to 3; shows games whose tier is that value or lower, D-64), `region` (code), `page` (default 0), `size` (default 12, max 48). Only visible games. Newest `release_date` first. | 200 `{"content":[summary],"page","size","totalElements","totalPages"}`; summary = gameId, title, shortDescription, coverImage, genres, tierRequired, leavingSoon |
 | `GET /api/v1/games/{gameId}` | public | Visible games only | 200 summary fields plus longDescription, publisher, developer, releaseDate, permittedRegions; 404 `{"message":"Game not found"}` |
-| `GET /api/v1/games/{gameId}/access-rules` | any valid token | Returns the rules for any game that exists, visible or not | 200 `{"gameId","title","tierRank","licenseStart","licenseEnd","permittedRegions"}`; 404; 401 |
+| `GET /api/v1/games/{gameId}/access-rules` | any valid token | Returns the rules for any PUBLISHED game, whether or not it is inside its licensing window; a game that is not PUBLISHED is 404 (D-63) | 200 `{"gameId","title","tierRank","licenseStart","licenseEnd","permittedRegions"}`; 404; 401 |
 | `GET /api/v1/genres` | public | All genre names, A to Z | 200 array of strings |
 
 ### `GameService` rules (the logic the tests exercise)

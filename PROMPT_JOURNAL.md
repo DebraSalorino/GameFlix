@@ -55,3 +55,17 @@ edited (D-63 records the change).
 
 **What Debra changed and why:**
 
+## P-03 · 2026-12-02 · SPEC.md wording for D-63 and D-64
+
+**Prompt:** "In docs/SPEC.md section 6, make two wording changes so the spec matches the accepted
+decisions, then commit and push: 1. The access-rules row: "Returns the rules for any PUBLISHED
+game, whether or not it is inside its licensing window; a game that is not PUBLISHED is 404
+(D-63)". 2. The GET /api/v1/games row: after "`tier` (1 to 3" add "; shows games whose tier is
+that value or lower, D-64". Record this prompt in PROMPT_JOURNAL.md and clear the open question
+in docs/STATUS.md."
+
+**What was produced:** the two rows of `docs/SPEC.md` section 6 changed exactly as worded; the
+SPEC.md question removed from `docs/STATUS.md` and listed under "Resolved". No code changed.
+
+**What Debra changed and why:**
+

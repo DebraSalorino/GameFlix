@@ -3,7 +3,7 @@
 A new session starts here. Written by Claude Code at the end of the unattended run (D-25).
 
 **Phase in progress:** none. Phases 0 to 6 are done. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-02, after prompt P-02 (D-63 access rules only for PUBLISHED games, D-64
+**Last updated:** 2026-12-02, after prompt P-03 (SPEC.md wording); P-02 (D-63 access rules only for PUBLISHED games, D-64
 "available at tier" filter, SRS numbers, decision statuses)
 **Code state:** feature freeze since phase 5, plus the two changes Debra asked for in P-02.
 54 of 54 automated tests pass. The local stack (`gameflix-final`) is running and healthy at
@@ -69,11 +69,7 @@ the rest are "Pending review".
    `PROMPT_JOURNAL.md`.
 
 ## Questions for Debra
-1. **SPEC.md wording (D-63).** SPEC section 6 still says `/access-rules` "returns the rules for
-   any game that exists, visible or not". It now returns rules for PUBLISHED games only. I left
-   SPEC.md unedited because it is your document; update that table row if you want the spec to
-   match.
-2. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
+1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
    for the 28-table ERD (not in `gameflix-auth-service`).
 
 ## Resolved on 2026-12-02 (prompt P-02)
@@ -82,3 +78,5 @@ the rest are "Pending review".
 - Catalog tier filter: now "available at tier N", tier ≤ N (D-64 replaces D-35).
 - SRS numbers in `docs/KNOWN_LIMITATIONS.md`: filled in from the SRS (supplied by Claude chat).
 - `@WebMvcTest` for the E-7 security tests: accepted (D-37).
+- SPEC.md section 6 now matches D-63 (access rules only for PUBLISHED games) and D-64 (tier
+  filter shows that tier and lower); edited at Debra's request (prompt P-03).
