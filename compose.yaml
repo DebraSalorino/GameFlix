@@ -1,10 +1,19 @@
 # =====================================================================
-# Docker Compose file for the whole GameFlix stack (SPEC.md section 9).
-# Every ${NAME} is filled in from .env (copy .env.example to .env first).
-# Phase 0 holds only MySQL; the four applications are added in phase 5.
+# Docker Compose file for the whole GameFlix stack (docs/SPEC.md section 9).
+# Five containers on one private network:
+#   mysql                - MySQL 8.0, one schema and one account per service, named volume
+#   auth-service         - port 8080, waits for mysql to be healthy
+#   catalog-service      - port 8082, waits for mysql to be healthy
+#   subscription-service - port 8083, waits for mysql to be healthy
+#   web-frontend         - port 8081, waits for the three services to be healthy
 #
-# Start:  docker compose up -d
-# Stop:   docker compose down        (keeps the database volume)
+# Every ${NAME} is filled in from .env (copy .env.example to .env first).
+# The Dockerfiles copy each module's target/*.jar, so build the JARs first:
+#
+#   scripts/build-jars.sh            (runs ./mvnw package in each module)
+#   docker compose up --build -d     (then open http://localhost:8081)
+#   docker compose down              (stops everything, keeps the database)
+#   scripts/demo-reset.sh            (deletes the database volume and starts fresh)
 # =====================================================================
 
 services:
@@ -24,7 +33,7 @@ services:
     volumes:
       # Named volume: the database survives "docker compose down".
       - mysql_data:/var/lib/mysql
-      # Scripts here run once, on an empty volume: they create the schemas and users.
+      # Scripts here run once, on an empty volume: they create the schemas and accounts.
       - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
     networks:
       - gameflix-net
@@ -35,6 +44,107 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 30s
+
+  auth-service:
+    # Built from auth-service/Dockerfile (Java 21 JRE, non-root user 10001).
+    build: ./auth-service
+    ports:
+      - "${AUTH_HOST_PORT:-8080}:8080"
+    environment:
+      # Inside Docker the database is reached by its service name, "mysql", on port 3306.
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/auth?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      # The auth service's own MySQL account (created by 01-schemas.sh).
+      MYSQL_USER: gameflix_auth
+      MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
+      # SECURITY: the signing secret is passed in at start-up, never baked into the image.
+      JWT_SECRET: ${JWT_SECRET}
+      # The administrator account created at first start (SPEC section 5).
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - gameflix-net
+    healthcheck:
+      # "Healthy" means Spring Boot's /actuator/health answers. wget is part of the Alpine image.
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  catalog-service:
+    build: ./catalog-service
+    ports:
+      - "${CATALOG_HOST_PORT:-8082}:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/catalog?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      MYSQL_USER: gameflix_catalog
+      MYSQL_PASSWORD: ${CATALOG_DB_PASSWORD}
+      # SECURITY: the same secret as Auth, used only to CHECK tokens.
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - gameflix-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  subscription-service:
+    build: ./subscription-service
+    ports:
+      - "${SUBSCRIPTION_HOST_PORT:-8083}:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/subscription?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      MYSQL_USER: gameflix_subscription
+      MYSQL_PASSWORD: ${SUBSCRIPTION_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      # Where Catalog is on the Compose network, for the access rules.
+      CATALOG_BASE_URL: http://catalog-service:8082
+      # Seconds before an un-ended play session stops counting (D-21). Raise it in .env for the demo.
+      SESSION_STALE_SECONDS: ${SESSION_STALE_SECONDS:-180}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - gameflix-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  web-frontend:
+    build: ./web-frontend
+    ports:
+      - "${WEB_HOST_PORT:-8081}:8081"
+    environment:
+      # The frontend calls the three services by their Compose names.
+      AUTH_BASE_URL: http://auth-service:8080
+      CATALOG_BASE_URL: http://catalog-service:8082
+      SUBSCRIPTION_BASE_URL: http://subscription-service:8083
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      subscription-service:
+        condition: service_healthy
+    networks:
+      - gameflix-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
       start_period: 30s
 
 volumes:

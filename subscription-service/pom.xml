@@ -17,6 +17,10 @@
 	<description>GameFlix subscriptions, plans and the play access decision</description>
 	<properties>
 		<java.version>21</java.version>
+		<!-- SECURITY: Spring Boot 4.1.1 brings embedded Tomcat 11.0.24, which Trivy reports with four
+		     CRITICAL CVEs (CVE-2026-65182, -65637, -65905, -68525). Overriding Boot's tomcat.version
+		     property pulls the patched 11.0.29 while keeping Spring Boot itself at 4.1.1 (D-54). -->
+		<tomcat.version>11.0.29</tomcat.version>
 	</properties>
 	<dependencies>
 		<!-- The seven dependencies every API service has (docs/SPEC.md section 4). -->
