@@ -1,0 +1,60 @@
+Phase 1 gate evidence (auth-service, SPEC section 5). Generated 2026-12-02 14:40 EST by Claude Code.
+Gate: new tests pass; a token shows region; the four legacy responses match byte for byte with curl.
+The service ran locally (java -jar) against the Compose MySQL schema auth.
+
+---- Tests: scripts/with-env.sh auth ./mvnw -B clean test (summary lines)
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.711 s -- in com.gameflix.auth.AuthApiTests
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.137 s -- in com.gameflix.auth.AuthServiceTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+---- curl transcript
+== Legacy POST /register (new username) -> expect 200 {"message":"User registered successfully"}
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"legacy_144021","password":"correct-horse-battery"} http://localhost:8080/register
+{"message":"User registered successfully"}
+HTTP 200
+
+== Legacy POST /register (same username, upper case) -> expect 409 {"message":"Username already exists"}
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"LEGACY_144021","password":"correct-horse-battery"} http://localhost:8080/register
+{"message":"Username already exists"}
+HTTP 409
+
+== Legacy POST /login (right password) -> expect 200 {"message":"Login successful"}
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"legacy_144021","password":"correct-horse-battery"} http://localhost:8080/login
+{"message":"Login successful"}
+HTTP 200
+
+== Legacy POST /login (wrong password) -> expect 401 {"message":"Invalid username or password"}
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"legacy_144021","password":"wrong-password-123"} http://localhost:8080/login
+{"message":"Invalid username or password"}
+HTTP 401
+
+== Byte-for-byte check of the four bodies (od -c of each body)
+0000000    {   "   m   e   s   s   a   g   e   "   :   "   I   n   v   a
+0000020    l   i   d       u   s   e   r   n   a   m   e       o   r    
+0000040    p   a   s   s   w   o   r   d   "   }                        
+
+== POST /api/auth/register with region EU -> expect 201 with region EU
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"eu_144021","email":"eu_144021@example.com","password":"correct-horse-battery","region":"EU"} http://localhost:8080/api/auth/register
+{"id":4,"username":"eu_144021","email":"eu_144021@example.com","role":"USER","region":"EU","createdAt":"2026-12-02T19:40:22.871393Z"}
+HTTP 201
+
+== POST /api/auth/register with region XX -> expect 400
+$ curl -s -w \nHTTP %{http_code} -H Content-Type: application/json -d {"username":"xx_144021","email":"xx_144021@example.com","password":"correct-horse-battery","region":"XX"} http://localhost:8080/api/auth/register
+{"message":"Invalid input","errors":{"region":"must be US, EU or UK"}}
+HTTP 400
+
+== POST /api/auth/login -> token; decoded payload (token itself not shown)
+header:  {"alg":"HS256"}
+payload: {"iss":"gameflix-auth","sub":"4","role":"USER","exp":1796241323,"region":"EU","iat":1796240423}
+
+== GET /api/users/me with that token -> expect region EU
+{"id":4,"username":"eu_144021","email":"eu_144021@example.com","role":"USER","region":"EU","createdAt":"2026-12-02T19:40:22.871393Z"}
+HTTP 200
+
+== GET /actuator/health (public)
+{"groups":["liveness","readiness"],"status":"UP"}
+HTTP 200
+
+---- Startup log line from DataSeeder (administrator seeded from ADMIN_EMAIL / ADMIN_PASSWORD)
+com.gameflix.auth.DataSeeder             : Administrator account created.

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * The JSON body of {@code POST /api/auth/register}, for example
- * {@code {"username":"debra_s","email":"debra@example.com","password":"correct-horse-battery"}}.
+ * {@code {"username":"debra_s","email":"debra@example.com","password":"correct-horse-battery","region":"EU"}}.
  *
  * <p>Where it sits: Spring turns the request JSON into this record before
  * {@code AuthController.register} runs; {@code @Valid} there checks the rules below. Any broken
@@ -21,6 +21,7 @@ import jakarta.validation.constraints.Size;
  *                 letter or digit (SRS REQ-ACC-001 to 003)
  * @param email    a valid email address of at most 254 characters
  * @param password 12 to 64 characters; never trimmed or changed
+ * @param region   optional: "US", "EU" or "UK"; missing means "US" (docs/SPEC.md section 5, M-01)
  */
 public record RegisterRequest(
         // @NotBlank: must be present and not just spaces. @Pattern: must match the regular expression.
@@ -40,5 +41,10 @@ public record RegisterRequest(
         // everything after 72 bytes, so a longer password would not be fully protected.
         @NotBlank
         @Size(min = 12, max = 64)
-        String password) {
+        String password,
+
+        // Optional, so there is no @NotBlank: a missing region (null) passes and AuthService uses
+        // "US". Any value that is present must be exactly US, EU or UK (lower case "us" is refused).
+        @Pattern(regexp = "US|EU|UK", message = "must be US, EU or UK")
+        String region) {
 }

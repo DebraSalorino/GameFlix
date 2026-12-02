@@ -19,7 +19,8 @@ import java.time.Instant;
  * the {@code JwtDecoder} bean in {@link SecurityConfig}, not here.
  *
  * <p>Satisfies SPEC.md section 4 ("JWT": HS256, claims iss/sub/role/iat/exp only, 900-second
- * lifetime) and the assignment requirement "signed JWT with exp".
+ * lifetime) and the assignment requirement "signed JWT with exp". The final build adds the
+ * {@code region} claim (docs/SPEC.md sections 4 and 5, M-01).
  */
 // @Service: tells Spring to create one shared instance of this class and inject it where needed.
 @Service
@@ -49,14 +50,16 @@ public class TokenService {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusSeconds(ttlSeconds);
 
-        // SECURITY: only these five claims. The payload is Base64URL-encoded, not encrypted, so
-        // anyone holding the token can read it: no email, username or password goes in here.
+        // SECURITY: only these six claims (docs/SPEC.md section 4). The payload is Base64URL-encoded,
+        // not encrypted, so anyone holding the token can read it: no email, username or password
+        // goes in here. "region" lets Catalog and Subscription apply regional rules on their own.
         // builder() starts an empty claim set, each line below adds one claim, and build()
         // finishes it. (Spring Security's API requires this "builder" style for claims.)
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("gameflix-auth")
                 .subject(String.valueOf(user.getId()))
                 .claim("role", user.getRole().name())
+                .claim("region", user.getRegion())
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
                 .build();

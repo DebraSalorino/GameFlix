@@ -80,6 +80,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // SECURITY: registering and logging in must work without a token.
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        // SECURITY: the legacy course endpoints are public too (docs/SPEC.md
+                        // section 5). They return no token, so they open nothing else.
+                        .requestMatchers(HttpMethod.POST, "/register", "/login").permitAll()
+                        // SECURITY: the health check is public so Docker and CI can call it; only
+                        // /actuator/health is exposed (application.properties), nothing else.
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // SECURITY: everything else, including /api/users/me, needs a valid token.
                         .anyRequest().authenticated())
                 // SECURITY: read "Authorization: Bearer <jwt>" and check it with the JwtDecoder bean.

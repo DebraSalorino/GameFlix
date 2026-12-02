@@ -24,7 +24,8 @@ import java.time.temporal.ChronoUnit;
  *
  * <p>Satisfies SPEC.md section 3 (the {@code users} table) and the assignment requirements
  * "MySQL via Spring Data JPA", "password column sized for the hash (VARCHAR(255))" and
- * "email uniqueness by database constraint".
+ * "email uniqueness by database constraint", plus the {@code region} column and nullable email
+ * of the final build (docs/SPEC.md section 5, M-01, M-02).
  */
 // @Entity: tells JPA (Java Persistence API) that this class maps to a database table.
 @Entity
@@ -48,8 +49,10 @@ public class User {
     @Column(name = "username", nullable = false, length = 30)
     private String username;
 
-    // 254 characters is the longest valid email address.
-    @Column(name = "email", nullable = false, length = 254)
+    // 254 characters is the longest valid email address. Nullable (SPEC section 5, D-22): accounts
+    // created through the legacy POST /register have no email. MySQL allows many NULLs under the
+    // uk_users_email unique key, so the "one account per email" rule still holds for real emails.
+    @Column(name = "email", nullable = true, length = 254)
     private String email;
 
     // SECURITY: holds the encoded bcrypt hash ("{bcrypt}$2a$12$...", 68 characters), never the
@@ -59,9 +62,17 @@ public class User {
 
     // @Enumerated(STRING): store the enum's name ("USER"), not its position number, so reordering
     // the enum later can't silently change anyone's role. Every new account starts as USER.
+    // columnDefinition VARCHAR(20): a plain text column instead of a MySQL ENUM, so a new role
+    // later needs no schema change (SPEC section 11, rule E-4).
     @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false)
-    private Role role = Role.USER;
+    @Column(name = "role", nullable = false, columnDefinition = "VARCHAR(20)")
+    private Role role;
+
+    // The account's region, "US", "EU" or "UK" (SPEC section 5, M-01). It goes into the token so
+    // Catalog and Subscription can apply regional rules without calling this service.
+    // columnDefinition spells out the column SPEC section 5 asks for, including the default.
+    @Column(name = "region", nullable = false, columnDefinition = "VARCHAR(2) NOT NULL DEFAULT 'US'")
+    private String region;
 
     // When the account was created, in UTC. updatable = false: never changed after the insert.
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -78,13 +89,17 @@ public class User {
      * Creates a new, not-yet-saved account. The id and createdAt are filled in when it is saved.
      *
      * @param username     the validated username
-     * @param email        the email, already trimmed and lower-cased
+     * @param email        the email, already trimmed and lower-cased, or null for a legacy account
      * @param passwordHash the encoded password hash (never the plaintext password)
+     * @param region       "US", "EU" or "UK"
+     * @param role         USER for every registration; ADMIN only for the seeded administrator
      */
-    public User(String username, String email, String passwordHash) {
+    public User(String username, String email, String passwordHash, String region, Role role) {
         this.username = username;
         this.email = email;
         this.password = passwordHash;
+        this.region = region;
+        this.role = role;
     }
 
     /**
@@ -112,7 +127,7 @@ public class User {
         return username;
     }
 
-    /** @return the normalized (trimmed, lower-case) email */
+    /** @return the normalized (trimmed, lower-case) email, or null for a legacy account */
     public String getEmail() {
         return email;
     }
@@ -125,6 +140,11 @@ public class User {
     /** @return the account's role */
     public Role getRole() {
         return role;
+    }
+
+    /** @return the account's region code: "US", "EU" or "UK" */
+    public String getRegion() {
+        return region;
     }
 
     /** @return when the account was created (UTC) */

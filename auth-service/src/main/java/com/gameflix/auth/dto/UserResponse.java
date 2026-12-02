@@ -7,7 +7,7 @@ import java.time.Instant;
 /**
  * The public view of an account, returned by {@code POST /api/auth/register} (201) and
  * {@code GET /api/users/me} (200), for example
- * {@code {"id":1,"username":"debra_s","email":"debra@example.com","role":"USER","createdAt":"2026-10-18T20:15:00Z"}}.
+ * {@code {"id":1,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","createdAt":"2026-10-18T20:15:00Z"}}.
  *
  * <p>Where it sits: the service builds it from a {@link User} and the controller returns it.
  *
@@ -16,12 +16,13 @@ import java.time.Instant;
  *
  * @param id        the database id
  * @param username  the username
- * @param email     the normalized email
+ * @param email     the normalized email (null for an account made through the legacy POST /register)
  * @param role      the role name, "USER" or "ADMIN"
+ * @param region    the region code, "US", "EU" or "UK" (docs/SPEC.md section 5, M-01)
  * @param createdAt when the account was created (UTC), written as an ISO-8601 string
  */
 // SECURITY: there is deliberately no password field, so the hash can never be sent to a client.
-public record UserResponse(Long id, String username, String email, String role, Instant createdAt) {
+public record UserResponse(Long id, String username, String email, String role, String region, Instant createdAt) {
 
     /**
      * Copies the safe fields of a {@link User} into a response.
@@ -35,6 +36,7 @@ public record UserResponse(Long id, String username, String email, String role, 
                 user.getUsername(),
                 user.getEmail(),
                 user.getRole().name(),
+                user.getRegion(),
                 user.getCreatedAt());
     }
 }

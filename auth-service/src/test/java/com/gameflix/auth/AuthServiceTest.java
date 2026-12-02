@@ -1,5 +1,7 @@
 package com.gameflix.auth;
 
+import com.gameflix.auth.dto.LegacyLoginRequest;
+import com.gameflix.auth.dto.LegacyRegisterRequest;
 import com.gameflix.auth.dto.LoginRequest;
 import com.gameflix.auth.dto.RegisterRequest;
 import com.gameflix.auth.dto.TokenResponse;
@@ -16,6 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -81,7 +84,7 @@ class AuthServiceTest {
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         RegisterRequest request =
-                new RegisterRequest("debra_s", "  Debra@Example.COM ", "correct-horse-battery");
+                new RegisterRequest("debra_s", "  Debra@Example.COM ", "correct-horse-battery", null);
 
         UserResponse response = authService.register(request);
 
@@ -95,6 +98,8 @@ class AuthServiceTest {
         assertNotEquals("correct-horse-battery", savedUser.getValue().getPassword());
         assertEquals("debra@example.com", response.email());
         assertEquals("USER", response.role());
+        // No region was sent, so the default US is stored (docs/SPEC.md section 5).
+        assertEquals("US", savedUser.getValue().getRegion());
     }
 
     /**
@@ -103,7 +108,7 @@ class AuthServiceTest {
      */
     @Test
     void login_correctPassword_returnsTokenFromTokenService() {
-        User storedUser = new User("debra_s", "debra@example.com", FAKE_HASH);
+        User storedUser = new User("debra_s", "debra@example.com", FAKE_HASH, "US", Role.USER);
         TokenResponse expectedToken = new TokenResponse("fake.jwt.value", "Bearer", 900);
         when(userRepository.findByEmail("debra@example.com")).thenReturn(Optional.of(storedUser));
         when(passwordEncoder.matches("correct-horse-battery", FAKE_HASH)).thenReturn(true);
@@ -123,7 +128,7 @@ class AuthServiceTest {
      */
     @Test
     void login_wrongPassword_throwsGenericError_andCreatesNoToken() {
-        User storedUser = new User("debra_s", "debra@example.com", FAKE_HASH);
+        User storedUser = new User("debra_s", "debra@example.com", FAKE_HASH, "US", Role.USER);
         when(userRepository.findByEmail("debra@example.com")).thenReturn(Optional.of(storedUser));
         when(passwordEncoder.matches("wrong-password-123", FAKE_HASH)).thenReturn(false);
 
@@ -169,5 +174,46 @@ class AuthServiceTest {
         Optional<UserResponse> result = authService.findUserById(999L);
 
         assertTrue(result.isEmpty());
+    }
+
+    /**
+     * Rule tested (docs/SPEC.md section 5, M-02): the legacy POST /register creates an account
+     * with no email, region US and role USER, and stores the password hash, never the password.
+     * Sends: LegacyRegisterRequest("legacy_user", "correct-horse-battery").
+     * Expects: the User handed to the repository has a null email, region US, role USER and the hash.
+     */
+    @Test
+    void legacyRegister_storesNoEmail_regionUS_roleUSER_andHash() {
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        authService.legacyRegister(new LegacyRegisterRequest("legacy_user", "correct-horse-battery"));
+
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).saveAndFlush(savedUser.capture());
+        assertEquals("legacy_user", savedUser.getValue().getUsername());
+        assertNull(savedUser.getValue().getEmail());
+        assertEquals("US", savedUser.getValue().getRegion());
+        assertEquals(Role.USER, savedUser.getValue().getRole());
+        assertEquals(FAKE_HASH, savedUser.getValue().getPassword());
+    }
+
+    /**
+     * EDGE CASE. Rule tested (docs/SPEC.md section 5, M-02): the legacy POST /login with an
+     * unknown username fails with the generic error and still runs exactly one password
+     * comparison, against the dummy hash.
+     * Sends: LegacyLoginRequest("nobody_here", "any-password-123").
+     * Expects: InvalidCredentialsException and one matches() call with the dummy hash.
+     */
+    @Test
+    void legacyLogin_unknownUsername_throws_andRunsOneHashCheck() {
+        when(userRepository.findByUsername("nobody_here")).thenReturn(Optional.empty());
+
+        assertThrows(
+                InvalidCredentialsException.class,
+                () -> authService.legacyLogin(new LegacyLoginRequest("nobody_here", "any-password-123")));
+
+        // SECURITY: exactly one comparison (verify defaults to "called once"), against the dummy hash.
+        verify(passwordEncoder).matches("any-password-123", FAKE_HASH);
     }
 }

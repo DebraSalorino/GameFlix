@@ -13,7 +13,7 @@ import java.util.Optional;
  * ({@code /api/users/me}).
  *
  * <p>Satisfies SPEC.md section 3 ("UserRepository extends JpaRepository&lt;User, Long&gt; with
- * findByEmail").
+ * findByEmail"), plus {@code findByUsername} for the legacy login (docs/SPEC.md section 5).
  */
 // JpaRepository<User, Long>: "a repository of User objects whose id (primary key) is a Long".
 // Extending it gives us save, find, delete and count methods without writing any SQL.
@@ -27,4 +27,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return the matching user, or an empty Optional if no account uses this email
      */
     Optional<User> findByEmail(String email);
+
+    /**
+     * Finds the account with this username, for the legacy {@code POST /login} (SPEC section 5, M-02).
+     * The column's collation (utf8mb4_0900_ai_ci, MySQL's default) ignores letter case, so
+     * "Debra_S" finds "debra_s".
+     *
+     * @param username the username as the client sent it
+     * @return the matching user, or an empty Optional if no account has this username
+     */
+    Optional<User> findByUsername(String username);
 }

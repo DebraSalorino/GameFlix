@@ -1,5 +1,7 @@
 package com.gameflix.auth;
 
+import com.gameflix.auth.dto.LegacyLoginRequest;
+import com.gameflix.auth.dto.LegacyRegisterRequest;
 import com.gameflix.auth.dto.LoginRequest;
 import com.gameflix.auth.dto.RegisterRequest;
 import com.gameflix.auth.dto.TokenResponse;
@@ -19,12 +21,17 @@ import java.util.UUID;
  *
  * <p>Satisfies SPEC.md section 3 (409 comes from the database constraint, no @Transactional here)
  * and section 4 ("Password hashing": bcrypt, one matches() per login, dummy hash for unknown emails).
+ * The final build adds the account region (docs/SPEC.md section 5, M-01) and the legacy register
+ * and login used by {@link LegacyAuthController} (M-02).
  */
 // @Service: tells Spring to create one shared instance of this class and inject it where needed.
 // Deliberately NOT @Transactional (SPEC.md section 3): saveAndFlush already runs in its own
 // transaction, which rolls back cleanly when the insert breaks a unique constraint.
 @Service
 public class AuthService {
+
+    // The region an account gets when none is chosen (docs/SPEC.md section 5).
+    private static final String DEFAULT_REGION = "US";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -63,7 +70,15 @@ public class AuthService {
         // SECURITY: store only the bcrypt hash. The password itself is used exactly as typed (never trimmed).
         String passwordHash = passwordEncoder.encode(request.password());
 
-        User newUser = new User(request.username(), normalizedEmail, passwordHash);
+        // The region is optional; a missing one means US (docs/SPEC.md section 5).
+        // RegisterRequest has already refused anything other than US, EU or UK.
+        String region = request.region();
+        if (region == null) {
+            region = DEFAULT_REGION;
+        }
+
+        // Every self-registered account is an ordinary USER; ADMIN is only ever seeded (DataSeeder).
+        User newUser = new User(request.username(), normalizedEmail, passwordHash, region, Role.USER);
 
         // Insert right away (flush) so a duplicate email or username fails here, inside the
         // repository's own transaction. We do not check "does this email exist?" first: two
@@ -105,6 +120,65 @@ public class AuthService {
         }
 
         return tokenService.createToken(user);
+    }
+
+    /**
+     * Creates an account through the legacy {@code POST /register} (docs/SPEC.md section 5, M-02).
+     * The account has no email, region US and role USER; the password is hashed exactly as in
+     * {@link #register}.
+     *
+     * @param request the validated username and password
+     * @throws org.springframework.dao.DataIntegrityViolationException if the username is already
+     *         taken in any letter case; {@link GlobalExceptionHandler} turns it into
+     *         409 "Username already exists"
+     */
+    public void legacyRegister(LegacyRegisterRequest request) {
+        // SECURITY: store only the bcrypt hash, as the main registration does.
+        String passwordHash = passwordEncoder.encode(request.password());
+
+        // No email (null): the legacy contract has none (D-22). Region US is the default.
+        User newUser = new User(request.username(), null, passwordHash, DEFAULT_REGION, Role.USER);
+
+        // As in register(): no "does this username exist?" check first. The uk_users_username
+        // constraint decides, and it ignores letter case because of the column's collation.
+        userRepository.saveAndFlush(newUser);
+    }
+
+    /**
+     * Checks a username and password for the legacy {@code POST /login} (docs/SPEC.md section 5,
+     * M-02). No token is issued; the caller only learns whether the pair is right.
+     *
+     * @param request the username and password, possibly missing (the legacy contract answers 401
+     *                for anything that is not a matching pair)
+     * @throws InvalidCredentialsException for every failure (→ 401 "Invalid username or password")
+     */
+    public void legacyLogin(LegacyLoginRequest request) {
+        String username = request.username();
+        String password = request.password();
+
+        // A missing password still costs one bcrypt check, so every failure takes the same time.
+        // An empty string is used in its place because matches() refuses null.
+        if (password == null) {
+            password = "";
+        }
+
+        // Look the account up only when a username was sent.
+        Optional<User> foundUser = Optional.empty();
+        if (username != null && !username.isBlank()) {
+            foundUser = userRepository.findByUsername(username);
+        }
+
+        // SECURITY: exactly one password comparison whether or not the username exists, against
+        // the dummy hash when it does not, so timing does not reveal which usernames exist.
+        if (foundUser.isEmpty()) {
+            passwordEncoder.matches(password, dummyPasswordHash);
+            throw new InvalidCredentialsException();
+        }
+
+        boolean passwordMatches = passwordEncoder.matches(password, foundUser.get().getPassword());
+        if (!passwordMatches) {
+            throw new InvalidCredentialsException();
+        }
     }
 
     /**

@@ -2,6 +2,7 @@ package com.gameflix.auth;
 
 import com.gameflix.auth.dto.ErrorResponse;
 import com.gameflix.auth.dto.ValidationErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,12 +23,18 @@ import java.util.Map;
  * (401s for bad tokens never reach here; Spring Security sends those before any controller runs.)
  *
  * <p>Satisfies SPEC.md section 4 ("Error handling") and section 3 (409 chosen by constraint name),
- * plus the assignment requirements for the 400, 401 and 409 status codes.
+ * plus the assignment requirements for the 400, 401 and 409 status codes. The final build adds
+ * the legacy wording for {@code POST /register} and {@code POST /login} (docs/SPEC.md section 5,
+ * M-02): the message is chosen by which endpoint was called.
  */
 // @RestControllerAdvice: the @ExceptionHandler methods in this class apply to every controller,
 // and their return values are written as JSON.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // The two legacy paths (LegacyAuthController). Their errors use the course's own wording.
+    private static final String LEGACY_REGISTER_PATH = "/register";
+    private static final String LEGACY_LOGIN_PATH = "/login";
 
     /**
      * A request body broke a validation rule (for example, an 11-character password).
@@ -63,11 +70,14 @@ public class GlobalExceptionHandler {
     /**
      * The database refused an insert because a unique constraint was broken.
      *
-     * @param ex the database error; its root cause names the violated constraint
-     * @return 409 with "Email already registered", "Username already taken" or "Already registered"
+     * @param ex      the database error; its root cause names the violated constraint
+     * @param request the HTTP request, used to tell the legacy {@code POST /register} apart
+     * @return 409 with "Email already registered", "Username already taken" or "Already registered";
+     *         for the legacy {@code POST /register}, "Username already exists"
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponse> handleDuplicate(DataIntegrityViolationException ex) {
+    public ResponseEntity<ErrorResponse> handleDuplicate(DataIntegrityViolationException ex,
+                                                         HttpServletRequest request) {
         // Exceptions get wrapped as they travel up: MySQL's error is wrapped by Hibernate's,
         // which is wrapped by Spring's. getMostSpecificCause() unwraps to the innermost one,
         // MySQL's own error, whose message looks like:
@@ -80,7 +90,11 @@ public class GlobalExceptionHandler {
         }
 
         String clientMessage = "Already registered";
-        if (databaseMessage.contains("uk_users_email")) {
+        boolean legacyRegister = LEGACY_REGISTER_PATH.equals(request.getRequestURI());
+        if (legacyRegister && databaseMessage.contains("uk_users_username")) {
+            // The legacy contract's exact wording (docs/SPEC.md section 5).
+            clientMessage = "Username already exists";
+        } else if (databaseMessage.contains("uk_users_email")) {
             clientMessage = "Email already registered";
         } else if (databaseMessage.contains("uk_users_username")) {
             clientMessage = "Username already taken";
@@ -92,13 +106,20 @@ public class GlobalExceptionHandler {
     /**
      * The email was unknown or the password was wrong.
      *
-     * @param ex the login failure (which of the two is deliberately not recorded)
-     * @return 401 with {@code {"message":"Invalid email or password"}}
+     * @param ex      the login failure (which of the two is deliberately not recorded)
+     * @param request the HTTP request, used to tell the legacy {@code POST /login} apart
+     * @return 401 with {@code {"message":"Invalid email or password"}}, or for the legacy
+     *         {@code POST /login}, {@code {"message":"Invalid username or password"}}
      */
     @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
-        // SECURITY: one generic message for both cases, so nobody can probe which emails exist.
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ErrorResponse("Invalid email or password"));
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex,
+                                                                  HttpServletRequest request) {
+        // SECURITY: one generic message for every failure, so nobody can probe which accounts exist.
+        String clientMessage = "Invalid email or password";
+        if (LEGACY_LOGIN_PATH.equals(request.getRequestURI())) {
+            // The legacy contract logs in by username, so its wording names the username.
+            clientMessage = "Invalid username or password";
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(clientMessage));
     }
 }

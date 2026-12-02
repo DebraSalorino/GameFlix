@@ -34,15 +34,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The 12 automated tests from SPEC.md section 6. Together they are the evidence for the
+ * The 16 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
+ * legacy-endpoint tests. Together they are the evidence for the
  * assignment's six required cases (successful registration, duplicate email, successful login,
  * wrong password, /me with a valid token, /me with a tampered token) plus the hashed-password,
- * expired-token and CORS checks.
+ * expired-token and CORS checks. The final build adds the account region to several of them and
+ * four tests of the legacy {@code POST /register} and {@code POST /login} (docs/SPEC.md section 5).
  *
  * <p>Where it sits: these tests start the whole application (controllers, services, Spring
  * Security, JPA) against the real MySQL database {@code auth_test}, and send HTTP requests through
@@ -98,8 +101,9 @@ class AuthApiTests {
 
     /**
      * Required case 1: successful registration.
-     * Sends POST /api/auth/register with a valid username, email and password.
-     * Expects 201 and the user JSON (id, username, email, role USER, createdAt) with no password field.
+     * Sends POST /api/auth/register with a valid username, email, password and region "EU".
+     * Expects 201 and the user JSON (id, username, email, role USER, region EU, createdAt) with no
+     * password field.
      */
     // @Test: JUnit runs this method as one test. "throws Exception": MockMvc's methods can throw
     // checked exceptions; letting them escape simply makes the test fail with the error shown.
@@ -108,9 +112,11 @@ class AuthApiTests {
     void register_success_returns201_withoutPassword() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerJson(USERNAME, EMAIL, PASSWORD)))
+                        .content("{\"username\":\"" + USERNAME + "\",\"email\":\"" + EMAIL
+                                + "\",\"password\":\"" + PASSWORD + "\",\"region\":\"EU\"}"))
                 .andDo(print())
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.region").value("EU"))
                 .andExpect(jsonPath("$.id").value(notNullValue()))
                 .andExpect(jsonPath("$.username").value(USERNAME))
                 .andExpect(jsonPath("$.email").value(EMAIL))
@@ -144,6 +150,8 @@ class AuthApiTests {
      * {"message":"Invalid input","errors":{"password":"size must be between 12 and 64"}}.
      * Request 2: malformed JSON → 400 with {"message":"Invalid input"}; also confirms the exception
      * Spring throws for an unreadable body is HttpMessageNotReadableException (SPEC.md section 4).
+     * Request 3: a valid body with region "XX" → 400 with an error for the region field
+     * (docs/SPEC.md section 5: anything other than US, EU or UK is 400).
      */
     @Test
     void register_invalidInput_returns400() throws Exception {
@@ -167,6 +175,16 @@ class AuthApiTests {
 
         // Confirm which exception reached GlobalExceptionHandler for the malformed body.
         assertInstanceOf(HttpMessageNotReadableException.class, malformedResult.getResolvedException());
+
+        // Request 3: an unknown region code.
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + USERNAME + "\",\"email\":\"" + EMAIL
+                                + "\",\"password\":\"" + PASSWORD + "\",\"region\":\"XX\"}"))
+                .andDo(print())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid input"))
+                .andExpect(jsonPath("$.errors.region").value("must be US, EU or UK"));
     }
 
     // ------------------------------------------------------------------ login
@@ -176,7 +194,8 @@ class AuthApiTests {
      * Registers a user, then sends POST /api/auth/login with the right email and password.
      * Expects 200 with accessToken, tokenType "Bearer" and expiresIn 900. Then checks the token
      * with the app's own JwtDecoder (which verifies the HS256 signature) and asserts that exp is
-     * present and that no email or password claim is in the payload.
+     * present, that the region claim is "US" (the default; docs/SPEC.md section 5), and that no
+     * email or password claim is in the payload.
      */
     @Test
     void login_success_returns200_withSignedTokenHavingExp() throws Exception {
@@ -201,6 +220,9 @@ class AuthApiTests {
         // exp must exist and be 900 seconds after iat.
         assertNotNull(decodedToken.getExpiresAt());
         assertEquals(decodedToken.getIssuedAt().plusSeconds(900), decodedToken.getExpiresAt());
+
+        // The token carries the account's region (no region was sent, so the default US).
+        assertEquals("US", decodedToken.getClaimAsString("region"));
 
         // SECURITY: the payload is readable by anyone, so it must not contain personal data.
         assertFalse(decodedToken.hasClaim("email"));
@@ -260,8 +282,8 @@ class AuthApiTests {
     /**
      * Required case 5: /me with a valid token.
      * Registers, logs in, then sends GET /api/users/me with "Authorization: Bearer <token>".
-     * Expects 200 with the same user JSON the register call returned (including the same createdAt),
-     * and no password field.
+     * Expects 200 with the same user JSON the register call returned (including the same createdAt
+     * and region "US"), and no password field.
      */
     @Test
     void me_validToken_returns200_withOwnProfile() throws Exception {
@@ -278,6 +300,7 @@ class AuthApiTests {
                 .andExpect(jsonPath("$.username").value(USERNAME))
                 .andExpect(jsonPath("$.email").value(EMAIL))
                 .andExpect(jsonPath("$.role").value("USER"))
+                .andExpect(jsonPath("$.region").value("US"))
                 .andExpect(jsonPath("$.createdAt").value(registeredCreatedAt))
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
@@ -403,6 +426,89 @@ class AuthApiTests {
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
+    // ------------------------------------------------------------------ legacy endpoints (M-02)
+
+    /**
+     * Legacy case 1 (docs/SPEC.md section 5): POST /register with a valid username and password.
+     * Expects 200 and exactly the body {"message":"User registered successfully"}, with no token.
+     */
+    // content().string(...): compares the whole response body, character for character.
+    @Test
+    void legacyRegister_success_returns200_exactBody() throws Exception {
+        mockMvc.perform(post("/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().string("{\"message\":\"User registered successfully\"}"));
+    }
+
+    /**
+     * Legacy case 2: POST /register with a username that already exists in another letter case.
+     * Registers "legacy_user", then "LEGACY_USER".
+     * Expects 409 and exactly {"message":"Username already exists"}, produced by the
+     * uk_users_username constraint (no pre-check), whose collation ignores letter case.
+     */
+    @Test
+    void legacyRegister_duplicateUsernameAnyCase_returns409_exactBody() throws Exception {
+        mockMvc.perform(post("/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", PASSWORD)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("LEGACY_USER", PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isConflict())
+                .andExpect(content().string("{\"message\":\"Username already exists\"}"));
+    }
+
+    /**
+     * Legacy case 3: POST /login with the username and password of an account made by POST /register.
+     * Expects 200 and exactly {"message":"Login successful"}, with no token.
+     */
+    @Test
+    void legacyLogin_success_returns200_exactBody() throws Exception {
+        mockMvc.perform(post("/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", PASSWORD)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().string("{\"message\":\"Login successful\"}"));
+    }
+
+    /**
+     * Legacy case 4: POST /login with a wrong password, and with an unknown username.
+     * Expects 401 and exactly {"message":"Invalid username or password"} for both.
+     */
+    @Test
+    void legacyLogin_wrongPasswordOrUnknownUser_returns401_exactBody() throws Exception {
+        mockMvc.perform(post("/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", PASSWORD)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("legacy_user", "wrong-password-123")))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Invalid username or password\"}"));
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson("nobody_here", PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Invalid username or password\"}"));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**
@@ -438,6 +544,11 @@ class AuthApiTests {
     /** @return a register request body as JSON text */
     private String registerJson(String username, String email, String password) {
         return "{\"username\":\"" + username + "\",\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
+    }
+
+    /** @return a legacy register or login body as JSON text */
+    private String legacyJson(String username, String password) {
+        return "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
     }
 
     /** @return a login request body as JSON text */
