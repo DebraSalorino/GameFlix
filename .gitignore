@@ -1,0 +1,13 @@
+# SECURITY: real secrets for Docker Compose and local runs. Never commit this file.
+.env
+# SECURITY: optional per-module local secrets file (auth-service supports one). Never commit.
+application-local.properties
+# Maven build output in every module
+target/
+# Maven wrapper jar (the wrapper scripts download it when needed)
+.mvn/wrapper/maven-wrapper.jar
+# Editor and operating-system files
+.idea/
+*.iml
+.vscode/
+.DS_Store

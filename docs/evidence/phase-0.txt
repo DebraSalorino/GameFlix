@@ -1,0 +1,13 @@
+Phase 0 gate evidence. Generated 2026-12-02 14:35 EST by Claude Code.
+Gate: ./mvnw test green in auth-service/ (17 tests: 12 AuthApiTests + 5 AuthServiceTest).
+MySQL: the project's Compose MySQL on host port 3307 (schema auth_test).
+
+$ docker compose ps
+NAME                     IMAGE       STATUS                    PORTS
+gameflix-final-mysql-1   mysql:8.0   Up 11 minutes (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+
+$ scripts/with-env.sh auth ./mvnw -B test   (summary lines; full log not kept because MockMvc print() includes test tokens)
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.630 s -- in com.gameflix.auth.AuthApiTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.139 s -- in com.gameflix.auth.AuthServiceTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

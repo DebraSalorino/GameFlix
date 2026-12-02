@@ -1,0 +1,44 @@
+# =====================================================================
+# Docker Compose file for the whole GameFlix stack (SPEC.md section 9).
+# Every ${NAME} is filled in from .env (copy .env.example to .env first).
+# Phase 0 holds only MySQL; the four applications are added in phase 5.
+#
+# Start:  docker compose up -d
+# Stop:   docker compose down        (keeps the database volume)
+# =====================================================================
+
+services:
+  mysql:
+    # Official MySQL 8.0 image, the same version as the auth repository.
+    image: mysql:8.0
+    environment:
+      # Applied only the first time, when the volume is empty.
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # Read by docker/mysql-init/01-schemas.sh to create one account per service.
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+      SUBSCRIPTION_DB_PASSWORD: ${SUBSCRIPTION_DB_PASSWORD}
+    ports:
+      # Mac port 3307 -> container port 3306; 3307 avoids the Mac's own MySQL on 3306.
+      - "${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      # Named volume: the database survives "docker compose down".
+      - mysql_data:/var/lib/mysql
+      # Scripts here run once, on an empty volume: they create the schemas and users.
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - gameflix-net
+    healthcheck:
+      # Same health check as the auth repository: "healthy" means MySQL answers a ping.
+      # $$ stops Compose from filling the variable in; the container's shell does it.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql_data:
+
+networks:
+  gameflix-net:
