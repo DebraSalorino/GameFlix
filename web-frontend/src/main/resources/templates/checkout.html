@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Checkout page (docs/SPEC.md section 8, M-04): chosen plan and interval, the unticked
+     withdrawal acknowledgement with the exact text, and the 400 message next to it. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Checkout')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 40rem">
+    <h1 class="h3 mb-3">Checkout</h1>
+    <p class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}">Error</p>
+
+    <dl class="row">
+        <dt class="col-sm-4">Plan</dt><dd class="col-sm-8" th:text="${plan.name}">Premium</dd>
+        <dt class="col-sm-4">Billing</dt><dd class="col-sm-8" th:text="${interval == 'ANNUAL'} ? 'Annual' : 'Monthly'">Monthly</dd>
+        <dt class="col-sm-4">Price</dt>
+        <dd class="col-sm-8" th:text="(${interval == 'ANNUAL'} ? ${plan.annualPrice} + ' ' + ${plan.currency} + ' per year' : ${plan.monthlyPrice} + ' ' + ${plan.currency} + ' per month')">14.99 USD per month</dd>
+    </dl>
+
+    <form th:action="@{/checkout}" method="post" novalidate>
+        <input type="hidden" name="planId" th:value="${plan.planId}">
+        <input type="hidden" name="interval" th:value="${interval}">
+        <div class="form-check mb-3">
+            <!-- Never ticked in advance: the user must tick it themselves. -->
+            <input class="form-check-input" type="checkbox" id="withdrawalAcknowledged" name="withdrawalAcknowledged"
+                   value="true" th:classappend="${acknowledgementError} ? 'is-invalid'" aria-describedby="ack-error">
+            <label class="form-check-label" for="withdrawalAcknowledged" th:text="${withdrawalText}">Acknowledgement</label>
+            <div id="ack-error" class="invalid-feedback" th:text="${acknowledgementError}"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Continue to payment</button>
+        <a class="btn btn-link" th:href="@{/plans}">Back to plans</a>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

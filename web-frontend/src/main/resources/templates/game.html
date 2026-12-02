@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Game detail page; what it offers depends on who is looking (docs/SPEC.md section 8, M-03). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${game.title})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <div class="row g-4">
+        <div class="col-md-5">
+            <img class="img-fluid rounded cover w-100" th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+        </div>
+        <div class="col-md-7">
+            <h1 class="h2" th:text="${game.title}">Title</h1>
+            <p>
+                <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
+                <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>
+            </p>
+            <p class="lead" th:text="${game.shortDescription}">Short description</p>
+            <p th:text="${game.longDescription}">Long description</p>
+            <dl class="row">
+                <dt class="col-sm-4">Publisher</dt><dd class="col-sm-8" th:text="${game.publisher}">Publisher</dd>
+                <dt class="col-sm-4">Developer</dt><dd class="col-sm-8" th:text="${game.developer}">Developer</dd>
+                <dt class="col-sm-4">Released</dt><dd class="col-sm-8" th:text="${game.releaseDate}">2026-01-01</dd>
+                <dt class="col-sm-4">Regions</dt><dd class="col-sm-8" th:text="${#strings.listJoin(game.permittedRegions, ', ')}">US</dd>
+                <dt class="col-sm-4">Tier</dt>
+                <dd class="col-sm-8" th:text="'Tier ' + ${game.tierRequired} + ', included with ' + ${requiredPlanName}">Tier 2</dd>
+            </dl>
+
+            <!-- One of four boxes, chosen by CatalogPageController.gameDetail. -->
+            <section class="border rounded p-3" aria-label="How to play">
+                <div th:if="${viewerState == 'signedOut'}">
+                    <p th:text="'This game needs the ' + ${requiredPlanName} + ' plan or higher.'">Needs Premium.</p>
+                    <a class="btn btn-primary" th:href="@{/register}">Register</a>
+                </div>
+                <div th:if="${viewerState == 'noPlan'}">
+                    <p>You do not have a plan yet.</p>
+                    <a class="btn btn-primary" th:href="@{/plans}">Subscribe</a>
+                </div>
+                <div th:if="${viewerState == 'included'}">
+                    <p class="text-success fw-bold">Included in your plan</p>
+                    <form th:action="@{/play/{id}(id=${game.gameId})}" method="post">
+                        <button type="submit" class="btn btn-success">Play</button>
+                    </form>
+                </div>
+                <div th:if="${viewerState == 'upgrade'}">
+                    <p th:text="'Upgrade to ' + ${requiredPlanName} + ' to play'">Upgrade to Ultimate to play</p>
+                    <a th:href="@{/plans}">See the plans</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

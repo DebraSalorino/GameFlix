@@ -1,0 +1,177 @@
+package com.gameflix.web;
+
+import com.gameflix.web.dto.ActiveSession;
+import com.gameflix.web.dto.CheckoutResult;
+import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.PlanInfo;
+import com.gameflix.web.dto.StartedSession;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Calls the Subscription Service: plans, checkout, payment, current subscription, play sessions.
+ *
+ * <p>Where it sits: page controller → <b>SubscriptionClient</b> → Subscription Service (HTTP),
+ * always with {@code Authorization: Bearer <token>} when the user is signed in.
+ *
+ * <p>Satisfies docs/SPEC.md section 8 ("RestClient, base URLs from SUBSCRIPTION_BASE_URL ... One
+ * client class per service"; M-04, M-05, M-06).
+ */
+@Component
+public class SubscriptionClient {
+
+    private final RestClient restClient;
+
+    /**
+     * @param subscriptionBaseUrl for example http://localhost:8083, or http://subscription-service:8083
+     */
+    public SubscriptionClient(@Value("${gameflix.subscription.base-url}") String subscriptionBaseUrl) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+        // A play request waits for Subscription, which itself may wait up to 5 seconds for Catalog.
+        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        this.restClient = RestClient.builder().baseUrl(subscriptionBaseUrl).requestFactory(requestFactory).build();
+    }
+
+    /**
+     * The three plans. {@code GET /api/v1/plans}. With a token the prices are in the account's
+     * currency; without one, in USD.
+     *
+     * @param token the access token, or null when not signed in
+     * @return the plans, cheapest first
+     */
+    public List<PlanInfo> listPlans(String token) {
+        RestClient.RequestHeadersSpec<?> request = restClient.get().uri("/api/v1/plans");
+        if (token != null) {
+            request = request.header(HttpHeaders.AUTHORIZATION, bearer(token));
+        }
+        return request.retrieve().body(new ParameterizedTypeReference<List<PlanInfo>>() { });
+    }
+
+    /**
+     * The user's active subscription. {@code GET /api/v1/subscriptions/current}.
+     *
+     * @param token the access token
+     * @return the subscription, or empty when the service answers 404 "No active subscription"
+     */
+    public Optional<CurrentSubscription> currentSubscription(String token) {
+        try {
+            CurrentSubscription current = restClient.get().uri("/api/v1/subscriptions/current")
+                    .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                    .retrieve()
+                    .body(CurrentSubscription.class);
+            return Optional.ofNullable(current);
+        } catch (HttpClientErrorException.NotFound noSubscription) {
+            // 404 is a normal answer here: the user simply has no plan yet.
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Starts a checkout. {@code POST /api/v1/subscriptions/checkout}.
+     *
+     * @param token                  the access token
+     * @param planId                 the chosen plan
+     * @param interval               MONTHLY or ANNUAL
+     * @param withdrawalAcknowledged whether the box was ticked
+     * @return the PENDING subscription and the payment page URL
+     * @throws HttpClientErrorException 400 (acknowledgement), 404 (plan) or 409 (already active)
+     */
+    public CheckoutResult checkout(String token, Long planId, String interval, boolean withdrawalAcknowledged) {
+        // A Map with mixed value types (number, text, true/false) becomes the JSON body.
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("planId", planId);
+        body.put("interval", interval);
+        body.put("withdrawalAcknowledged", withdrawalAcknowledged);
+        return restClient.post().uri("/api/v1/subscriptions/checkout")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(CheckoutResult.class);
+    }
+
+    /**
+     * Sends the simulated payment's result. {@code POST /api/v1/subscriptions/{id}/payment-confirmation}.
+     *
+     * @param token          the access token
+     * @param subscriptionId the PENDING subscription
+     * @param outcome        PAID or DECLINED
+     * @throws HttpClientErrorException 403 (not the owner), 404 or 409 (not PENDING)
+     */
+    public void confirmPayment(String token, Long subscriptionId, String outcome) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("outcome", outcome);
+        restClient.post().uri("/api/v1/subscriptions/{subscriptionId}/payment-confirmation", subscriptionId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Asks to play a game: the Subscription Service runs the access decision. {@code POST /api/v1/sessions}.
+     *
+     * @param token  the access token
+     * @param gameId the game
+     * @return the new session (201)
+     * @throws HttpClientErrorException 403 with a reason code, or 404 for an unknown game
+     */
+    public StartedSession startSession(String token, Long gameId) {
+        Map<String, Long> body = new LinkedHashMap<>();
+        body.put("gameId", gameId);
+        return restClient.post().uri("/api/v1/sessions")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(StartedSession.class);
+    }
+
+    /**
+     * The user's active sessions, newest first. {@code GET /api/v1/sessions}.
+     *
+     * @param token the access token
+     * @return the sessions
+     */
+    public List<ActiveSession> listSessions(String token) {
+        return restClient.get().uri("/api/v1/sessions")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<ActiveSession>>() { });
+    }
+
+    /**
+     * Ends one of the user's sessions. {@code DELETE /api/v1/sessions/{sessionId}}.
+     *
+     * @param token     the access token
+     * @param sessionId the session
+     */
+    public void endSession(String token, Long sessionId) {
+        restClient.delete().uri("/api/v1/sessions/{sessionId}", sessionId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * @param token the access token
+     * @return the Authorization header value, "Bearer " + token
+     */
+    private String bearer(String token) {
+        return "Bearer " + token;
+    }
+}

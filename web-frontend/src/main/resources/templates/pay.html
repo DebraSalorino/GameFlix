@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Simulated payment page (docs/SPEC.md section 8, M-04; D-02). Stands in for Stripe. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Payment')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 40rem">
+    <h1 class="h3 mb-3">Payment</h1>
+    <p class="alert alert-info fw-bold" role="note">Simulated payment. No card is charged.</p>
+    <p class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}">Error</p>
+    <p>Choose what the pretend bank answers:</p>
+    <form th:action="@{/checkout/{id}/pay(id=${subscriptionId})}" method="post" class="d-flex gap-2">
+        <!-- Each button sends its own value as "outcome". -->
+        <button type="submit" name="outcome" value="PAID" class="btn btn-success">Pay</button>
+        <button type="submit" name="outcome" value="DECLINED" class="btn btn-outline-danger">Decline</button>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

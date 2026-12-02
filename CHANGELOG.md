@@ -3,6 +3,7 @@
 One line per user-visible change, newest first within each date.
 
 ## 2026-12-02
+- Web frontend: catalog with search, filters and paging; game pages that change with who is looking; register and sign in; plans, checkout with the withdrawal acknowledgement, simulated payment; play with denial messages; account page with active sessions; graceful 401 redirect and error page.
 - Subscription service: plans priced in the account's currency, simulated checkout with the withdrawal acknowledgement, Pay/Decline confirmation, current subscription (M-04).
 - Play requests run the five-condition access decision with reason codes; play sessions can be listed and ended (M-05, M-06).
 - Catalog service: browse, search and filter visible games; game details; genres; access rules for signed-in callers; 12 sample games (M-03, M-07).

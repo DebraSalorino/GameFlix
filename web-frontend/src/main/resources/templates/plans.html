@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Plans page (docs/SPEC.md section 8, M-04): three plans, monthly and annual prices in the
+     account's currency, a Choose button each. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Plans')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Choose a plan</h1>
+    <p class="alert alert-secondary" role="status" th:if="${param.declined}">Payment declined. No plan was started.</p>
+    <p class="text-muted" th:unless="${signedIn}">Prices are shown in USD. Sign in to see them in your region's currency.</p>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        <div class="col" th:each="plan : ${plans}">
+            <section class="card h-100" th:aria-labelledby="'plan-' + ${plan.planId}">
+                <div class="card-body">
+                    <h2 class="h4" th:id="'plan-' + ${plan.planId}" th:text="${plan.name}">Premium</h2>
+                    <p class="mb-1" th:text="${plan.monthlyPrice} + ' ' + ${plan.currency} + ' per month'">14.99 USD per month</p>
+                    <p class="mb-1" th:text="${plan.annualPrice} + ' ' + ${plan.currency} + ' per year'">149.99 USD per year</p>
+                    <p class="text-muted" th:text="'Games up to tier ' + ${plan.tierRank} + ', ' + ${plan.concurrentSessions} + (${plan.concurrentSessions == 1} ? ' person' : ' people') + ' at once'">Tier 2</p>
+                    <!-- GET form to the checkout page with the plan and the chosen interval. -->
+                    <form th:action="@{/checkout}" method="get">
+                        <input type="hidden" name="planId" th:value="${plan.planId}">
+                        <label class="form-label" th:for="'interval-' + ${plan.planId}">Billing</label>
+                        <select class="form-select mb-2" name="interval" th:id="'interval-' + ${plan.planId}">
+                            <option value="MONTHLY">Monthly</option>
+                            <option value="ANNUAL">Annual</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary w-100" th:text="'Choose ' + ${plan.name}">Choose</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

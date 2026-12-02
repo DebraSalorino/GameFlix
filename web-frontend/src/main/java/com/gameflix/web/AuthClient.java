@@ -1,0 +1,100 @@
+package com.gameflix.web;
+
+import com.gameflix.web.dto.TokenResult;
+import com.gameflix.web.dto.UserProfile;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Calls the Auth Service: register, login, and "who am I".
+ *
+ * <p>Where it sits: page controller → <b>AuthClient</b> → Auth Service (HTTP). A 4xx or 5xx answer
+ * becomes an exception from Spring's {@code RestClient}: the page controller handles the ones it
+ * expects (400, 409, the login 401) and {@link ServiceErrorHandler} handles the rest.
+ *
+ * <p>Satisfies docs/SPEC.md section 8 ("RestClient, base URLs from AUTH_BASE_URL ... One client
+ * class per service"; M-01).
+ */
+// @Component: Spring creates one shared instance and injects it into the page controllers.
+@Component
+public class AuthClient {
+
+    private final RestClient restClient;
+
+    /**
+     * @param authBaseUrl for example http://localhost:8080, or http://auth-service:8080 in Compose
+     */
+    // @Value: copies a property from application.properties into the parameter.
+    public AuthClient(@Value("${gameflix.auth.base-url}") String authBaseUrl) {
+        // Short timeouts: a stuck service shows the error page instead of a hanging browser.
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        this.restClient = RestClient.builder().baseUrl(authBaseUrl).requestFactory(requestFactory).build();
+    }
+
+    /**
+     * Creates an account. {@code POST /api/auth/register}.
+     *
+     * @param username the username typed in the form
+     * @param email    the email typed in the form
+     * @param password the password typed in the form (sent once, never stored or logged here)
+     * @param region   US, EU or UK
+     * @throws org.springframework.web.client.HttpClientErrorException 400 (field errors) or 409
+     */
+    public void register(String username, String email, String password, String region) {
+        // A Map becomes the JSON object {"username":...,"email":...,"password":...,"region":...}.
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("username", username);
+        body.put("email", email);
+        body.put("password", password);
+        body.put("region", region);
+        // toBodilessEntity(): send the request and ignore the response body (only success matters).
+        restClient.post().uri("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Logs in. {@code POST /api/auth/login}.
+     *
+     * @param email    the email typed in the form
+     * @param password the password typed in the form
+     * @return the access token
+     * @throws org.springframework.web.client.HttpClientErrorException 401 for a wrong email or password
+     */
+    public String login(String email, String password) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        TokenResult result = restClient.post().uri("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(TokenResult.class);
+        return result.accessToken();
+    }
+
+    /**
+     * The signed-in user's account. {@code GET /api/users/me}.
+     *
+     * @param token the access token from the cookie
+     * @return username, email, role and region
+     */
+    public UserProfile me(String token) {
+        return restClient.get().uri("/api/users/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(UserProfile.class);
+    }
+}

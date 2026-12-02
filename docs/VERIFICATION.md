@@ -19,3 +19,7 @@ consider when reviewing it.
 | `SubscriptionService` (plans, checkout, confirmPayment, current) | `SubscriptionServiceTest` (4); curl in `docs/evidence/phase-3.txt` | Make `checkout` one transaction (TD-07). |
 | Subscription `SecurityConfig` + `CurrentUser` (rule E-1) | `AdminPathSecurityTest` (E-7); every curl call in phase 3 | Refuse tokens that lack a `region` claim at the converter instead of at condition 4. |
 | Subscription `GlobalExceptionHandler` | curl: 400 acknowledgement, 400 `WEEKLY`, 403, 404, 409, 503 | Give the 400 for an unreadable enum an `errors` entry naming the field. |
+| `CatalogPageController` (grid, filters, paging, detail by viewer) | `CatalogPageControllerTest` (4 viewer states); curl flow in `docs/evidence/phase-4.txt` | Show plan names instead of "Tier N" in the grid (D-50). |
+| `TokenCookie` + `ServiceErrorHandler` (rule E-8, A-08) | `ServiceErrorHandlerTest` (3): 401 → cookie cleared + `/login?expired`; unreachable → 503 error page; cookie attributes | Add `Secure` once HTTPS exists (D-49). |
+| `AccountPageController`, `SubscriptionPageController` | curl flow in `docs/evidence/phase-4.txt` (34 checks) | Add MockMvc tests for the register 400 field errors and the play denial links. |
+| Thymeleaf templates (landmarks, labels, error text next to fields) | curl flow; Debra's browser check | Run an accessibility checker (axe) on each page; that CI gate is deferred. |

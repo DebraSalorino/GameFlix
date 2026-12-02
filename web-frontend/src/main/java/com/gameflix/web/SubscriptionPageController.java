@@ -1,0 +1,236 @@
+package com.gameflix.web;
+
+import com.gameflix.web.dto.ApiError;
+import com.gameflix.web.dto.CheckoutResult;
+import com.gameflix.web.dto.PlanInfo;
+import com.gameflix.web.dto.StartedSession;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.HttpClientErrorException;
+
+import java.util.List;
+
+/**
+ * The plan, checkout, simulated payment and play pages.
+ *
+ * <p>Where it sits: browser → <b>SubscriptionPageController</b> → {@link SubscriptionClient} →
+ * Subscription Service (which calls Catalog for play requests).
+ *
+ * <p>Satisfies docs/SPEC.md section 8, pages {@code /plans}, {@code /checkout},
+ * {@code /checkout/{id}/pay} and {@code POST /play/{gameId}} (M-04, M-05).
+ */
+@Controller
+public class SubscriptionPageController {
+
+    // The acknowledgement text, exactly as docs/SPEC.md section 8 requires.
+    static final String WITHDRAWAL_TEXT = "I request that GameFlix begin providing service immediately. "
+            + "I understand that I lose my 14-day right of withdrawal once the service begins.";
+
+    private final SubscriptionClient subscriptionClient;
+    private final TokenCookie tokenCookie;
+
+    /**
+     * @param subscriptionClient the Subscription Service
+     * @param tokenCookie        reads the sign-in cookie
+     */
+    public SubscriptionPageController(SubscriptionClient subscriptionClient, TokenCookie tokenCookie) {
+        this.subscriptionClient = subscriptionClient;
+        this.tokenCookie = tokenCookie;
+    }
+
+    /**
+     * The three plans with monthly and annual prices in the account's currency (USD when not signed in).
+     *
+     * @return the {@code plans} template
+     */
+    @GetMapping("/plans")
+    public String plans(HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        model.addAttribute("plans", subscriptionClient.listPlans(token));
+        return "plans";
+    }
+
+    /**
+     * The checkout page for the chosen plan and interval, with the acknowledgement box unticked.
+     *
+     * @param planId   the chosen plan
+     * @param interval MONTHLY or ANNUAL
+     * @return the {@code checkout} template, or a redirect (to sign in, or back to the plans)
+     */
+    @GetMapping("/checkout")
+    public String checkoutForm(@RequestParam Long planId, @RequestParam String interval,
+                               HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        return showCheckout(token, planId, interval, null, null, model);
+    }
+
+    /**
+     * Starts the checkout. On success the browser goes to the simulated payment page.
+     *
+     * @param withdrawalAcknowledged true only when the box was ticked (an unticked box sends nothing)
+     * @return a redirect to {@code /checkout/{id}/pay}, or the checkout page again with the error
+     */
+    @PostMapping("/checkout")
+    public String checkout(@RequestParam Long planId, @RequestParam String interval,
+                           @RequestParam(defaultValue = "false") boolean withdrawalAcknowledged,
+                           HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        CheckoutResult result;
+        try {
+            result = subscriptionClient.checkout(token, planId, interval, withdrawalAcknowledged);
+        } catch (HttpClientErrorException.BadRequest notAcknowledged) {
+            // 400: show the service's message ("You must accept the withdrawal acknowledgement")
+            // next to the checkbox.
+            return showCheckout(token, planId, interval, messageOf(notAcknowledged), null, model);
+        } catch (HttpClientErrorException.Conflict alreadyActive) {
+            // 409: "You already have an active subscription".
+            return showCheckout(token, planId, interval, null, messageOf(alreadyActive), model);
+        }
+        // The payment page's address is built here from the id, not copied from the response.
+        return "redirect:/checkout/" + result.subscriptionId() + "/pay";
+    }
+
+    /**
+     * The simulated payment page with Pay and Decline buttons.
+     *
+     * @return the {@code pay} template, or a redirect to sign in
+     */
+    @GetMapping("/checkout/{subscriptionId}/pay")
+    public String payForm(@PathVariable Long subscriptionId, HttpServletRequest request, Model model) {
+        if (tokenCookie.read(request) == null) {
+            return "redirect:/login";
+        }
+        model.addAttribute("subscriptionId", subscriptionId);
+        return "pay";
+    }
+
+    /**
+     * Sends the button pressed (Pay or Decline) to the Subscription Service.
+     *
+     * @param outcome PAID or DECLINED, from the button's value
+     * @return PAID: a redirect to the account page; DECLINED: back to the plans; error: the pay page
+     */
+    @PostMapping("/checkout/{subscriptionId}/pay")
+    public String pay(@PathVariable Long subscriptionId, @RequestParam String outcome,
+                      HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        // Only the two button values are passed on.
+        if (!"PAID".equals(outcome) && !"DECLINED".equals(outcome)) {
+            return "redirect:/checkout/" + subscriptionId + "/pay";
+        }
+        try {
+            subscriptionClient.confirmPayment(token, subscriptionId, outcome);
+        } catch (HttpClientErrorException.Conflict | HttpClientErrorException.Forbidden refused) {
+            // 409 already paid or declined; 403 someone else's checkout.
+            model.addAttribute("subscriptionId", subscriptionId);
+            model.addAttribute("formError", messageOf(refused));
+            return "pay";
+        }
+        if ("PAID".equals(outcome)) {
+            return "redirect:/account?paid";
+        }
+        return "redirect:/plans?declined";
+    }
+
+    /**
+     * Asks to play a game. Granted: "Now playing {title}" with an End session button. Denied: the
+     * message for the reason code with a link that fits it.
+     *
+     * @return the {@code play} template, or a redirect to sign in
+     */
+    @PostMapping("/play/{gameId}")
+    public String play(@PathVariable Long gameId, HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            StartedSession session = subscriptionClient.startSession(token, gameId);
+            model.addAttribute("playSession", session);
+        } catch (HttpClientErrorException.Forbidden denied) {
+            // 403 {"reasonCode","message"}: show the message and the link that helps.
+            ApiError error = denied.getResponseBodyAs(ApiError.class);
+            String reasonCode = null;
+            String message = "You cannot play this game right now.";
+            if (error != null) {
+                reasonCode = error.reasonCode();
+                message = error.message();
+            }
+            model.addAttribute("deniedMessage", message);
+            model.addAttribute("reasonCode", reasonCode);
+            addHelpLink(model, reasonCode);
+        }
+        model.addAttribute("gameId", gameId);
+        return "play";
+    }
+
+    /**
+     * Picks the link shown under a denial: plans for NO_SUBSCRIPTION and TIER_TOO_LOW, the account
+     * page for SESSION_LIMIT, the catalog otherwise (docs/SPEC.md section 8).
+     */
+    private void addHelpLink(Model model, String reasonCode) {
+        String url = "/";
+        String text = "Back to the catalog";
+        if ("NO_SUBSCRIPTION".equals(reasonCode) || "TIER_TOO_LOW".equals(reasonCode)) {
+            url = "/plans";
+            text = "See the plans";
+        } else if ("SESSION_LIMIT".equals(reasonCode)) {
+            url = "/account";
+            text = "Go to your account to end a session";
+        }
+        model.addAttribute("helpUrl", url);
+        model.addAttribute("helpText", text);
+    }
+
+    /**
+     * Fills the checkout page's model: the chosen plan (with its price in the account's currency),
+     * the interval, the acknowledgement text and any error.
+     *
+     * @return the {@code checkout} template, or a redirect to the plans if the plan id is unknown
+     */
+    private String showCheckout(String token, Long planId, String interval, String acknowledgementError,
+                                String formError, Model model) {
+        PlanInfo chosenPlan = null;
+        List<PlanInfo> plans = subscriptionClient.listPlans(token);
+        for (PlanInfo plan : plans) {
+            if (plan.planId().equals(planId)) {
+                chosenPlan = plan;
+            }
+        }
+        if (chosenPlan == null) {
+            return "redirect:/plans";
+        }
+        model.addAttribute("plan", chosenPlan);
+        model.addAttribute("interval", interval);
+        model.addAttribute("withdrawalText", WITHDRAWAL_TEXT);
+        model.addAttribute("acknowledgementError", acknowledgementError);
+        model.addAttribute("formError", formError);
+        return "checkout";
+    }
+
+    /**
+     * @param ex a 4xx answer from the Subscription Service
+     * @return its {@code message}, or a plain fallback when the body cannot be read
+     */
+    private String messageOf(HttpClientErrorException ex) {
+        ApiError error = ex.getResponseBodyAs(ApiError.class);
+        if (error == null || error.message() == null) {
+            return "Something went wrong. Please try again.";
+        }
+        return error.message();
+    }
+}

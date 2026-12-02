@@ -1,0 +1,73 @@
+Phase 4 evidence (web-frontend, SPEC section 8). Generated 2026-12-02 15:08 EST by Claude Code.
+Gate (Debra confirms in a browser): register, sign in, browse, subscribe and play.
+What Claude Code checked: the same flows driven with curl and a cookie jar, sending Accept: text/html
+like a browser, against all four applications run locally (java -jar) and the Compose MySQL.
+Each PASS line means the page's text contained the quoted words. The browser check is still Debra's.
+
+---- Unit tests: cd web-frontend && ./mvnw -B clean test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.065 s -- in com.gameflix.web.ServiceErrorHandlerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.364 s -- in com.gameflix.web.CatalogPageControllerTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+---- Flow script output
+1. Browse (signed out)
+  PASS home grid: found "Lantern Moth Puzzleworks"
+  PASS leaving soon badge: found "Leaving soon"
+  PASS count: found "10 games"
+  PASS genre+region filter: found "2 games"
+  PASS empty state: found "No games matched"
+  PASS active filter listed: found "Search: zzzz"
+  PASS clear link: found "Clear filters"
+  PASS detail signed out: found "This game needs the Premium plan or higher."
+  PASS register button: found "Register"
+2. Register
+  PASS field error from 400: found "size must be between 12 and 64"
+  valid register: 302 -> http://localhost:8081/login?registered
+  PASS 409 message: found "Email already registered"
+3. Sign in
+  PASS generic 401 message: found "Invalid email or password"
+  login: 302 -> http://localhost:8081/
+  Set-Cookie on login: Set-Cookie: gf_token=<token>; Path=/; Max-Age=900; Expires=Wed, 02 Dec 2026 20:22:43 GMT; HttpOnly; SameSite=Strict
+  PASS detail signed in, no plan: found "You do not have a plan yet."
+4. Subscribe
+  PASS plans in region currency: found "14.99 EUR per month"
+  PASS acknowledgement text: found "I request that GameFlix begin providing service immediately. I understand that I lose my 14-day right of withdrawal once the service begins."
+  PASS unticked → 400 message: found "You must accept the withdrawal acknowledgement"
+  checkout: 302 -> http://localhost:8081/checkout/10/pay
+  PASS simulated label: found "Simulated payment. No card is charged."
+  pay: 302 -> http://localhost:8081/account?paid
+  PASS account plan: found "Premium (MONTHLY, EUR)"
+  PASS account region: found "EU"
+  PASS account username: found "web_150742"
+5. Play
+  PASS plan covers tier: found "Included in your plan"
+  PASS plan too low: found "Upgrade to Ultimate to play"
+  PASS granted: found "Now playing Ember Wastes Run"
+  PASS end session button: found "End session"
+  PASS second session (Premium allows 2): found "Now playing Lantern Moth Puzzleworks"
+  PASS SESSION_LIMIT message: found "Your plan allows 2 people playing at once. End another session to continue."
+  PASS account link: found "Go to your account to end a session"
+  PASS TIER_TOO_LOW message: found "This game is included with Ultimate. Upgrade to play."
+  PASS plans link: found "See the plans"
+  PASS REGION_BLOCKED (EU user, US-only game): found "This game isn't available in your region."
+6. Sessions on the account page
+  PASS sessions table: found "Ember Wastes Run"
+  end session: 302 -> http://localhost:8081/account?ended
+7. Errors
+  /account without cookie: 302 -> http://localhost:8081/login
+  /account with an invalid token: 302 -> http://localhost:8081/login?expired
+  Set-Cookie on that 401: Set-Cookie: gf_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict
+  PASS unknown game → error page: found "We could not find that page."
+  PASS unknown URL → error page: found "Something went wrong. Please try again."
+  logout: 302 -> http://localhost:8081/
+  PASS signed out nav: found "Sign in"
+
+8. Subscription Service stopped (pkill): pages that need it show error.html, status 503
+  GET /plans -> HTTP 503
+  page text: Sorry GameFlix cannot reach one of its services right now. Please try again in a moment. Back to the catalog
+  GET / (Catalog only) still works -> HTTP 200
+
+---- Bug found and fixed during this check
+The play page first used the model name "session", which Thymeleaf reserves for the HTTP session,
+so "Now playing <title>" did not render. Renamed to "playSession"; the rerun above passes.

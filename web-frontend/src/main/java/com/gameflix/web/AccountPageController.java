@@ -1,0 +1,194 @@
+package com.gameflix.web;
+
+import com.gameflix.web.dto.ActiveSession;
+import com.gameflix.web.dto.ApiError;
+import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.UserProfile;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.HttpClientErrorException;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * The account pages: register, sign in, sign out, and the account page with active sessions.
+ *
+ * <p>Where it sits: browser → <b>AccountPageController</b> → {@link AuthClient} and
+ * {@link SubscriptionClient} → services; {@link TokenCookie} stores the token after login.
+ *
+ * <p>Satisfies docs/SPEC.md section 8, pages {@code /register}, {@code /login}, {@code /logout},
+ * {@code /account} and {@code /account/sessions/{id}/end} (M-01, M-06).
+ */
+@Controller
+public class AccountPageController {
+
+    private final AuthClient authClient;
+    private final SubscriptionClient subscriptionClient;
+    private final TokenCookie tokenCookie;
+
+    /**
+     * @param authClient         register, login, /me
+     * @param subscriptionClient subscription and sessions for the account page
+     * @param tokenCookie        writes, reads and clears the sign-in cookie
+     */
+    public AccountPageController(AuthClient authClient, SubscriptionClient subscriptionClient, TokenCookie tokenCookie) {
+        this.authClient = authClient;
+        this.subscriptionClient = subscriptionClient;
+        this.tokenCookie = tokenCookie;
+    }
+
+    /**
+     * Shows the empty registration form.
+     *
+     * @return the {@code register} template
+     */
+    @GetMapping("/register")
+    public String registerForm() {
+        return "register";
+    }
+
+    /**
+     * Sends the registration form to the Auth Service.
+     *
+     * @return a redirect to {@code /login?registered}, or the form again with error text
+     */
+    // @PostMapping: handles the form's POST. Each @RequestParam is one form field, by its name.
+    @PostMapping("/register")
+    public String register(@RequestParam String username, @RequestParam String email,
+                           @RequestParam String password, @RequestParam String region, Model model) {
+        try {
+            authClient.register(username, email, password, region);
+        } catch (HttpClientErrorException.BadRequest invalid) {
+            // 400: show each field's problem next to that field. getResponseBodyAs reads the JSON body.
+            ApiError error = invalid.getResponseBodyAs(ApiError.class);
+            Map<String, String> fieldErrors = Map.of();
+            if (error != null && error.errors() != null) {
+                fieldErrors = error.errors();
+            }
+            return showRegisterFormAgain(model, username, email, region, fieldErrors, "Please correct the fields below.");
+        } catch (HttpClientErrorException.Conflict taken) {
+            // 409: "Email already registered" or "Username already taken".
+            ApiError error = taken.getResponseBodyAs(ApiError.class);
+            String message = "That account already exists.";
+            if (error != null && error.message() != null) {
+                message = error.message();
+            }
+            return showRegisterFormAgain(model, username, email, region, Map.of(), message);
+        }
+        return "redirect:/login?registered";
+    }
+
+    /**
+     * Shows the sign-in form (with a notice after registration, or after an expired session).
+     *
+     * @return the {@code login} template
+     */
+    @GetMapping("/login")
+    public String loginForm() {
+        return "login";
+    }
+
+    /**
+     * Sends the sign-in form to the Auth Service and, on success, stores the token in the cookie.
+     *
+     * @return a redirect to the home page, or the form again with the generic error
+     */
+    @PostMapping("/login")
+    public String login(@RequestParam String email, @RequestParam String password,
+                        HttpServletResponse response, Model model) {
+        String token;
+        try {
+            token = authClient.login(email, password);
+        } catch (HttpClientErrorException.Unauthorized wrong) {
+            // SECURITY: the generic message from Auth ("Invalid email or password"); this 401 is
+            // handled here, so it does not trigger the "session expired" redirect.
+            ApiError error = wrong.getResponseBodyAs(ApiError.class);
+            String message = "Invalid email or password";
+            if (error != null && error.message() != null) {
+                message = error.message();
+            }
+            model.addAttribute("email", email);
+            model.addAttribute("formError", message);
+            return "login";
+        } catch (HttpClientErrorException.BadRequest blank) {
+            model.addAttribute("email", email);
+            model.addAttribute("formError", "Enter your email and password.");
+            return "login";
+        }
+        // SECURITY: the token goes straight into the HttpOnly cookie; it is never put on a page.
+        tokenCookie.write(response, token);
+        return "redirect:/";
+    }
+
+    /**
+     * Signs out by deleting the cookie.
+     *
+     * @return a redirect to the home page
+     */
+    @PostMapping("/logout")
+    public String logout(HttpServletResponse response) {
+        tokenCookie.clear(response);
+        return "redirect:/";
+    }
+
+    /**
+     * The account page: username, email, region, plan and period end, and the active sessions.
+     *
+     * @return the {@code account} template, or a redirect to {@code /login} when not signed in
+     */
+    @GetMapping("/account")
+    public String account(HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        // Role and region come from /api/users/me, never from decoding the token here.
+        UserProfile user = authClient.me(token);
+        Optional<CurrentSubscription> subscription = subscriptionClient.currentSubscription(token);
+        List<ActiveSession> sessions = subscriptionClient.listSessions(token);
+
+        model.addAttribute("user", user);
+        // orElse(null): the template shows "No plan yet" when there is no subscription.
+        model.addAttribute("subscription", subscription.orElse(null));
+        model.addAttribute("sessions", sessions);
+        return "account";
+    }
+
+    /**
+     * Ends one play session from the account page's table.
+     *
+     * @return a redirect back to the account page
+     */
+    @PostMapping("/account/sessions/{sessionId}/end")
+    public String endSession(@PathVariable Long sessionId, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        subscriptionClient.endSession(token, sessionId);
+        return "redirect:/account?ended";
+    }
+
+    /**
+     * Re-shows the registration form with what the user typed (never the password) and the errors.
+     *
+     * @return the {@code register} template
+     */
+    private String showRegisterFormAgain(Model model, String username, String email, String region,
+                                         Map<String, String> fieldErrors, String formError) {
+        model.addAttribute("username", username);
+        model.addAttribute("email", email);
+        model.addAttribute("region", region);
+        model.addAttribute("fieldErrors", fieldErrors);
+        model.addAttribute("formError", formError);
+        return "register";
+    }
+}

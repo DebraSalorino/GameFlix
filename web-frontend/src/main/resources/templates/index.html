@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- Home page: catalog grid, search and filters, paging, empty state (docs/SPEC.md section 8, M-03). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Catalog')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Game catalog</h1>
+
+    <!-- Search and filter form: a GET form, so the filters appear in the address bar. -->
+    <form th:action="@{/}" method="get" class="row g-2 align-items-end mb-4" role="search">
+        <div class="col-12 col-md-4">
+            <label for="q" class="form-label">Search titles</label>
+            <input type="search" id="q" name="q" class="form-control" th:value="${q}" maxlength="100">
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="genre" class="form-label">Genre</label>
+            <select id="genre" name="genre" class="form-select">
+                <option value="">Any</option>
+                <option th:each="g : ${genres}" th:value="${g}" th:text="${g}" th:selected="${g == genre}">Action</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="tier" class="form-label">Tier</label>
+            <select id="tier" name="tier" class="form-select">
+                <option value="">Any</option>
+                <option th:each="t : ${ {1, 2, 3} }" th:value="${t}" th:text="'Tier ' + ${t}" th:selected="${t == tier}">Tier 1</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="region" class="form-label">Region</label>
+            <select id="region" name="region" class="form-select">
+                <option value="">Any</option>
+                <option th:each="r : ${ {'US', 'EU', 'UK'} }" th:value="${r}" th:text="${r}" th:selected="${r == region}">US</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+        </div>
+    </form>
+
+    <!-- Empty state: what was searched for, and a way back to everything. -->
+    <section th:if="${games.content.isEmpty()}" class="alert alert-secondary" aria-live="polite">
+        <h2 class="h5">No games matched</h2>
+        <p class="mb-1" th:unless="${activeFilters.isEmpty()}">Active filters:</p>
+        <ul th:unless="${activeFilters.isEmpty()}">
+            <li th:each="f : ${activeFilters}" th:text="${f}">Genre: Puzzle</li>
+        </ul>
+        <a th:href="@{/}">Clear filters</a>
+    </section>
+
+    <!-- The grid of games. -->
+    <section th:unless="${games.content.isEmpty()}" aria-label="Games">
+        <p class="text-muted" th:text="${games.totalElements} + ' games'">10 games</p>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+            <div class="col" th:each="game : ${games.content}">
+                <article class="card h-100">
+                    <img class="card-img-top cover" th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+                    <div class="card-body">
+                        <h2 class="h5 card-title">
+                            <a th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
+                        </h2>
+                        <p class="card-text" th:text="${game.shortDescription}">Short description</p>
+                        <span class="badge text-bg-secondary" th:text="'Tier ' + ${game.tierRequired}">Tier 1</span>
+                        <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>
+                        <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Paging: previous and next keep the same filters. -->
+    <nav th:if="${games.totalPages > 1}" class="mt-4" aria-label="Pages">
+        <ul class="pagination">
+            <li class="page-item" th:classappend="${previousPageUrl == null} ? 'disabled'">
+                <a class="page-link" th:href="${previousPageUrl ?: '#'}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="'Page ' + ${games.page + 1} + ' of ' + ${games.totalPages}">Page 1 of 2</span>
+            </li>
+            <li class="page-item" th:classappend="${nextPageUrl == null} ? 'disabled'">
+                <a class="page-link" th:href="${nextPageUrl ?: '#'}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

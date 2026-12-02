@@ -1,0 +1,195 @@
+package com.gameflix.web;
+
+import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.GameDetail;
+import com.gameflix.web.dto.GamePage;
+import com.gameflix.web.dto.PlanInfo;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The catalog pages: the home grid with search and filters, and one game's detail page.
+ *
+ * <p>Where it sits: browser → <b>CatalogPageController</b> → {@link CatalogClient} (and
+ * {@link SubscriptionClient} on the detail page) → services; then a Thymeleaf template turns the
+ * model into HTML.
+ *
+ * <p>Satisfies docs/SPEC.md section 8, pages {@code GET /} and {@code GET /games/{id}} (M-03).
+ */
+// @Controller: methods return the name of a template to render (not JSON).
+@Controller
+public class CatalogPageController {
+
+    // What the detail page shows, depending on who is looking (docs/SPEC.md section 8).
+    static final String VIEWER_SIGNED_OUT = "signedOut";
+    static final String VIEWER_NO_PLAN = "noPlan";
+    static final String VIEWER_INCLUDED = "included";
+    static final String VIEWER_UPGRADE = "upgrade";
+
+    private final CatalogClient catalogClient;
+    private final SubscriptionClient subscriptionClient;
+    private final TokenCookie tokenCookie;
+
+    /**
+     * @param catalogClient      games and genres
+     * @param subscriptionClient plans and the current subscription (detail page)
+     * @param tokenCookie        reads the sign-in cookie
+     */
+    public CatalogPageController(CatalogClient catalogClient, SubscriptionClient subscriptionClient,
+                                 TokenCookie tokenCookie) {
+        this.catalogClient = catalogClient;
+        this.subscriptionClient = subscriptionClient;
+        this.tokenCookie = tokenCookie;
+    }
+
+    /**
+     * The home page: catalog grid, search box, genre/tier/region filters, paging, and an empty
+     * state with the active filters and a "Clear filters" link.
+     *
+     * @param q      search text (optional)
+     * @param genre  genre name (optional)
+     * @param tier   1 to 3 (optional)
+     * @param region US, EU or UK (optional)
+     * @param page   page number from 0 (optional)
+     * @param model  the data handed to the template
+     * @return the {@code index} template
+     */
+    // @GetMapping("/"): handles GET /. @RequestParam(required = false): the query parameter may be
+    // missing, and then the variable is null.
+    @GetMapping("/")
+    public String home(@RequestParam(required = false) String q,
+                       @RequestParam(required = false) String genre,
+                       @RequestParam(required = false) Integer tier,
+                       @RequestParam(required = false) String region,
+                       @RequestParam(required = false) Integer page,
+                       Model model) {
+        // Ask Catalog for this page of games and for the genre names of the filter.
+        GamePage games = catalogClient.searchGames(q, genre, tier, region, page);
+        List<String> genres = catalogClient.listGenres();
+
+        // Describe the filters in use, for the "No games matched" message.
+        List<String> activeFilters = new ArrayList<>();
+        if (q != null && !q.isBlank()) {
+            activeFilters.add("Search: " + q);
+        }
+        if (genre != null && !genre.isBlank()) {
+            activeFilters.add("Genre: " + genre);
+        }
+        if (tier != null) {
+            activeFilters.add("Tier: " + tier);
+        }
+        if (region != null && !region.isBlank()) {
+            activeFilters.add("Region: " + region);
+        }
+
+        // Links to the previous and next pages keep the same filters; null means "no such page".
+        String previousPageUrl = null;
+        if (games.page() > 0) {
+            previousPageUrl = pageUrl(q, genre, tier, region, games.page() - 1);
+        }
+        String nextPageUrl = null;
+        if (games.page() + 1 < games.totalPages()) {
+            nextPageUrl = pageUrl(q, genre, tier, region, games.page() + 1);
+        }
+
+        model.addAttribute("games", games);
+        model.addAttribute("genres", genres);
+        model.addAttribute("q", q);
+        model.addAttribute("genre", genre);
+        model.addAttribute("tier", tier);
+        model.addAttribute("region", region);
+        model.addAttribute("activeFilters", activeFilters);
+        model.addAttribute("previousPageUrl", previousPageUrl);
+        model.addAttribute("nextPageUrl", nextPageUrl);
+        return "index";
+    }
+
+    /**
+     * One game's page. What it offers depends on who is looking: not signed in → Register; signed
+     * in without a plan → Subscribe; plan covers the tier → "Included in your plan" and Play; plan
+     * too low → "Upgrade to {plan} to play".
+     *
+     * @param gameId  the id from the path
+     * @param request the browser's request (for the cookie)
+     * @param model   the data handed to the template
+     * @return the {@code game} template
+     */
+    // @PathVariable: take gameId from the {gameId} part of the path.
+    @GetMapping("/games/{gameId}")
+    public String gameDetail(@PathVariable Long gameId, HttpServletRequest request, Model model) {
+        // A missing or hidden game is a 404 from Catalog, which ServiceErrorHandler shows as the error page.
+        GameDetail game = catalogClient.getGame(gameId);
+        String token = tokenCookie.read(request);
+
+        // The plan names, to say which plan includes this game.
+        List<PlanInfo> plans = subscriptionClient.listPlans(token);
+        String requiredPlanName = planNameForTier(plans, game.tierRequired());
+
+        // Decide what this viewer can do.
+        String viewerState;
+        if (token == null) {
+            viewerState = VIEWER_SIGNED_OUT;
+        } else {
+            Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
+            if (current.isEmpty()) {
+                viewerState = VIEWER_NO_PLAN;
+            } else if (current.get().tierRank() >= game.tierRequired()) {
+                viewerState = VIEWER_INCLUDED;
+            } else {
+                viewerState = VIEWER_UPGRADE;
+            }
+        }
+
+        model.addAttribute("game", game);
+        model.addAttribute("requiredPlanName", requiredPlanName);
+        model.addAttribute("viewerState", viewerState);
+        return "game";
+    }
+
+    /**
+     * @param plans    the plans, cheapest first
+     * @param tierRank a game's tier
+     * @return the name of the cheapest plan whose tier reaches it, for example "Premium"
+     */
+    static String planNameForTier(List<PlanInfo> plans, int tierRank) {
+        for (PlanInfo plan : plans) {
+            if (plan.tierRank() >= tierRank) {
+                return plan.name();
+            }
+        }
+        return "a higher plan";
+    }
+
+    /**
+     * Builds a home-page URL with the filters that have a value and the given page number, for
+     * example {@code /?genre=Puzzle&page=1}. The builder encodes special characters safely.
+     *
+     * @return the URL as text
+     */
+    private String pageUrl(String q, String genre, Integer tier, String region, int page) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/");
+        if (q != null && !q.isBlank()) {
+            builder.queryParam("q", q);
+        }
+        if (genre != null && !genre.isBlank()) {
+            builder.queryParam("genre", genre);
+        }
+        if (tier != null) {
+            builder.queryParam("tier", tier);
+        }
+        if (region != null && !region.isBlank()) {
+            builder.queryParam("region", region);
+        }
+        builder.queryParam("page", page);
+        return builder.encode().build().toUriString();
+    }
+}

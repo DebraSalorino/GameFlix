@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  Shared pieces of every page (docs/SPEC.md section 8): the <head>, the header with the
+  navigation bar, and the footer. Each page pulls them in with th:replace.
+  th:text always escapes HTML, so text from the services can never inject markup.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<!-- The <head>: page title, Bootstrap 5 from the CDN, and a few extra styles. -->
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · GameFlix'">GameFlix</title>
+    <!-- SECURITY: integrity= makes the browser refuse the file if the CDN ever serves different
+         content; crossorigin is required for that check. -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <style>
+        .cover { aspect-ratio: 16 / 9; object-fit: cover; background: #dee2e6; }
+    </style>
+</head>
+
+<body>
+<!-- The header landmark with the navigation landmark inside. signedIn comes from ServiceErrorHandler. -->
+<header th:fragment="header" class="bg-dark mb-4">
+    <nav class="navbar navbar-dark container" aria-label="Main navigation">
+        <a class="navbar-brand fw-bold" th:href="@{/}">GameFlix</a>
+        <ul class="nav">
+            <li class="nav-item"><a class="nav-link text-white" th:href="@{/}">Catalog</a></li>
+            <li class="nav-item"><a class="nav-link text-white" th:href="@{/plans}">Plans</a></li>
+            <li class="nav-item" th:unless="${signedIn}"><a class="nav-link text-white" th:href="@{/register}">Register</a></li>
+            <li class="nav-item" th:unless="${signedIn}"><a class="nav-link text-white" th:href="@{/login}">Sign in</a></li>
+            <li class="nav-item" th:if="${signedIn}"><a class="nav-link text-white" th:href="@{/account}">Account</a></li>
+            <li class="nav-item" th:if="${signedIn}">
+                <!-- Sign out is a POST form, so a link on another site cannot sign the user out. -->
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-link nav-link text-white">Sign out</button>
+                </form>
+            </li>
+        </ul>
+    </nav>
+</header>
+
+<!-- The footer landmark. -->
+<footer th:fragment="footer" class="container border-top mt-5 py-3 text-muted small">
+    GameFlix is a course project (HCDD 412, Penn State). The games are invented samples and no
+    payment is ever taken.
+</footer>
+</body>
+</html>

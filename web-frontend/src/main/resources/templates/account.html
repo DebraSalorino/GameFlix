@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Account page (docs/SPEC.md section 8, M-06): username, email, region, plan and period end,
+     and the active sessions with an End button each. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Account')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Your account</h1>
+    <p class="alert alert-success" role="status" th:if="${param.paid}">Payment accepted. Your plan is active.</p>
+    <p class="alert alert-secondary" role="status" th:if="${param.ended}">Session ended.</p>
+
+    <dl class="row">
+        <dt class="col-sm-3">Username</dt><dd class="col-sm-9" th:text="${user.username}">debra_s</dd>
+        <dt class="col-sm-3">Email</dt><dd class="col-sm-9" th:text="${user.email} ?: 'none'">debra@example.com</dd>
+        <dt class="col-sm-3">Region</dt><dd class="col-sm-9" th:text="${user.region}">US</dd>
+        <dt class="col-sm-3">Role</dt><dd class="col-sm-9" th:text="${user.role}">USER</dd>
+        <dt class="col-sm-3">Plan</dt>
+        <dd class="col-sm-9">
+            <span th:if="${subscription}" th:text="${subscription.planName} + ' (' + ${subscription.interval} + ', ' + ${subscription.currency} + ')'">Premium</span>
+            <span th:unless="${subscription}">No plan yet. <a th:href="@{/plans}">See the plans</a></span>
+        </dd>
+        <dt class="col-sm-3" th:if="${subscription}">Period ends</dt>
+        <dd class="col-sm-9" th:if="${subscription}" th:text="${#temporals.format(subscription.periodEnd, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2027-01-02</dd>
+    </dl>
+
+    <h2 class="h4 mt-4">Active sessions</h2>
+    <p th:if="${sessions.isEmpty()}">No active sessions.</p>
+    <table class="table" th:unless="${sessions.isEmpty()}">
+        <caption>Sessions stop counting 180 seconds after they start, or when you end them.</caption>
+        <thead>
+        <tr><th scope="col">Game</th><th scope="col">Started (UTC)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${sessions}">
+            <td th:text="${s.gameTitle}">Game</td>
+            <td th:text="${#temporals.format(s.startedAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>
+            <td>
+                <form th:action="@{/account/sessions/{id}/end(id=${s.sessionId})}" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" th:aria-label="'End session for ' + ${s.gameTitle}">End</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
