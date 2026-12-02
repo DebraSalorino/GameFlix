@@ -1,0 +1,104 @@
+# Test report
+
+**Date:** 2026-12-02 · **Commit tested:** the phase 5 code (`59576d6` and later; no code changed in phase 6)
+**Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop 29.9.2), run by Claude Code.
+**Result:** 51 automated tests, **51 passed**, 0 failed, 0 skipped.
+
+Command per module: `./mvnw -B clean verify` (auth-service through `scripts/with-env.sh auth`,
+with the Compose MySQL running; the other three with no database and no environment variables).
+Raw output: `<module>/target/surefire-reports/` after a run; summaries in `docs/evidence/phase-*.txt`.
+
+## Summary
+
+| Module | Test class | Kind | Tests | Passed |
+|---|---|---|---|---|
+| auth-service | `AuthApiTests` | Integration: whole app + real MySQL (`auth_test`), MockMvc | 16 | 16 |
+| auth-service | `AuthServiceTest` | Unit: JUnit 5 + Mockito, no database | 7 | 7 |
+| catalog-service | `GameServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 7 | 7 |
+| catalog-service | `AdminPathSecurityTest` | Web slice: controller + security, no database | 1 | 1 |
+| subscription-service | `EntitlementServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 8 | 8 |
+| subscription-service | `SubscriptionServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 4 | 4 |
+| subscription-service | `AdminPathSecurityTest` | Web slice: controller + security, no database | 1 | 1 |
+| web-frontend | `CatalogPageControllerTest` | Unit: JUnit 5 + Mockito | 4 | 4 |
+| web-frontend | `ServiceErrorHandlerTest` | Unit: plain JUnit 5 | 3 | 3 |
+| **Total** | | | **51** | **51** |
+
+Mockito tests (assignment A-05, M-09): 30 — 7 in auth, 7 in catalog, 12 in subscription, 4 in the
+frontend. Edge cases are marked `EDGE CASE` in each test's comment.
+
+## What each test proves
+
+### auth-service — `AuthServiceTest` (Mockito)
+| Test | Rule |
+|---|---|
+| `register_normalizesEmail_andStoresHashInsteadOfPassword` | Email trimmed and lower-cased; only the hash is stored; default region US |
+| `login_correctPassword_returnsTokenFromTokenService` | Right password → the token from TokenService |
+| `login_wrongPassword_throwsGenericError_andCreatesNoToken` (edge) | Wrong password → generic error, no token |
+| `login_unknownEmail_throwsSameError_andStillRunsOneHashCheck` (edge) | Unknown email → same error, still one bcrypt check (timing) |
+| `findUserById_unknownId_returnsEmpty` (edge) | Unknown id → empty, no exception |
+| `legacyRegister_storesNoEmail_regionUS_roleUSER_andHash` | Legacy account: no email, US, USER, hashed |
+| `legacyLogin_unknownUsername_throws_andRunsOneHashCheck` (edge) | Legacy login, unknown user → one dummy-hash check |
+
+### auth-service — `AuthApiTests` (integration)
+Register 201 without password and with region EU; duplicate email 409; invalid input 400 (short
+password, malformed JSON, region `XX`); login 200 with signed token, `exp` = `iat` + 900 and
+`region` claim; wrong password 401; unknown email gives the identical 401 body; `/me` with valid
+token 200 (with region); `/me` without token, tampered token, expired token → 401; stored password
+is a bcrypt-12 hash; CORS allows only http://localhost:8081; and the four legacy cases with
+byte-for-byte bodies (`/register` 200, duplicate in another letter case 409, `/login` 200,
+`/login` wrong password or unknown user 401).
+
+### catalog-service — `GameServiceTest` (Mockito)
+| Test | Rule (docs/SPEC.md section 6) |
+|---|---|
+| `visibleGame_isReturned` | PUBLISHED and inside the license window → shown |
+| `draftGame_isHidden` | DRAFT → hidden from search |
+| `gameBeforeLicenseStart_isHidden` | Not started → detail answers "not found" |
+| `gamePastLicenseEnd_isHidden` | Ended (end moment excluded) → hidden |
+| `leavingSoon_trueAt13Days` / `leavingSoon_falseAt15Days` | 14-day "Leaving soon" window |
+| `unknownId_throwsNotFound` (edge) | Unknown id → `GameNotFoundException` (404) |
+
+### subscription-service — `EntitlementServiceTest` (Mockito)
+| Test | Rule (docs/SPEC.md section 7) |
+|---|---|
+| `noSubscription_isDenied` | Condition 1 → `NO_SUBSCRIPTION`, nothing saved |
+| `tierTooLow_isDenied_namingTheRequiredPlan` | Condition 2 → `TIER_TOO_LOW`, message names Ultimate |
+| `licenseExpired_isDenied` | Condition 3 → `LICENSE_EXPIRED` |
+| `regionBlocked_isDenied` | Condition 4 → `REGION_BLOCKED` (EU token, US-only game) |
+| `sessionLimit_isDenied` | Condition 5 → `SESSION_LIMIT`, singular message |
+| `allConditionsPass_sessionIsCreated` | Grant → session saved with title and start time |
+| `catalogUnreachable_returns503_andCreatesNothing` (edge) | Catalog down → 503, no lookups, nothing saved |
+| `staleSession_doesNotCountTowardLimit` (edge) | A session last seen 181 s ago does not count |
+
+### subscription-service — `SubscriptionServiceTest` (Mockito)
+Checkout without the acknowledgement → 400 and nothing saved (edge); PAID → ACTIVE with period end
+exactly one calendar month later; DECLINED → row deleted; second checkout while ACTIVE → 409.
+
+### Security slices (both API services)
+`AdminPathSecurityTest.adminPath_withUserToken_returns403`: a correctly signed USER token gets 403
+on `/api/v1/admin/**` (rule E-7).
+
+### web-frontend
+`CatalogPageControllerTest`: the game page offers Register (signed out), Subscribe (no plan),
+Play (plan covers the tier) or "Upgrade to Premium" (plan too low — edge).
+`ServiceErrorHandlerTest`: a 401 clears the cookie and redirects to `/login?expired`; an
+unreachable service renders `error.html` with status 503 (edge); the cookie is HttpOnly,
+SameSite=Strict, Path=/, Max-Age=900.
+
+## Checks beyond the automated tests
+| Check | Result | Evidence |
+|---|---|---|
+| Legacy endpoints byte for byte with curl | pass | `docs/evidence/phase-1.txt` |
+| Catalog search, filters, validation, 404s, 401 without token | pass | `docs/evidence/phase-2.txt` |
+| All five reason codes, a 201 grant, 503 with Catalog stopped (curl) | pass | `docs/evidence/phase-3.txt` |
+| Browser flows driven with curl (34 checks), 503 page with Subscription stopped | pass | `docs/evidence/phase-4.txt` |
+| Clean clone → five healthy containers, non-root user 10001, same checks in containers | pass | `docs/evidence/phase-5.txt` |
+| Trivy `--severity CRITICAL --exit-code 1` on all four images | pass (after Tomcat 11.0.29) | `docs/evidence/trivy-*.txt` |
+| GitHub Actions run | **not verified** from this Mac | see `docs/STATUS.md` |
+| Real browser, keyboard and screen reader | **for Debra** | see `docs/STATUS.md` |
+
+## Not covered by tests
+Repository queries and the full security filter chains of Catalog and Subscription run only in
+the curl checks (no integration tests without MySQL, TD-02); `CatalogClient`'s HTTP handling is
+mocked in unit tests (its real 404 and 503 behaviour is in the phase 3 evidence); the frontend's
+register, checkout and play controllers are covered by the curl flow, not by unit tests.

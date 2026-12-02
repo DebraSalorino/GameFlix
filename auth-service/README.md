@@ -1,5 +1,29 @@
 # GameFlix Auth Service
 
+> **In the GameFlix repository (final build, December 2026).** This module is a copy of the
+> graded `gameflix-auth-service` repository, changed as described in `docs/SPEC.md` section 5.
+> The original README follows unchanged below the line, as the record of the graded Module 4
+> and 5 work; where it disagrees with this box, this box is current.
+>
+> **What changed:** optional `region` (US, EU, UK; default US) on `POST /api/auth/register`, in
+> the token and in `GET /api/users/me`; `users.email` nullable; `users.role` stored as
+> VARCHAR(20); the administrator account seeded from `ADMIN_EMAIL`/`ADMIN_PASSWORD`
+> (`DataSeeder`); legacy `POST /register` and `POST /login` with the exact course bodies
+> (`LegacyAuthController`); public `/actuator/health`; Tomcat 11.0.29. Walkthroughs:
+> `docs/walkthroughs/register-and-sign-in.md`, `docs/walkthroughs/legacy-endpoints.md`.
+>
+> **Run it now:** the whole stack starts from the repository root (see the root `README.md`).
+> To run only this service or its tests outside Docker, start the Compose MySQL
+> (`docker compose up -d mysql`, host port 3307) and, from the repository root:
+> `scripts/with-env.sh auth ./mvnw test` (23 tests) or `scripts/with-env.sh auth ./mvnw spring-boot:run`.
+> Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:3307/auth`),
+> `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `FRONTEND_ORIGIN`
+> (optional; default `http://localhost:8081`). This folder's old `compose.yaml`, `.env.example`
+> and CI workflow were removed (D-53); the root ones replace them. `demo.sh` still works against
+> port 8080.
+
+---
+
 HCDD 412 · Module 4: Login & Registration Endpoints · Module 5: Docker & CI · Debra Salorino
 
 ## 1. Overview
