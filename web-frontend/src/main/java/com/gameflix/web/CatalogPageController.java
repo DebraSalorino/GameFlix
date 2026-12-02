@@ -85,7 +85,7 @@ public class CatalogPageController {
             activeFilters.add("Genre: " + genre);
         }
         if (tier != null) {
-            activeFilters.add("Tier: " + tier);
+            activeFilters.add("Available at tier " + tier);
         }
         if (region != null && !region.isBlank()) {
             activeFilters.add("Region: " + region);

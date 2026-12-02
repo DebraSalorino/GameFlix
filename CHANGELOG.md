@@ -3,6 +3,8 @@
 One line per user-visible change, newest first within each date.
 
 ## 2026-12-02
+- A game that is not published (draft or archived) can no longer be played, even by someone who knows its id; it answers "Game not found" (D-63).
+- The catalog's tier filter now shows every game available at that tier, for example "Available at tier 2" shows tier 1 and tier 2 games (D-64).
 - README with clone-to-running steps, environment variables and known limitations; `scripts/make-env.sh` creates `.env`; four ADRs, a test report and an AI disclosure.
 - The whole stack starts with Docker Compose (MySQL plus four health-checked containers); `scripts/demo-reset.sh` gives a fresh demo database.
 - CI on every push: tests, Docker images, CycloneDX SBOMs and a Trivy gate that fails on CRITICAL findings. Embedded Tomcat raised to 11.0.29 to clear four CRITICAL CVEs.

@@ -1,8 +1,8 @@
 # Test report
 
-**Date:** 2026-12-02 · **Commit tested:** the phase 5 code (`59576d6` and later; no code changed in phase 6)
+**Date:** 2026-12-02 · **Commit tested:** the code after prompt P-02 (D-63, D-64); first written for the phase 5 code
 **Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop 29.9.2), run by Claude Code.
-**Result:** 51 automated tests, **51 passed**, 0 failed, 0 skipped.
+**Result:** 54 automated tests, **54 passed**, 0 failed, 0 skipped (51 at the end of phase 6; three added for D-63 and D-64).
 
 Command per module: `./mvnw -B clean verify` (auth-service through `scripts/with-env.sh auth`,
 with the Compose MySQL running; the other three with no database and no environment variables).
@@ -14,16 +14,16 @@ Raw output: `<module>/target/surefire-reports/` after a run; summaries in `docs/
 |---|---|---|---|---|
 | auth-service | `AuthApiTests` | Integration: whole app + real MySQL (`auth_test`), MockMvc | 16 | 16 |
 | auth-service | `AuthServiceTest` | Unit: JUnit 5 + Mockito, no database | 7 | 7 |
-| catalog-service | `GameServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 7 | 7 |
+| catalog-service | `GameServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 10 | 10 |
 | catalog-service | `AdminPathSecurityTest` | Web slice: controller + security, no database | 1 | 1 |
 | subscription-service | `EntitlementServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 8 | 8 |
 | subscription-service | `SubscriptionServiceTest` | Unit: JUnit 5 + Mockito, fixed `Clock` | 4 | 4 |
 | subscription-service | `AdminPathSecurityTest` | Web slice: controller + security, no database | 1 | 1 |
 | web-frontend | `CatalogPageControllerTest` | Unit: JUnit 5 + Mockito | 4 | 4 |
 | web-frontend | `ServiceErrorHandlerTest` | Unit: plain JUnit 5 | 3 | 3 |
-| **Total** | | | **51** | **51** |
+| **Total** | | | **54** | **54** |
 
-Mockito tests (assignment A-05, M-09): 30 — 7 in auth, 7 in catalog, 12 in subscription, 4 in the
+Mockito tests (assignment A-05, M-09): 33 — 7 in auth, 10 in catalog, 12 in subscription, 4 in the
 frontend. Edge cases are marked `EDGE CASE` in each test's comment.
 
 ## What each test proves
@@ -57,6 +57,9 @@ byte-for-byte bodies (`/register` 200, duplicate in another letter case 409, `/l
 | `gamePastLicenseEnd_isHidden` | Ended (end moment excluded) → hidden |
 | `leavingSoon_trueAt13Days` / `leavingSoon_falseAt15Days` | 14-day "Leaving soon" window |
 | `unknownId_throwsNotFound` (edge) | Unknown id → `GameNotFoundException` (404) |
+| `draftGame_hasNoAccessRules` (edge) | A DRAFT game has no access rules → `GameNotFoundException` (404), so it can never be played (D-63) |
+| `publishedGameOutsideLicenseWindow_stillHasAccessRules` | A PUBLISHED game outside its window still returns its rules, so LICENSE_EXPIRED still works (D-63) |
+| `tierFilter_returnsGamesAvailableAtThatTier` | `tier=2` returns tier 1 and 2 games and excludes tier 3 (D-64) |
 
 ### subscription-service — `EntitlementServiceTest` (Mockito)
 | Test | Rule (docs/SPEC.md section 7) |
@@ -90,7 +93,8 @@ SameSite=Strict, Path=/, Max-Age=900.
 |---|---|---|
 | Legacy endpoints byte for byte with curl | pass | `docs/evidence/phase-1.txt` |
 | Catalog search, filters, validation, 404s, 401 without token | pass | `docs/evidence/phase-2.txt` |
-| All five reason codes, a 201 grant, 503 with Catalog stopped (curl) | pass | `docs/evidence/phase-3.txt` |
+| All five reason codes, a 201 grant, 503 with Catalog stopped (curl) | pass (re-run after P-02) | `docs/evidence/phase-3.txt`, `docs/evidence/prompt-02.txt` |
+| DRAFT game: access rules 404, play request 404 and no session; tier filter "available at" | pass | `docs/evidence/prompt-02.txt` |
 | Browser flows driven with curl (34 checks), 503 page with Subscription stopped | pass | `docs/evidence/phase-4.txt` |
 | Clean clone → five healthy containers, non-root user 10001, same checks in containers | pass | `docs/evidence/phase-5.txt` |
 | Trivy `--severity CRITICAL --exit-code 1` on all four images | pass (after Tomcat 11.0.29) | `docs/evidence/trivy-*.txt` |

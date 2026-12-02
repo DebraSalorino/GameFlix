@@ -14,7 +14,7 @@ call these endpoints are traced in `docs/walkthroughs/catalog-pages.md`, phase 4
 | 5 | `GameService.searchGames` | Reads the clock once (`now`); fills defaults page 0, size 12. | section 6 |
 | 6 | `GameRepository.findAllByOrderByReleaseDateDescIdAsc` | Loads every game, newest release first (genres and regions come along: `FetchType.EAGER`). | section 6 |
 | 7 | `GameService.isVisible` | Rule 1: keeps a game only if `status == PUBLISHED` and `licenseStart <= now < licenseEnd`. | rule 1 |
-| 8 | `GameService.matchesFilters` | Rule 3: title contains `q` ignoring case (blank `q` = no filter); has a genre with that name; `currentTierRank(game, now) == tier` (exact tier, D-35); region in `permittedRegions`. | rule 3, E-2 |
+| 8 | `GameService.matchesFilters` | Rule 3: title contains `q` ignoring case (blank `q` = no filter); has a genre with that name; **available at the tier**: `currentTierRank(game, now) <= tier`, so `tier=2` keeps tier 1 and tier 2 games and drops tier 3 (D-64, replacing D-35); region in `permittedRegions`. | rule 3, E-2 |
 | 9 | `GameService.searchGames` (paging) | Cuts out `[page*size, page*size+size)`; computes `totalElements` and `totalPages` (rounded up). | section 6 |
 | 10 | `GameService.toSummary` / `isLeavingSoon` | Builds `GameSummaryResponse`; `leavingSoon` is true when visible and `licenseEnd <= now + 14 days`. | rule 2 |
 
@@ -31,8 +31,12 @@ release date, permitted regions).
 ## `GET /api/v1/games/{gameId}/access-rules` (used by Subscription, M-05)
 Needs a valid token: `SecurityConfig` → `anyRequest().authenticated()`; the `JwtDecoder` checks
 HS256 signature, `exp` and `iss` with the shared `JWT_SECRET`, without calling Auth.
-`GameService.getAccessRules` returns the rules for **any** existing game, visible or not:
-`tierRank` (from `currentTierRank`, rule E-2), `licenseStart`, `licenseEnd`, `permittedRegions`.
+`GameService.getAccessRules` loads the game (missing → `GameNotFoundException`), then refuses any
+game whose status is not PUBLISHED with the same `GameNotFoundException` → 404
+`{"message":"Game not found"}` (D-63), so a DRAFT or ARCHIVED game can never be played. A
+PUBLISHED game gets its rules **whether or not it is inside its licensing window**, so
+Subscription can still answer LICENSE_EXPIRED: `tierRank` (from `currentTierRank`, rule E-2),
+`licenseStart`, `licenseEnd`, `permittedRegions`.
 
 ## `GET /api/v1/genres`
 `GameService.listGenreNames` → `GenreRepository.findAllByOrderByNameAsc` → names A to Z.
@@ -43,4 +47,4 @@ Runs at startup; does nothing if `game` already has rows. Saves 6 genres and 12 
 starts 30 days after first start (hidden); "Frostline Siege Works" is DRAFT; "Clockwork
 Greenhouse" is US only.
 
-Evidence: `docs/evidence/phase-2.txt`. Tests: `GameServiceTest` (7), `AdminPathSecurityTest` (E-7).
+Evidence: `docs/evidence/phase-2.txt`, `docs/evidence/prompt-02.txt` (D-63, D-64). Tests: `GameServiceTest` (10, including `draftGame_hasNoAccessRules`, `publishedGameOutsideLicenseWindow_stillHasAccessRules`, `tierFilter_returnsGamesAvailableAtThatTier`), `AdminPathSecurityTest` (E-7).

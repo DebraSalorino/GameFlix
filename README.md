@@ -76,7 +76,7 @@ reads when run outside Docker.
 | Module | Command | Needs | Tests |
 |---|---|---|---|
 | auth-service | `scripts/with-env.sh auth ./mvnw test` | MySQL from Compose (`docker compose up -d mysql`) | 16 integration + 7 Mockito |
-| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 7 Mockito + 1 security |
+| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 10 Mockito + 1 security |
 | subscription-service | `cd subscription-service && ./mvnw test` | nothing | 12 Mockito + 1 security |
 | web-frontend | `cd web-frontend && ./mvnw test` | nothing | 4 Mockito + 3 plain unit |
 

@@ -24,7 +24,7 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
   `PROMPT_JOURNAL.md` under "What Debra changed and why".
 
 ## How the AI's work was checked
-- 51 automated tests (JUnit 5, Mockito, MockMvc), all passing: `docs/TEST_REPORT.md`.
+- 54 automated tests (JUnit 5, Mockito, MockMvc), all passing: `docs/TEST_REPORT.md`.
 - Each phase's gate checked with real requests (curl) against the running services and saved in
   `docs/evidence/phase-0.txt` to `phase-5.txt`.
 - A clean clone was started with the scripts and re-checked inside Docker.
@@ -44,5 +44,6 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
 - Claude Code could not open a real browser, so the look, keyboard use and screen-reader use of
   the pages are for Debra to check.
 - Claude Code could not read the GitHub Actions results (no `gh` command; private repository).
-- SRS requirement numbers for deferred features were not available to Claude Code and are left
-  for Debra to fill in (`docs/KNOWN_LIMITATIONS.md`), rather than guessed.
+- SRS requirement numbers for deferred features were not available to Claude Code, so it left
+  them blank rather than guess; Claude (chat) later supplied them from the SRS and they were
+  filled in on 2026-12-02 (`docs/KNOWN_LIMITATIONS.md`).

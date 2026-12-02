@@ -63,10 +63,11 @@ public class GameController {
     }
 
     /**
-     * The access rules of any existing game (needs a valid token; Subscription calls it).
+     * The access rules of a PUBLISHED game, inside its licensing window or not (needs a valid
+     * token; Subscription calls it).
      *
      * @param gameId the id from the path
-     * @return 200 with the rules; 404 if no such game; 401 without a valid token
+     * @return 200 with the rules; 404 if no such game or it is not PUBLISHED; 401 without a valid token
      */
     @GetMapping("/games/{gameId}/access-rules")
     public AccessRulesResponse getAccessRules(@PathVariable Long gameId) {

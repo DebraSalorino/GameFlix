@@ -23,3 +23,35 @@ and gate evidence for every phase in `docs/evidence/`. 51 tests pass. Decisions 
 `DECISION_LOG.md`, all "Pending review". Results, open checks and questions: `docs/STATUS.md`.
 
 **What Debra changed and why:**
+
+## P-02 · 2026-12-02 · D-41 fix, SRS numbers, tier filter, decision statuses
+
+**Prompt:** "Read docs/STATUS.md. Three changes, then update the records, commit and push.
+1. Fix D-41: GET /api/v1/games/{gameId}/access-rules returns 404 {"message":"Game not found"}
+for any game whose status is not PUBLISHED. A PUBLISHED game outside its license window still
+returns its rules, so LICENSE_EXPIRED still works. Add a GameServiceTest for it, rerun the phase 3
+curl check for the DRAFT game, and remove the limitation from docs/KNOWN_LIMITATIONS.md. Log it as
+a decision by Debra on Claude's recommendation, replacing D-41's open question.
+2. In docs/KNOWN_LIMITATIONS.md, replace each "—" in the SRS column: [25 features with their SRS
+numbers, as now shown in that file]. Note in the file that Claude (chat) supplied these from the SRS.
+3. Change D-35: the catalog `tier` filter shows every game available at that tier, meaning games
+whose tier is less than or equal to the value (tier=2 shows tier 1 and tier 2 games). Update
+GameService, its tests (add one showing tier=2 returns tier 1 and 2 games and excludes tier 3),
+and the filter's label on the catalog page so it reads as "available at", for example "Available
+at tier 2". Update the browse-catalog walkthrough. Log it as a decision by Debra that replaces D-35.
+Also record in DECISION_LOG.md: D-54 stays as is (keep the Tomcat override), and D-37 accepted by
+Debra. Add an entry to PROMPT_JOURNAL.md recording this prompt. Run all the tests before
+committing. When you finish, update docs/STATUS.md."
+
+**What was produced:** `GameService.getAccessRules` refuses non-PUBLISHED games (D-63);
+`matchesFilters` keeps games with tier ≤ the filter, and the catalog page reads "Available at
+tier N" (D-64); three new `GameServiceTest` tests (54 tests in total, all passing); SRS numbers in
+`docs/KNOWN_LIMITATIONS.md` and the DRAFT-game limitation removed; walkthroughs, test report,
+verification notes and changelog updated; D-35 replaced, D-37 and D-54 accepted, D-41's question
+answered, in `DECISION_LOG.md`. The phase 3 curl check was rerun in Compose, plus the DRAFT game
+(access rules 404, play 404, no session) and the tier filter: `docs/evidence/prompt-02.txt`.
+SPEC.md section 6 still says access rules are returned "for any game that exists"; it was not
+edited (D-63 records the change).
+
+**What Debra changed and why:**
+

@@ -21,10 +21,11 @@
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label for="tier" class="form-label">Tier</label>
+            <!-- tier=N shows games available at tier N: tier N and below (D-64). -->
+            <label for="tier" class="form-label">Availability</label>
             <select id="tier" name="tier" class="form-select">
-                <option value="">Any</option>
-                <option th:each="t : ${ {1, 2, 3} }" th:value="${t}" th:text="'Tier ' + ${t}" th:selected="${t == tier}">Tier 1</option>
+                <option value="">Any tier</option>
+                <option th:each="t : ${ {1, 2, 3} }" th:value="${t}" th:text="'Available at tier ' + ${t}" th:selected="${t == tier}">Available at tier 1</option>
             </select>
         </div>
         <div class="col-6 col-md-2">

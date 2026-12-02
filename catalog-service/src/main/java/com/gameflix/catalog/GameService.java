@@ -130,16 +130,24 @@ public class GameService {
     }
 
     /**
-     * Returns the access rules of any game that exists, visible or not. The Subscription Service
-     * makes the access decision from them (M-05).
+     * Returns the access rules of a PUBLISHED game, whether or not it is inside its licensing
+     * window. The Subscription Service makes the access decision from them (M-05): a PUBLISHED
+     * game outside its window still gets its rules, so Subscription can answer LICENSE_EXPIRED.
      *
      * @param gameId the game's id
      * @return tier, licensing window and permitted regions
-     * @throws GameNotFoundException if no game has this id (→ 404)
+     * @throws GameNotFoundException if no game has this id, or the game is not PUBLISHED (→ 404)
      */
     public AccessRulesResponse getAccessRules(Long gameId) {
         Instant now = clock.instant();
         Game game = findGame(gameId);
+
+        // SECURITY: a DRAFT or ARCHIVED game has no access rules, so it can never be played,
+        // even by someone who knows its id (D-63, replacing D-41's open question). It answers
+        // exactly like a missing game.
+        if (game.getStatus() != GameStatus.PUBLISHED) {
+            throw new GameNotFoundException();
+        }
         return new AccessRulesResponse(
                 game.getId(),
                 game.getTitle(),
@@ -241,8 +249,9 @@ public class GameService {
             }
         }
 
-        // The game needs exactly this tier (D-35).
-        if (params.tier() != null && currentTierRank(game, now) != params.tier()) {
+        // The game is available at this tier: it needs this tier or a lower one, so tier=2 shows
+        // tier 1 and tier 2 games (D-64, replacing D-35).
+        if (params.tier() != null && currentTierRank(game, now) > params.tier()) {
             return false;
         }
 

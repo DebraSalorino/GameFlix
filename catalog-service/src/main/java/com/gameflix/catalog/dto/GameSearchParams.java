@@ -18,7 +18,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param q      part of a title, matched ignoring letter case; blank means no title filter
  * @param genre  a genre name, for example "Puzzle"
- * @param tier   1, 2 or 3: only games that need exactly this plan tier
+ * @param tier   1, 2 or 3: only games available at this plan tier (their tier is at most this)
  * @param region US, EU or UK: only games playable there
  * @param page   which page, starting at 0 (default 0)
  * @param size   games per page, 1 to 48 (default 12)

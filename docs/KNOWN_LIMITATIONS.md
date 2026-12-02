@@ -4,9 +4,10 @@ Every feature that was planned but **deferred** (docs/SPEC.md section 2, "Not bu
 for later"; decisions D-01, D-20, D-24), and every limit of what was built. This is the roadmap for
 the final video's "future ideas" and for the maintenance plan.
 
-**About the SRS column:** Claude Code had only the SRS numbers quoted in `docs/SPEC.md` and
-`DECISION_LOG.md`. Where those documents name a number, it is given; "—" means the number is
-**still to be filled in by Debra** from the SRS (listed in `docs/STATUS.md`, Questions).
+**About the SRS column:** the SRS numbers were supplied by Claude (in the claude.ai chat) from
+Debra's SRS on 2026-12-02 (prompt P-02); the numbers that were already here came from
+`docs/SPEC.md` and `DECISION_LOG.md`. Signing-key rotation has no SRS requirement; it comes from
+the JWT security memo, recommendation 3.
 
 "E-n" refers to the "Built to extend" rules in docs/SPEC.md section 11, which this build follows
 so the addition does not force a rewrite.
@@ -15,40 +16,39 @@ so the addition does not force a rewrite.
 
 | Feature | SRS numbers | Why deferred | How it would be added |
 |---|---|---|---|
-| Email verification and all email | — (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
-| Account lockout | — | Needs a failed-attempt counter and unlock rules. | Count failures per account in Auth; lock for a period; same generic 401 message. |
-| Refresh tokens | — (AC-1.8: access token only; sprint plan T-1.57, T-1.61) | Adds token rotation and storage (D-06). | Auth issues a rotating refresh token; only `TokenCookie` and the 401 handler in the frontend change (**E-8**). |
-| Password reset and change | — | Needs email (reset) and a re-authentication flow. | New Auth endpoints; reset needs the email feature first. |
-| Rate limiting | — | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
-| Profiles and profile selection | — (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
-| Favorites | — | Not one of the three demo features (D-01). | A `favorite` table in Catalog or Subscription keyed by user (later profile) and game. |
-| Play history | — | Not one of the three demo features. | Already partly there: ended `play_session` rows; add a list endpoint and page. |
-| Stripe payments | — (REQ-SUB-001 to 016 met with a simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
-| Renewal and grace period | — | Needs a scheduled job and payment retries. | Change only `EntitlementService.grantsAccess` for the grace rule (**E-3**); add statuses as text (**E-4**); a job renews or marks EXPIRED (today nothing sets EXPIRED, D-45). |
-| Plan changes | — | Proration and the one-active-subscription rule. | New statuses and a change endpoint; access still decided by `grantsAccess` (**E-3**, **E-4**). |
-| Cancellation | — | Needs end-of-period behaviour. | A CANCELLED status read by `grantsAccess` (**E-3**, **E-4**). |
-| Tier schedules (a game's tier changing over time) | — | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
-| Administrator screens | — (REQ-ADM-009 is AC-5.4, D-13) | A whole extra UI. | Endpoints under `/api/v1/admin/**`, already restricted to role ADMIN in Catalog and Subscription (**E-7**); the admin account already exists. |
-| Entitlement overrides (grant or block one user) | — | Not needed for the demo. | One more private condition method in `EntitlementService` (**E-3**) reading an override table. |
-| Audit log | — | Not needed for the demo. | An append-only table per service written by the services' write methods. |
-| Data export and deletion | — | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
-| Marketing consent | — | Not needed for the demo. | A consent column and timestamp on the account. |
-| HTTPS | — | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
-| Signing-key rotation | — | One shared HS256 secret (ADR-001). | Key ids (`kid`) and a key set; or RS256 with a public key the services fetch. |
+| Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
+| Account lockout | REQ-ACC-023 to 025 | Needs a failed-attempt counter and unlock rules. | Count failures per account in Auth; lock for a period; same generic 401 message. |
+| Refresh tokens | REQ-SEC-003 to 006 (AC-1.8: access token only; sprint plan T-1.57, T-1.61) | Adds token rotation and storage (D-06). | Auth issues a rotating refresh token; only `TokenCookie` and the 401 handler in the frontend change (**E-8**). |
+| Password reset and change | REQ-ACC-026 to 031 | Needs email (reset) and a re-authentication flow. | New Auth endpoints; reset needs the email feature first. |
+| Rate limiting | REQ-SEC-007 to 009 | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
+| Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
+| Favorites | REQ-CAT-012, 013 | Not one of the three demo features (D-01). | A `favorite` table in Catalog or Subscription keyed by user (later profile) and game. |
+| Play history | REQ-CAT-007, 008 | Not one of the three demo features. | Already partly there: ended `play_session` rows; add a list endpoint and page. |
+| Stripe payments | REQ-SUB-017 to 019 (REQ-SUB-001 to 016 are met with the simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
+| Renewal and grace period | REQ-SUB-020 to 028 | Needs a scheduled job and payment retries. | Change only `EntitlementService.grantsAccess` for the grace rule (**E-3**); add statuses as text (**E-4**); a job renews or marks EXPIRED (today nothing sets EXPIRED, D-45). |
+| Plan changes | REQ-SUB-034 to 039 | Proration and the one-active-subscription rule. | New statuses and a change endpoint; access still decided by `grantsAccess` (**E-3**, **E-4**). |
+| Cancellation | REQ-SUB-029 to 033 | Needs end-of-period behaviour. | A CANCELLED status read by `grantsAccess` (**E-3**, **E-4**). |
+| Tier schedules (a game's tier changing over time) | REQ-CAT-003, 022; REQ-ADM-013 to 016 | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
+| Administrator screens | REQ-ADM-001 to 012, 017 to 020, 023 (REQ-ADM-009 is AC-5.4, D-13) | A whole extra UI. | Endpoints under `/api/v1/admin/**`, already restricted to role ADMIN in Catalog and Subscription (**E-7**); the admin account already exists. |
+| Entitlement overrides (grant or block one user) | REQ-ADM-021, 022 | Not needed for the demo. | One more private condition method in `EntitlementService` (**E-3**) reading an override table. |
+| Audit log | REQ-ADM-024; REQ-CMP-009, 010 | Not needed for the demo. | An append-only table per service written by the services' write methods. |
+| Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
+| Marketing consent | REQ-DAT-016 to 019; REQ-CMP-004 to 006 | Not needed for the demo. | A consent column and timestamp on the account. |
+| HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
+| Signing-key rotation | None in the SRS (JWT security memo, recommendation 3) | One shared HS256 secret (ADR-001). | Key ids (`kid`) and a key set; or RS256 with a public key the services fetch. |
 | Typo-tolerant search | REQ-CAT-015, 016 (D-07) | Needs a search engine or fuzzy-match library. | MySQL full-text search or a search service behind `GameService.searchGames`. |
-| Entitlement cache | — | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
-| Session heartbeat endpoint | REQ-ENT-018 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
+| Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
+| Session heartbeat endpoint | REQ-ENT-015 to 021 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
 | Flyway migrations | REQ-MNT-002, 003 (D-05) | One more tool to learn (ADR-004). | Each module's `schema.sql` becomes `V1__init.sql`; `ddl-auto=validate`. |
-| OpenAPI contract tests | — | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
-| Accessibility CI gate | — | Time. | Run axe on each page in CI. The pages already use landmarks, labels and field-level errors. |
-| Performance targets | — | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
+| OpenAPI contract tests | REQ-MNT-004, 005 | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
+| Accessibility CI gate | REQ-USA-001, 007 | Time. | Run axe on each page in CI. The pages already use landmarks, labels and field-level errors. |
+| Performance targets | REQ-PRF-001 to 006 | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
 
 ## Limits of what was built
 
 | Limit | Where | Note |
 |---|---|---|
 | A play session stops counting **180 seconds after it starts** unless ended sooner. | Subscription (D-21) | No heartbeat. `SESSION_STALE_SECONDS` raises it for the demo. |
-| The access decision does not check a game's status, so a DRAFT game with a valid license can be played through the API by someone who knows its id. | Subscription, Catalog (D-41) | Question for Debra. The web pages never link to it. |
 | Sign-in lasts 15 minutes, then the user signs in again. | All (ADR-003) | No refresh tokens. |
 | One active subscription per user; no plan change; subscriptions never become EXPIRED in the data (they just stop counting). | Subscription (D-45) | |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
