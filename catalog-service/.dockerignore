@@ -1,0 +1,12 @@
+# Files Docker must NOT send into the image build (the "build context").
+# Keeps the build fast and keeps secrets out of the image.
+.git
+.idea
+.vscode
+*.iml
+*.log
+.DS_Store
+# SECURITY: local secrets must never end up inside an image.
+.env
+application-local.properties
+# target/ is deliberately NOT listed: the Dockerfile copies the JAR from it.

@@ -1,0 +1,50 @@
+-- Catalog Service schema (schema: catalog). Output of SHOW CREATE TABLE for each table,
+-- AUTO_INCREMENT counters removed. Documentation only (docs/SPEC.md section 3): Hibernate
+-- creates these tables with ddl-auto=update. It is written so it could become the first
+-- Flyway migration (SPEC section 11). Foreign keys stay inside this schema only.
+
+CREATE TABLE `genre` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_genre_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `game` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `cover_image` varchar(255) NOT NULL,
+  `developer` varchar(120) NOT NULL,
+  `license_end` datetime(6) NOT NULL,
+  `license_start` datetime(6) NOT NULL,
+  `long_description` text NOT NULL,
+  `publisher` varchar(120) NOT NULL,
+  `release_date` date NOT NULL,
+  `short_description` varchar(255) NOT NULL,
+  `slug` varchar(120) NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `tier_rank` int NOT NULL,
+  `title` varchar(120) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_game_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `game_genre` (
+  `game_id` bigint NOT NULL,
+  `genre_id` bigint NOT NULL,
+  PRIMARY KEY (`game_id`,`genre_id`),
+  KEY `FKfgiexxwmferkxqbwbjs989ea9` (`genre_id`),
+  CONSTRAINT `FKfgiexxwmferkxqbwbjs989ea9` FOREIGN KEY (`genre_id`) REFERENCES `genre` (`id`),
+  CONSTRAINT `FKj47t9lfhtj14lsg346bo3vujv` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `game_region` (
+  `game_id` bigint NOT NULL,
+  `region_code` varchar(2) NOT NULL,
+  PRIMARY KEY (`game_id`,`region_code`),
+  CONSTRAINT `FKt0ot1od09lc7ayjtkw8eplo9q` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+

@@ -1,0 +1,101 @@
+Phase 2 gate evidence (catalog-service, SPEC section 6). Generated 2026-12-02 14:48 EST by Claude Code.
+Gate: tests pass without MySQL; GET /api/v1/games?q= returns seeded games.
+
+---- Tests run with MySQL unused and JWT_SECRET/MYSQL_* unset:
+$ cd catalog-service && env -u JWT_SECRET -u MYSQL_USER -u MYSQL_PASSWORD ./mvnw -B clean test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.135 s -- in com.gameflix.catalog.AdminPathSecurityTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in com.gameflix.catalog.GameServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+---- Startup log: com.gameflix.catalog.DataSeeder          : Seeded 6 genres and 12 games.
+
+---- curl transcript (service run locally with java -jar against the Compose MySQL schema catalog)
+== GET /api/v1/games?q=  (blank q = no title filter; the 10 visible seeded games, newest first)
+$ curl -s 'http://localhost:8082/api/v1/games?q=' | jq
+{"page":0,"size":12,"totalElements":10,"totalPages":1}
+{"gameId":1,"title":"Lantern Moth Puzzleworks","tierRequired":1,"leavingSoon":false,"genres":["Puzzle"]}
+{"gameId":9,"title":"Starfall Cartographers","tierRequired":3,"leavingSoon":false,"genres":["Adventure","RPG"]}
+{"gameId":2,"title":"Velocity Pebble Rally","tierRequired":1,"leavingSoon":false,"genres":["Action","Sports"]}
+{"gameId":5,"title":"Ember Wastes Run","tierRequired":2,"leavingSoon":true,"genres":["Action","Adventure"]}
+{"gameId":6,"title":"Iron Tideline Tactics","tierRequired":2,"leavingSoon":false,"genres":["Strategy"]}
+{"gameId":10,"title":"Hollow Crown of Vael","tierRequired":3,"leavingSoon":false,"genres":["RPG"]}
+{"gameId":3,"title":"Clockwork Greenhouse","tierRequired":1,"leavingSoon":false,"genres":["Adventure","Puzzle"]}
+{"gameId":7,"title":"Pitchside Legends 2049","tierRequired":2,"leavingSoon":false,"genres":["Sports"]}
+{"gameId":4,"title":"Quiet Harbor Lights","tierRequired":1,"leavingSoon":false,"genres":["Adventure","Puzzle"]}
+{"gameId":11,"title":"Rune Ledger Tactics","tierRequired":3,"leavingSoon":false,"genres":["RPG","Strategy"]}
+
+== Filters: q=tactics, genre=puzzle, tier=3, region=EU (Clockwork Greenhouse is US only), size=4&page=2
+$ curl -s 'http://localhost:8082/api/v1/games?q=tactics' | jq '[.totalElements, [.content[].title]]'
+[2,["Iron Tideline Tactics","Rune Ledger Tactics"]]
+$ curl -s 'http://localhost:8082/api/v1/games?genre=puzzle' | jq '[.totalElements, [.content[].title]]'
+[3,["Lantern Moth Puzzleworks","Clockwork Greenhouse","Quiet Harbor Lights"]]
+$ curl -s 'http://localhost:8082/api/v1/games?tier=3' | jq '[.totalElements, [.content[].title]]'
+[3,["Starfall Cartographers","Hollow Crown of Vael","Rune Ledger Tactics"]]
+$ curl -s 'http://localhost:8082/api/v1/games?region=EU' | jq '[.totalElements, [.content[].title]]'
+[9,["Lantern Moth Puzzleworks","Starfall Cartographers","Velocity Pebble Rally","Ember Wastes Run","Iron Tideline Tactics","Hollow Crown of Vael","Pitchside Legends 2049","Quiet Harbor Lights","Rune Ledger Tactics"]]
+$ curl -s 'http://localhost:8082/api/v1/games?size=4&page=2' | jq '[.totalElements, [.content[].title]]'
+[10,["Quiet Harbor Lights","Rune Ledger Tactics"]]
+
+== Validation: tier=7, tier=abc, size=49, region=XX -> 400
+$ curl http://localhost:8082/api/v1/games?tier=7
+{"message":"Invalid input","errors":{"tier":"must be less than or equal to 3"}}
+HTTP 400
+
+$ curl http://localhost:8082/api/v1/games?tier=abc
+{"message":"Invalid input","errors":{"tier":"invalid value"}}
+HTTP 400
+
+$ curl http://localhost:8082/api/v1/games?size=49&region=XX
+{"message":"Invalid input","errors":{"size":"must be less than or equal to 48","region":"must be US, EU or UK"}}
+HTTP 400
+
+== GET /api/v1/games/5 (visible, leaving soon)
+$ curl http://localhost:8082/api/v1/games/5
+{"gameId":5,"title":"Ember Wastes Run","shortDescription":"Outrun a firestorm across a desert of glass.","coverImage":"https://placehold.co/400x225?text=Ember+Wastes+Run","genres":["Action","Adventure"],"tierRequired":2,"leavingSoon":true,"longDescription":"Outrun a firestorm across a desert of glass. This is a sample game invented for the GameFlix course project; it cannot really be played.","publisher":"GameFlix Sample Publishing","developer":"Cinder Path Works","releaseDate":"2026-03-27","permittedRegions":["EU","UK","US"]}
+HTTP 200
+
+== GET /api/v1/games/12 (Nebula Courier, license starts in 30 days) and /8 (DRAFT) and /999 -> 404
+$ curl http://localhost:8082/api/v1/games/12
+{"message":"Game not found"}
+HTTP 404
+
+$ curl http://localhost:8082/api/v1/games/8
+{"message":"Game not found"}
+HTTP 404
+
+$ curl http://localhost:8082/api/v1/games/999
+{"message":"Game not found"}
+HTTP 404
+
+== GET /api/v1/genres
+$ curl http://localhost:8082/api/v1/genres
+["Action","Adventure","Puzzle","RPG","Sports","Strategy"]
+HTTP 200
+
+== GET /api/v1/games/12/access-rules without a token -> 401
+$ curl http://localhost:8082/api/v1/games/12/access-rules
+
+HTTP 401
+
+== Same with a USER token from the Auth Service (hidden game: rules still returned) -> 200
+$ curl -s -H 'Authorization: Bearer <token>' http://localhost:8082/api/v1/games/12/access-rules
+{"gameId":12,"title":"Nebula Courier","tierRank":3,"licenseStart":"2027-01-01T19:48:08.263032Z","licenseEnd":"2029-12-01T19:48:08.263032Z","permittedRegions":["EU","UK","US"]}
+HTTP 200
+
+== access-rules for 999 with a token -> 404
+{"message":"Game not found"}
+HTTP 404
+
+== Tampered token -> 401
+HTTP 401
+
+== Rule E-7: /api/v1/admin/anything with the USER token -> 403
+HTTP 403
+
+== /actuator/health public; /actuator/env not exposed
+$ curl http://localhost:8082/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}
+HTTP 200
+
+/actuator/env -> HTTP 401

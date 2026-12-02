@@ -2,14 +2,15 @@
 
 A new session starts here. Updated at the end of every phase.
 
-**Phase in progress:** 2 (Catalog, SPEC section 6)
-**Last updated:** 2026-12-02, end of phase 1
+**Phase in progress:** 3 (Subscription, SPEC section 7)
+**Last updated:** 2026-12-02, end of phase 2
 
 ## Done
 | Phase | Result | Evidence |
 |---|---|---|
 | 0 Setup | `auth-service/` copied; 17 of 17 tests pass against the Compose MySQL (port 3307). | `docs/evidence/phase-0.txt` |
 | 1 Auth | Region on account and token, nullable email, admin seed, legacy endpoints. 23 of 23 tests pass (16 integration, 7 Mockito). The four legacy bodies match byte for byte with curl; the decoded token shows `region`. | `docs/evidence/phase-1.txt` |
+| 2 Catalog | Games, genres, search/filter/paging, detail, access rules, seed data. 8 of 8 tests pass with no MySQL and no environment variables. `GET /api/v1/games?q=` returns the 10 visible seeded games. | `docs/evidence/phase-2.txt` |
 
 ## Failed or not done
 - GitHub Actions results cannot be checked from this Mac: the `gh` command is not installed.
@@ -24,4 +25,9 @@ A new session starts here. Updated at the end of every phase.
   `curl -s -H 'Content-Type: application/json' -d '{"email":"...","password":"..."}' localhost:8080/api/auth/login`.
 
 ## Questions for Debra
-- None yet.
+- The access decision (SPEC section 7) does not look at a game's `status`, and `/access-rules`
+  returns rules for hidden games. So the DRAFT game "Frostline Siege Works" (id 8) can be
+  played through the API by a Premium user who knows its id. Should a sixth condition refuse
+  non-PUBLISHED games, or should the DRAFT seed game get a license that has not started? (D-41)
+- Catalog's `tier` filter shows games that need exactly that tier (D-35). Would you rather it
+  show every game a plan includes (tier ≤ value)?

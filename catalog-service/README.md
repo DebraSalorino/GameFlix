@@ -1,0 +1,28 @@
+# catalog-service
+
+The GameFlix catalog: games, genres and each game's access rules (docs/SPEC.md section 6).
+Spring Boot 4.1.1, Java 21, port **8082**, package `com.gameflix.catalog`, MySQL schema `catalog`.
+
+| Endpoint | Access |
+|---|---|
+| `GET /api/v1/games?q=&genre=&tier=&region=&page=&size=` | public |
+| `GET /api/v1/games/{gameId}` | public (visible games only) |
+| `GET /api/v1/games/{gameId}/access-rules` | any valid token |
+| `GET /api/v1/genres` | public |
+| `GET /actuator/health` | public |
+
+## Run the tests (no database needed)
+```bash
+./mvnw test
+```
+
+## Run the service locally
+Start MySQL from the repository root (`docker compose up -d mysql`), then from the root:
+```bash
+scripts/with-env.sh catalog ./mvnw spring-boot:run
+```
+Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:3307/catalog`),
+`MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET` (the same value the Auth Service uses).
+
+`schema.sql` documents the tables; Hibernate creates them. `DataSeeder` adds 6 genres and 12
+sample games to an empty database.

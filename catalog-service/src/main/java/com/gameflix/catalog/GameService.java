@@ -1,0 +1,313 @@
+package com.gameflix.catalog;
+
+import com.gameflix.catalog.dto.AccessRulesResponse;
+import com.gameflix.catalog.dto.GameDetailResponse;
+import com.gameflix.catalog.dto.GamePageResponse;
+import com.gameflix.catalog.dto.GameSearchParams;
+import com.gameflix.catalog.dto.GameSummaryResponse;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * The catalog's rules: which games are visible, which are leaving soon, how search filters
+ * apply, and what tier a game needs.
+ *
+ * <p>Where it sits: {@link GameController} → <b>GameService</b> → {@link GameRepository} /
+ * {@link GenreRepository} → database. It turns {@link Game} entities into response records, so
+ * no entity ever leaves this class.
+ *
+ * <p>Satisfies docs/SPEC.md section 6 ("GameService rules": visible, leaving soon, search) and
+ * section 11, rule E-2 (only {@link #currentTierRank} reads the stored tier). M-03.
+ */
+// @Service: Spring creates one shared instance of this class and injects it where needed.
+@Service
+public class GameService {
+
+    // "Leaving soon" means the license ends within this many days (docs/SPEC.md section 6).
+    private static final Duration LEAVING_SOON_WINDOW = Duration.ofDays(14);
+
+    // Defaults for the optional paging parameters (docs/SPEC.md section 6).
+    private static final int DEFAULT_PAGE = 0;
+    private static final int DEFAULT_SIZE = 12;
+
+    private final GameRepository gameRepository;
+    private final GenreRepository genreRepository;
+    private final Clock clock;
+
+    /**
+     * @param gameRepository  reads games
+     * @param genreRepository reads genres
+     * @param clock           tells the time; tests pass a fixed clock so "now" never moves
+     */
+    public GameService(GameRepository gameRepository, GenreRepository genreRepository, Clock clock) {
+        this.gameRepository = gameRepository;
+        this.genreRepository = genreRepository;
+        this.clock = clock;
+    }
+
+    /**
+     * Searches the visible games, newest release first, and returns one page.
+     *
+     * @param params the validated query parameters; any of them may be null
+     * @return the requested page and the totals
+     */
+    public GamePageResponse searchGames(GameSearchParams params) {
+        // Read the clock once, so every game is judged against the same moment.
+        Instant now = clock.instant();
+
+        // Fill in the paging defaults for parameters that were not sent.
+        int page = DEFAULT_PAGE;
+        if (params.page() != null) {
+            page = params.page();
+        }
+        int size = DEFAULT_SIZE;
+        if (params.size() != null) {
+            size = params.size();
+        }
+
+        // Keep only the visible games that pass every filter. The repository already returns
+        // them newest first, and keeping them in order here keeps that order.
+        List<Game> matches = new ArrayList<>();
+        for (Game game : gameRepository.findAllByOrderByReleaseDateDescIdAsc()) {
+            if (isVisible(game, now) && matchesFilters(game, params, now)) {
+                matches.add(game);
+            }
+        }
+
+        // Cut out the requested page. Math.min keeps both ends inside the list, so a page past
+        // the end is simply empty instead of an error.
+        int fromIndex = Math.min(page * size, matches.size());
+        int toIndex = Math.min(fromIndex + size, matches.size());
+        List<GameSummaryResponse> content = new ArrayList<>();
+        for (Game game : matches.subList(fromIndex, toIndex)) {
+            content.add(toSummary(game, now));
+        }
+
+        // Round up: 13 games at 12 per page is 2 pages.
+        int totalPages = (matches.size() + size - 1) / size;
+
+        return new GamePageResponse(content, page, size, matches.size(), totalPages);
+    }
+
+    /**
+     * Returns one game for the public detail page, if it is visible.
+     *
+     * @param gameId the game's id
+     * @return the full description
+     * @throws GameNotFoundException if no game has this id, or the game is not visible (→ 404)
+     */
+    public GameDetailResponse getVisibleGame(Long gameId) {
+        Instant now = clock.instant();
+        Game game = findGame(gameId);
+
+        // A hidden game answers exactly like a missing one, so the public cannot discover drafts
+        // or games whose license has not started.
+        if (!isVisible(game, now)) {
+            throw new GameNotFoundException();
+        }
+
+        return new GameDetailResponse(
+                game.getId(),
+                game.getTitle(),
+                game.getShortDescription(),
+                game.getCoverImage(),
+                genreNames(game),
+                currentTierRank(game, now),
+                isLeavingSoon(game, now),
+                game.getLongDescription(),
+                game.getPublisher(),
+                game.getDeveloper(),
+                game.getReleaseDate(),
+                sortedRegions(game));
+    }
+
+    /**
+     * Returns the access rules of any game that exists, visible or not. The Subscription Service
+     * makes the access decision from them (M-05).
+     *
+     * @param gameId the game's id
+     * @return tier, licensing window and permitted regions
+     * @throws GameNotFoundException if no game has this id (→ 404)
+     */
+    public AccessRulesResponse getAccessRules(Long gameId) {
+        Instant now = clock.instant();
+        Game game = findGame(gameId);
+        return new AccessRulesResponse(
+                game.getId(),
+                game.getTitle(),
+                currentTierRank(game, now),
+                game.getLicenseStart(),
+                game.getLicenseEnd(),
+                sortedRegions(game));
+    }
+
+    /**
+     * All genre names for the catalog's genre filter.
+     *
+     * @return every genre name, A to Z
+     */
+    public List<String> listGenreNames() {
+        List<String> names = new ArrayList<>();
+        for (Genre genre : genreRepository.findAllByOrderByNameAsc()) {
+            names.add(genre.getName());
+        }
+        return names;
+    }
+
+    /**
+     * The tier a game needs at a given moment. Rule E-2: every other piece of code asks this
+     * method instead of reading the stored value, so tier schedules can be added here alone.
+     *
+     * @param game the game
+     * @param now  the moment to ask about (not used yet: a game has one fixed tier)
+     * @return 1, 2 or 3
+     */
+    public int currentTierRank(Game game, Instant now) {
+        return game.getTierRank();
+    }
+
+    /**
+     * Rule 1, "visible": the game is PUBLISHED and {@code licenseStart <= now < licenseEnd}.
+     *
+     * @param game the game
+     * @param now  the current moment
+     * @return true if the public may see the game
+     */
+    boolean isVisible(Game game, Instant now) {
+        if (game.getStatus() != GameStatus.PUBLISHED) {
+            return false;
+        }
+        // "not before the start" is the same as start <= now.
+        boolean started = !now.isBefore(game.getLicenseStart());
+        // The end itself is excluded: at exactly licenseEnd the game is gone.
+        boolean notEnded = now.isBefore(game.getLicenseEnd());
+        return started && notEnded;
+    }
+
+    /**
+     * Rule 2, "leaving soon": the game is visible and its license ends within the next 14 days.
+     *
+     * @param game the game
+     * @param now  the current moment
+     * @return true if the catalog should show a "Leaving soon" badge
+     */
+    boolean isLeavingSoon(Game game, Instant now) {
+        if (!isVisible(game, now)) {
+            return false;
+        }
+        Instant windowEnd = now.plus(LEAVING_SOON_WINDOW);
+        // "not after the window's end" is the same as licenseEnd <= now + 14 days.
+        return !game.getLicenseEnd().isAfter(windowEnd);
+    }
+
+    /**
+     * Rule 3, "search": checks the optional filters. A null or blank filter means "no filter".
+     *
+     * @param game   a visible game
+     * @param params the search parameters
+     * @param now    the current moment (for the tier, rule E-2)
+     * @return true if the game passes every filter that was sent
+     */
+    private boolean matchesFilters(Game game, GameSearchParams params, Instant now) {
+        // Title contains q, ignoring letter case. Locale.ROOT lower-cases the same way everywhere.
+        String q = params.q();
+        if (q != null && !q.isBlank()) {
+            String title = game.getTitle().toLowerCase(Locale.ROOT);
+            String wanted = q.trim().toLowerCase(Locale.ROOT);
+            if (!title.contains(wanted)) {
+                return false;
+            }
+        }
+
+        // The game has a genre with this name, ignoring letter case.
+        String genre = params.genre();
+        if (genre != null && !genre.isBlank()) {
+            boolean hasGenre = false;
+            for (Genre gameGenre : game.getGenres()) {
+                if (gameGenre.getName().equalsIgnoreCase(genre.trim())) {
+                    hasGenre = true;
+                }
+            }
+            if (!hasGenre) {
+                return false;
+            }
+        }
+
+        // The game needs exactly this tier (D-35).
+        if (params.tier() != null && currentTierRank(game, now) != params.tier()) {
+            return false;
+        }
+
+        // The game may be played in this region.
+        String region = params.region();
+        if (region != null && !game.getPermittedRegions().contains(region)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Loads a game by id, visible or not.
+     *
+     * @param gameId the game's id
+     * @return the game
+     * @throws GameNotFoundException if no game has this id
+     */
+    private Game findGame(Long gameId) {
+        Optional<Game> foundGame = gameRepository.findById(gameId);
+        if (foundGame.isEmpty()) {
+            throw new GameNotFoundException();
+        }
+        return foundGame.get();
+    }
+
+    /**
+     * Copies a game into the summary record used by the catalog grid.
+     *
+     * @param game the game
+     * @param now  the current moment
+     * @return the summary
+     */
+    private GameSummaryResponse toSummary(Game game, Instant now) {
+        return new GameSummaryResponse(
+                game.getId(),
+                game.getTitle(),
+                game.getShortDescription(),
+                game.getCoverImage(),
+                genreNames(game),
+                currentTierRank(game, now),
+                isLeavingSoon(game, now));
+    }
+
+    /**
+     * @param game the game
+     * @return its genre names, A to Z (a Set has no order, so sort for a stable response)
+     */
+    private List<String> genreNames(Game game) {
+        List<String> names = new ArrayList<>();
+        for (Genre genre : game.getGenres()) {
+            names.add(genre.getName());
+        }
+        Collections.sort(names);
+        return names;
+    }
+
+    /**
+     * @param game the game
+     * @return its permitted region codes, A to Z
+     */
+    private List<String> sortedRegions(Game game) {
+        List<String> regions = new ArrayList<>(game.getPermittedRegions());
+        Collections.sort(regions);
+        return regions;
+    }
+}

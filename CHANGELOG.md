@@ -3,6 +3,7 @@
 One line per user-visible change, newest first within each date.
 
 ## 2026-12-02
+- Catalog service: browse, search and filter visible games; game details; genres; access rules for signed-in callers; 12 sample games (M-03, M-07).
 - Legacy `POST /register` and `POST /login` with the exact course response bodies (M-02).
 - Accounts have a region (US, EU or UK; default US), shown by `/api/users/me` and carried in the login token (M-01).
 - An administrator account is created at first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (M-07).
