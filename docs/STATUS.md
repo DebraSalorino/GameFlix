@@ -1,57 +1,84 @@
 # Build status
 
-A new session starts here. Updated at the end of every phase.
+A new session starts here. Written by Claude Code at the end of the unattended run (D-25).
 
-**Phase in progress:** 6 (Documents, SPEC section 10)
-**Last updated:** 2026-12-02, end of phase 5 (feature freeze)
+**Phase in progress:** none. Phases 0 to 6 are done. Phase 7 (the demo) is Debra's.
+**Last updated:** 2026-12-02, end of phase 6
+**Code state:** feature freeze since phase 5. 51 of 51 automated tests pass. The local stack
+(`gameflix-final`) is running and healthy at http://localhost:8081.
 
 ## Done
 | Phase | Result | Evidence |
 |---|---|---|
-| 0 Setup | `auth-service/` copied; 17 of 17 tests pass against the Compose MySQL (port 3307). | `docs/evidence/phase-0.txt` |
-| 1 Auth | Region on account and token, nullable email, admin seed, legacy endpoints. 23 of 23 tests pass (16 integration, 7 Mockito). The four legacy bodies match byte for byte with curl; the decoded token shows `region`. | `docs/evidence/phase-1.txt` |
-| 2 Catalog | Games, genres, search/filter/paging, detail, access rules, seed data. 8 of 8 tests pass with no MySQL and no environment variables. `GET /api/v1/games?q=` returns the 10 visible seeded games. | `docs/evidence/phase-2.txt` |
-| 3 Subscription | Plans, checkout, payment confirmation, current subscription, access decision, sessions. 13 of 13 tests pass with no MySQL. All five reason codes, a 201 grant and a 503 with Catalog stopped produced with curl. | `docs/evidence/phase-3.txt` |
-| 4 Frontend | All pages of SPEC section 8. 7 of 7 unit tests pass. Register, sign in, browse, subscribe, play, sessions, 401 redirect and 503 error page driven with curl: 34 of 34 checks pass. One bug found and fixed (model name `session`). | `docs/evidence/phase-4.txt` |
-| 5 Stack and pipeline | Compose runs MySQL + 4 apps, all healthy and non-root. A clean clone ran by `scripts/demo-reset.sh` in 29 s (warm caches) and passed every check. CI workflow written and pushed. Trivy gate failed first on 4 CRITICAL Tomcat CVEs; fixed with Tomcat 11.0.29; now passes. SBOMs made. **CI result not verified** (no `gh`). | `docs/evidence/phase-5.txt` |
+| 0 Setup | `auth-service/` copied (without `.git`, `.env`, `application-local.properties`, `target/`); 17 of 17 tests pass against the Compose MySQL on port 3307. | `docs/evidence/phase-0.txt` |
+| 1 Auth | Region on account and token, nullable email, admin seed, legacy `/register` and `/login`. 23 of 23 tests pass (16 integration, 7 Mockito). The four legacy bodies match byte for byte with curl; the decoded token shows `region`. | `docs/evidence/phase-1.txt` |
+| 2 Catalog | Games, genres, search/filter/paging, detail, access rules, 12 seeded games. 8 of 8 tests pass with no MySQL. `GET /api/v1/games?q=` returns the 10 visible seeded games. | `docs/evidence/phase-2.txt` |
+| 3 Subscription | Plans, checkout, payment confirmation, current subscription, the five-condition access decision, sessions. 13 of 13 tests pass with no MySQL. All five reason codes, a 201 grant and a 503 with Catalog stopped produced with curl. | `docs/evidence/phase-3.txt` |
+| 4 Frontend | Every page in SPEC section 8. 7 of 7 tests pass. Register, sign in, browse, subscribe, play, sessions, the 401 redirect and the 503 error page driven with curl: 34 of 34 checks pass. One bug found and fixed (a model attribute named `session`). | `docs/evidence/phase-4.txt` |
+| 5 Stack and pipeline | Compose runs MySQL and the four apps, all health-checked and running as user 10001. CI workflow pushed. Trivy first failed on 4 CRITICAL Tomcat CVEs; fixed with Tomcat 11.0.29 (D-54); all four images now pass. SBOMs made. | `docs/evidence/phase-5.txt`, `docs/evidence/trivy-*.txt`, `docs/evidence/sbom/` |
+| 6 Documents | README, ADRs 001 to 004, test report, AI disclosure, known limitations, technical debt, verification notes, module READMEs. A fresh clone followed the README alone and reached five healthy containers in 30 seconds, then passed all 34 flow checks. | `docs/evidence/phase-6.txt` |
+
+Every phase has walkthroughs in `docs/walkthroughs/` (eight files) and decisions in
+`DECISION_LOG.md` (D-27 to D-62, all "Pending review").
 
 ## Failed or not done
-- GitHub Actions results cannot be checked from this Mac: the `gh` command is not installed and
-  the repository is private. Whether the CI runs are green is unknown (see "For Debra to check").
+- **GitHub Actions results not verified.** `gh` is not installed and the repository is private,
+  so Claude Code could not read the runs. The workflow's YAML parses and every input it uses
+  exists in the pinned action versions, but nobody has seen a green run yet. Per CLAUDE.md a red
+  run must be fixed before the demo.
+- **No real browser was used.** All page checks were done with curl reading the HTML.
+- **"Under 10 minutes" was measured with warm caches only** (30 s). A first-ever run also downloads
+  Maven libraries and Docker images (D-58).
+- Nothing failed three times; no phase was skipped.
 
 ## How to run things locally
-- Whole stack: `scripts/build-jars.sh && docker compose up --build -d`, then http://localhost:8081
-- Fresh demo data: `scripts/demo-reset.sh` (deletes this project's database volume)
-- Start MySQL only: `docker compose up -d mysql`
-- Run a module's tests with the `.env` values loaded: `scripts/with-env.sh auth ./mvnw test`
-  (Catalog and Subscription tests need neither MySQL nor `.env`: `cd catalog-service && ./mvnw test`)
-- Run a service locally: `scripts/with-env.sh catalog ./mvnw spring-boot:run` (auth, catalog,
-  subscription; ports 8080, 8082, 8083)
+- Whole stack from scratch: `scripts/make-env.sh` (only if there is no `.env`), `scripts/build-jars.sh`,
+  `docker compose up --build -d`, then http://localhost:8081
+- Fresh demo data (deletes this project's database volume): `scripts/demo-reset.sh`
+- Stop / start without losing data: `docker compose down` / `docker compose up -d`
+- Tests: `scripts/with-env.sh auth ./mvnw test` (needs `docker compose up -d mysql`);
+  `cd catalog-service && ./mvnw test` (and the same in `subscription-service`, `web-frontend`;
+  they need nothing)
+- Run one service outside Docker: `scripts/with-env.sh catalog ./mvnw spring-boot:run`
+- The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
-- Phase 1: paste a token into the JWT debugger (jwt.io) and confirm the `region` claim. The
-  decoded payload is already in `docs/evidence/phase-1.txt`; get a fresh token with
-  `curl -s -H 'Content-Type: application/json' -d '{"email":"...","password":"..."}' localhost:8080/api/auth/login`.
-
-- Phase 4 gate: in a browser at http://localhost:8081, register (pick region EU), sign in,
-  browse and filter, open a game, choose a plan, tick the acknowledgement, Pay, then Play.
-  Also try: Play a tier-3 game on Premium (upgrade message), a third game at once (session
-  limit), and sign out. curl already passed these (`docs/evidence/phase-4.txt`), but the look
-  and the keyboard/screen-reader use are for you to judge.
-
-- Phase 5: open https://github.com/DebraSalorino/GameFlix/actions and check that the runs for the
-  phase 5 and 6 commits are green, and that each run lists `sbom-<module>` artifacts. If a step
-  is red, its log says which; the most likely spots are the SBOM and Trivy steps (D-55).
-- Phase 5/6: the clean-clone run was timed with warm caches only (D-58). On a machine (or user
-  account) that has never built the project, time the README's steps.
+1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions.
+   The runs for the latest commits should be green in all four matrix jobs, and each run should
+   list `sbom-<module>` and `test-reports-<module>` artifacts (phase 5 gate). If a step is red,
+   its log names it; the SBOM and Trivy steps are the newest parts (D-55).
+2. **Phase 4 gate in a browser** at http://localhost:8081: register (pick region EU), sign in,
+   browse and filter, open a game, choose a plan, tick the acknowledgement, Pay, then Play. Also:
+   play a tier-3 game on Premium (upgrade message), start a third game on Premium (session
+   limit), end a session on the account page, sign out. Judge the look, the keyboard order and
+   the error text next to fields.
+3. **Phase 1:** paste a token into jwt.io and see the `region` claim (get one with
+   `curl -s -H 'Content-Type: application/json' -d '{"email":"...","password":"..."}' localhost:8080/api/auth/login`).
+4. **Phase 6:** time the README on a machine or user account that has never built the project.
+5. **Before recording (phase 7):** run `scripts/demo-reset.sh` so the database holds only seed
+   data ("Ember Wastes Run" is "Leaving soon" for 7 days after the reset; the current database
+   also holds many test accounts made by the checks). Consider `SESSION_STALE_SECONDS=1800` in
+   `.env` so sessions do not expire mid-demo (D-21).
+6. **Review the code** using `docs/walkthroughs/` and `docs/VERIFICATION.md`, and accept, change
+   or reject D-27 to D-62 in `DECISION_LOG.md`. Fill in "What Debra changed and why" in
+   `PROMPT_JOURNAL.md`.
 
 ## Questions for Debra
-- The access decision (SPEC section 7) does not look at a game's `status`, and `/access-rules`
-  returns rules for hidden games. So the DRAFT game "Frostline Siege Works" (id 8) can be
-  played through the API by a Premium user who knows its id. Should a sixth condition refuse
-  non-PUBLISHED games, or should the DRAFT seed game get a license that has not started? (D-41)
-- Trivy failed the build on four CRITICAL CVEs in the Tomcat that Spring Boot 4.1.1 brings. I
-  overrode only Tomcat (11.0.29) to keep Boot at 4.1.1 as CLAUDE.md says (D-54). Would you rather
-  move all four modules to Spring Boot 4.1.3?
-- Catalog's `tier` filter shows games that need exactly that tier (D-35). Would you rather it
-  show every game a plan includes (tier ≤ value)?
+1. **DRAFT game playable by id (D-41).** The access decision in SPEC section 7 does not check a
+   game's status, and `/access-rules` returns rules for hidden games, so the DRAFT game
+   "Frostline Siege Works" (id 8) can be played through the API by a Premium user who knows its
+   id. Add a sixth condition that refuses non-PUBLISHED games, or give the DRAFT seed game a
+   license that has not started?
+2. **Spring Boot version (D-54).** Trivy failed on four CRITICAL CVEs in the Tomcat that Spring
+   Boot 4.1.1 brings. I overrode only Tomcat (11.0.29) to keep Boot at 4.1.1 as CLAUDE.md says.
+   Move all four modules to Spring Boot 4.1.3 instead (it may also clear the HIGH findings,
+   TD-09/TD-10)?
+3. **Catalog `tier` filter (D-35).** It shows games that need exactly that tier. Would you rather
+   it show every game a plan includes (tier ≤ value)?
+4. **SRS numbers (D-62).** `docs/KNOWN_LIMITATIONS.md` has "—" where the SRS number of a deferred
+   feature was not in SPEC.md or the decision log. Please fill them in from the SRS.
+5. **Test style (D-37).** The E-7 security tests use `@WebMvcTest` (no database) rather than the
+   `@SpringBootTest` + `@AutoConfigureMockMvc` that CLAUDE.md names, so that SPEC section 9's
+   "unit tests must not need MySQL" holds. Is that acceptable?
+6. **Open questions carried over from DECISION_LOG.md:** the Module 2 project board, and the
+   Module 3 migrations for the 28-table ERD (not in `gameflix-auth-service`).
