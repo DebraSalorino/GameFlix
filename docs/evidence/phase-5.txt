@@ -1,0 +1,73 @@
+Phase 5 gate evidence (stack and pipeline, SPEC section 9). Generated 2026-12-02 15:17 EST by Claude Code.
+Gate: docker compose up from a clean clone works; CI run is green; SBOM artifact exists.
+
+---- 1. Clean clone (git clone of origin/main at 59576d6 into a scratch folder, .env copied in,
+      then scripts/demo-reset.sh = docker compose down -v + scripts/build-jars.sh + docker compose up --build -d)
+Wall-clock time from clone to all five containers healthy: 29 seconds, with the Maven and Docker
+caches already warm on this Mac. A first run on a new machine also downloads Maven dependencies
+and base images and will take several minutes (to be confirmed in phase 6, D-58).
+Waiting for the stack to become healthy ...
+NAME                                    IMAGE                                 COMMAND                  SERVICE                CREATED          STATUS                    PORTS
+gameflix-clean-auth-service-1           gameflix-clean-auth-service           "java -jar app.jar"      auth-service           16 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+gameflix-clean-catalog-service-1        gameflix-clean-catalog-service        "java -jar app.jar"      catalog-service        16 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp
+gameflix-clean-mysql-1                  mysql:8.0                             "docker-entrypoint.s…"   mysql                  16 seconds ago   Up 16 seconds (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+gameflix-clean-subscription-service-1   gameflix-clean-subscription-service   "java -jar app.jar"      subscription-service   16 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8083->8083/tcp, [::]:8083->8083/tcp
+gameflix-clean-web-frontend-1           gameflix-clean-web-frontend           "java -jar app.jar"      web-frontend           16 seconds ago   Up 5 seconds (healthy)    0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+Ready: open http://localhost:8081
+
+== Fresh volume: seeded data
+games visible: 10  genres: ["Action","Adventure","Puzzle","RPG","Sports","Strategy"]
+plans: [{"name":"Essential","monthlyPrice":9.99,"annualPrice":99.99,"currency":"USD"},{"name":"Premium","monthlyPrice":14.99,"annualPrice":149.99,"currency":"USD"},{"name":"Ultimate","monthlyPrice":19.99,"annualPrice":199.99,"currency":"USD"}]
+administrator login, /api/users/me: {"username":"admin","role":"ADMIN","region":"US"}
+rule E-7 with the ADMIN token: GET /api/v1/admin/games -> HTTP 404 (allowed through security; no admin endpoint exists yet, so 404)
+
+== Browser flow (curl) against the clean-clone stack
+PASS checks: 34
+no FAIL lines
+(The scratch stack was then removed with docker compose down -v on its own project name, gameflix-clean.)
+
+---- 2. Main stack (project gameflix-final)
+$ docker compose ps
+NAME                                    IMAGE                                 STATUS                    PORTS
+gameflix-final-auth-service-1           gameflix-final-auth-service           Up 32 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+gameflix-final-catalog-service-1        gameflix-final-catalog-service        Up 32 seconds (healthy)   0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp
+gameflix-final-mysql-1                  mysql:8.0                             Up 38 seconds (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+gameflix-final-subscription-service-1   gameflix-final-subscription-service   Up 33 seconds (healthy)   0.0.0.0:8083->8083/tcp, [::]:8083->8083/tcp
+gameflix-final-web-frontend-1           gameflix-final-web-frontend           Up 27 seconds (healthy)   0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+
+Non-root check (Dockerfile USER 10001):
+  auth-service: uid=10001(app) gid=10001(app) groups=10001(app)
+  catalog-service: uid=10001(app) gid=10001(app) groups=10001(app)
+  subscription-service: uid=10001(app) gid=10001(app) groups=10001(app)
+  web-frontend: uid=10001(app) gid=10001(app) groups=10001(app)
+
+Phase 3 API checks re-run against the containers:
+  HTTP 201
+  {"reasonCode":"NO_SUBSCRIPTION","message":"Subscribe to play this game."}
+  {"reasonCode":"TIER_TOO_LOW","message":"This game is included with Ultimate. Upgrade to play."}
+  {"reasonCode":"LICENSE_EXPIRED","message":"This game has left the GameFlix catalog."}
+  {"reasonCode":"REGION_BLOCKED","message":"This game isn't available in your region."}
+  HTTP 201
+  {"reasonCode":"SESSION_LIMIT","message":"Your plan allows 1 person playing at a time. End another session to continue."}
+  HTTP 201
+  Catalog container stopped (docker compose stop catalog-service): POST /api/v1/sessions -> 503 {"message":"GameFlix cannot check access right now. Please try again."}
+Phase 4 browser flow re-run against the containers: 34 PASS, 0 FAIL
+
+---- 3. SBOMs (Syft 1.56.0, CycloneDX JSON) of the four images, in docs/evidence/sbom/
+  auth-service.cdx.json: 1387 components, CycloneDX 1.7
+  catalog-service.cdx.json: 1387 components, CycloneDX 1.7
+  subscription-service.cdx.json: 1387 components, CycloneDX 1.7
+  web-frontend.cdx.json: 1344 components, CycloneDX 1.7
+
+---- 4. Trivy gate (--severity CRITICAL --exit-code 1)
+First scan (Spring Boot 4.1.1's Tomcat 11.0.24): exit code 1 on all four images, 4 CRITICAL each:
+  tomcat-embed-core 11.0.24: CVE-2026-65182, CVE-2026-65637, CVE-2026-65905, CVE-2026-68525 (fixed in 11.0.25+).
+  So the gate works. Fix: tomcat.version 11.0.29 in each pom.xml (D-54); all 51 tests re-run green.
+Second scan: exit code 0 on all four images (full output in docs/evidence/trivy-<module>.txt).
+HIGH findings remain (not gated): 9 in Alpine packages (busybox, openssl) and 5 in Jackson 3.1.5
+(docs/TECH_DEBT.md TD-09).
+
+---- 5. CI
+.github/workflows/ci.yml pushed in commit 59576d6. The gh command is not installed on this Mac and the
+repository is private, so the run's result could not be read from here. NOT VERIFIED: Debra checks the
+Actions tab (docs/STATUS.md).

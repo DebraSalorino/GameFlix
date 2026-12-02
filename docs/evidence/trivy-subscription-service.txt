@@ -1,0 +1,16 @@
+$ trivy image --severity CRITICAL --exit-code 1 gameflix-final-subscription-service:latest   (Trivy 0.76.1, 2026-12-02 15:17 EST)
+
+Report Summary
+
+┌────────────────────────────────────────────────────────────┬────────┬─────────────────┬─────────┐
+│                           Target                           │  Type  │ Vulnerabilities │ Secrets │
+├────────────────────────────────────────────────────────────┼────────┼─────────────────┼─────────┤
+│ gameflix-final-subscription-service:latest (alpine 3.24.4) │ alpine │        0        │    -    │
+├────────────────────────────────────────────────────────────┼────────┼─────────────────┼─────────┤
+│ app/app.jar                                                │  jar   │        0        │    -    │
+└────────────────────────────────────────────────────────────┴────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+exit code: 0

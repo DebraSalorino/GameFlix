@@ -23,3 +23,6 @@ consider when reviewing it.
 | `TokenCookie` + `ServiceErrorHandler` (rule E-8, A-08) | `ServiceErrorHandlerTest` (3): 401 → cookie cleared + `/login?expired`; unreachable → 503 error page; cookie attributes | Add `Secure` once HTTPS exists (D-49). |
 | `AccountPageController`, `SubscriptionPageController` | curl flow in `docs/evidence/phase-4.txt` (34 checks) | Add MockMvc tests for the register 400 field errors and the play denial links. |
 | Thymeleaf templates (landmarks, labels, error text next to fields) | curl flow; Debra's browser check | Run an accessibility checker (axe) on each page; that CI gate is deferred. |
+| `compose.yaml`, `docker/mysql-init/01-schemas.sh`, Dockerfiles | Clean clone + `scripts/demo-reset.sh` in `docs/evidence/phase-5.txt` (all healthy, non-root 10001, 34 flow checks, five reason codes) | Add `restart: unless-stopped` to the application services. |
+| `scripts/build-jars.sh`, `scripts/demo-reset.sh` | Used for the clean-clone check | Ask for confirmation in `demo-reset.sh` before deleting the volume. |
+| `.github/workflows/ci.yml` | NOT VERIFIED from this Mac (no `gh`, private repository); inputs checked against each pinned action's `action.yml` | Add a scheduled weekly run so new CVEs in unchanged images are caught. |
