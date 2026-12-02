@@ -3,6 +3,7 @@
 One line per user-visible change, newest first within each date.
 
 ## 2026-12-02
+- README with clone-to-running steps, environment variables and known limitations; `scripts/make-env.sh` creates `.env`; four ADRs, a test report and an AI disclosure.
 - The whole stack starts with Docker Compose (MySQL plus four health-checked containers); `scripts/demo-reset.sh` gives a fresh demo database.
 - CI on every push: tests, Docker images, CycloneDX SBOMs and a Trivy gate that fails on CRITICAL findings. Embedded Tomcat raised to 11.0.29 to clear four CRITICAL CVEs.
 - Web frontend: catalog with search, filters and paging; game pages that change with who is looking; register and sign in; plans, checkout with the withdrawal acknowledgement, simulated payment; play with denial messages; account page with active sessions; graceful 401 redirect and error page.

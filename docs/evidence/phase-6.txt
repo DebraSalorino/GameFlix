@@ -1,0 +1,57 @@
+Phase 6 gate evidence (documents). Generated 2026-12-02 15:22 EST by Claude Code.
+Gate: a clean clone runs by the README alone in under 10 minutes.
+
+Method: a fresh clone of origin/main (commit 250e514) in an empty scratch folder, following the
+README's 'From clone to running' steps 1 to 5 exactly (no files copied in; .env made by
+scripts/make-env.sh). Step 5 (the browser) was driven with the curl flow script.
+Caveat (D-58): Maven libraries and Docker base images were already cached on this Mac; a
+first-ever run downloads them as well. Debra to time a cold run.
+
+$ git clone https://github.com/DebraSalorino/GameFlix.git
+250e514 [AI-assisted] Phase 6: README, ADRs 001-004, test report, AI disclosure, known limitations (A-12)
+$ scripts/make-env.sh
+Created .env with new random secrets.
+$ scripts/build-jars.sh
+Building auth-service ...
+Building catalog-service ...
+Building subscription-service ...
+Building web-frontend ...
+Done. JARs are in each module's target/ folder.
+$ docker compose up --build -d
+ Container gameflix-subscription-service-1 Started 
+ Container gameflix-catalog-service-1 Started 
+ Container gameflix-auth-service-1 Healthy 
+ Container gameflix-catalog-service-1 Healthy 
+ Container gameflix-subscription-service-1 Healthy 
+ Container gameflix-web-frontend-1 Started 
+$ docker compose ps
+NAME                              STATUS                    PORTS
+gameflix-auth-service-1           Up 12 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+gameflix-catalog-service-1        Up 11 seconds (healthy)   0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp
+gameflix-mysql-1                  Up 17 seconds (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+gameflix-subscription-service-1   Up 11 seconds (healthy)   0.0.0.0:8083->8083/tcp, [::]:8083->8083/tcp
+gameflix-web-frontend-1           Up 6 seconds (healthy)    0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+Elapsed from git clone to all healthy: 30 seconds
+$ open http://localhost:8081  (checked with curl: status 200, page title: <title>Catalog · GameFlix</title>)
+--- README step 5 (register, sign in, open a game, choose a plan, pay, play) with curl:
+PASS 34, FAIL 0
+
+(The scratch stack, project name 'gameflix', was removed afterwards with docker compose down -v
+after checking its volume had been created by this test; the clone and its .env were deleted.)
+
+---- Documents produced in phase 6
+  README.md                                          121 lines
+  docs/adr/README.md                                  12 lines
+  docs/adr/ADR-001-self-verified-tokens.md            30 lines
+  docs/adr/ADR-002-simulated-checkout.md              26 lines
+  docs/adr/ADR-003-server-rendered-frontend-cookie.md    29 lines
+  docs/adr/ADR-004-hibernate-schema-no-flyway.md      27 lines
+  docs/TEST_REPORT.md                                104 lines
+  docs/AI_DISCLOSURE.md                               48 lines
+  docs/KNOWN_LIMITATIONS.md                           58 lines
+  docs/TECH_DEBT.md                                   17 lines
+  docs/VERIFICATION.md                                28 lines
+  auth-service/README.md                             244 lines
+  catalog-service/README.md                           28 lines
+  subscription-service/README.md                      31 lines
+  web-frontend/README.md                              32 lines

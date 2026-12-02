@@ -26,3 +26,5 @@ consider when reviewing it.
 | `compose.yaml`, `docker/mysql-init/01-schemas.sh`, Dockerfiles | Clean clone + `scripts/demo-reset.sh` in `docs/evidence/phase-5.txt` (all healthy, non-root 10001, 34 flow checks, five reason codes) | Add `restart: unless-stopped` to the application services. |
 | `scripts/build-jars.sh`, `scripts/demo-reset.sh` | Used for the clean-clone check | Ask for confirmation in `demo-reset.sh` before deleting the volume. |
 | `.github/workflows/ci.yml` | NOT VERIFIED from this Mac (no `gh`, private repository); inputs checked against each pinned action's `action.yml` | Add a scheduled weekly run so new CVEs in unchanged images are caught. |
+| `scripts/make-env.sh`, root `README.md` | README followed step by step in a fresh clone: `docs/evidence/phase-6.txt` (30 s to healthy with warm caches, 34 flow checks) | Print where the admin password is after creating `.env` (without printing the password). |
+| `docs/` (ADRs, test report, AI disclosure, known limitations) | Read against `DECISION_LOG.md` and the test reports | Fill in the "—" SRS numbers in `KNOWN_LIMITATIONS.md` (D-62). |
