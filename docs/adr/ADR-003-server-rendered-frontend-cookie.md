@@ -1,6 +1,6 @@
 # ADR-003: Server-rendered Thymeleaf frontend; token in an HttpOnly cookie
 
-**Status:** Proposed (DECISION_LOG D-06 and D-49, pending Debra's review) · **Date:** 2026-12-02
+**Status:** Accepted by Debra 2026-12-03 (DECISION_LOG D-06 and D-49) · **Date:** 2026-12-02
 
 ## Context
 The course requires Thymeleaf (A-06). The frontend must send `Authorization: Bearer` to the

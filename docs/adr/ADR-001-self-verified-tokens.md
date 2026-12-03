@@ -1,6 +1,6 @@
 # ADR-001: Services verify the JWT themselves with a shared secret
 
-**Status:** Proposed (DECISION_LOG D-10, pending Debra's review) · **Date:** 2026-12-02
+**Status:** Accepted by Debra 2026-12-03 (DECISION_LOG D-10) · **Date:** 2026-12-02
 
 ## Context
 GameFlix has three API services (Auth, Catalog, Subscription) and a frontend. Catalog and

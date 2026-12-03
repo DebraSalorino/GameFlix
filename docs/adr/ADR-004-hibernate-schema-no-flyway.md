@@ -1,6 +1,6 @@
 # ADR-004: Hibernate creates the tables; `schema.sql` documents them; Flyway later
 
-**Status:** Proposed (DECISION_LOG D-05, pending Debra's review) · **Date:** 2026-12-02
+**Status:** Accepted by Debra 2026-12-03 (DECISION_LOG D-05) · **Date:** 2026-12-02
 
 ## Context
 Each service owns its own MySQL schema (`auth`, `catalog`, `subscription`) and no service has a

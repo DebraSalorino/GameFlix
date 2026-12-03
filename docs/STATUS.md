@@ -3,7 +3,7 @@
 A new session starts here. Written by Claude Code at the end of the unattended run (D-25).
 
 **Phase in progress:** none. Phases 0 to 6 are done. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-02, after prompt P-03 (SPEC.md wording); P-02 (D-63 access rules only for PUBLISHED games, D-64
+**Last updated:** 2026-12-03, after prompt P-04 (decision statuses accepted); P-03 (SPEC.md wording); P-02 (D-63 access rules only for PUBLISHED games, D-64
 "available at tier" filter, SRS numbers, decision statuses)
 **Code state:** feature freeze since phase 5, plus the two changes Debra asked for in P-02.
 54 of 54 automated tests pass. The local stack (`gameflix-final`) is running and healthy at
@@ -19,12 +19,13 @@ http://localhost:8081 with the P-02 changes built in.
 | 4 Frontend | Every page in SPEC section 8. 7 of 7 tests pass. Register, sign in, browse, subscribe, play, sessions, the 401 redirect and the 503 error page driven with curl: 34 of 34 checks pass. One bug found and fixed (a model attribute named `session`). | `docs/evidence/phase-4.txt` |
 | 5 Stack and pipeline | Compose runs MySQL and the four apps, all health-checked and running as user 10001. CI workflow pushed. Trivy first failed on 4 CRITICAL Tomcat CVEs; fixed with Tomcat 11.0.29 (D-54); all four images now pass. SBOMs made. | `docs/evidence/phase-5.txt`, `docs/evidence/trivy-*.txt`, `docs/evidence/sbom/` |
 | 6 Documents | README, ADRs 001 to 004, test report, AI disclosure, known limitations, technical debt, verification notes, module READMEs. A fresh clone followed the README alone and reached five healthy containers in 30 seconds, then passed all 34 flow checks. | `docs/evidence/phase-6.txt` |
-
 | P-02 changes | Access rules (and so play) refused for non-PUBLISHED games: DRAFT game 8 now 404 with no session; LICENSE_EXPIRED still works. Tier filter shows tier ≤ N (tier=1/2/3 → 4/7/10 games), labelled "Available at tier N". 3 new tests; phase 3 curl check re-run: all five codes, 201, 503 with Catalog stopped. Frontend flow 34/34. | `docs/evidence/prompt-02.txt` |
 
 Every phase has walkthroughs in `docs/walkthroughs/` (eight files) and decisions in
-`DECISION_LOG.md` (D-27 to D-64). Debra has decided D-37, D-54, D-63 and D-64; D-35 is replaced;
-the rest are "Pending review".
+`DECISION_LOG.md` (D-27 to D-64). On 2026-12-03 Debra accepted every entry that was "Pending
+review": 41 as a batch and six (D-05, D-20, D-36, D-40, D-49, D-58) reviewed individually. No
+decision is pending now except D-24's eight rules, which stay "accepted in principle". ADR-001
+to ADR-004 are all Accepted.
 
 ## Failed or not done
 - **GitHub Actions results not verified.** `gh` is not installed and the repository is private,
@@ -64,9 +65,9 @@ the rest are "Pending review".
    data ("Ember Wastes Run" is "Leaving soon" for 7 days after the reset; the current database
    also holds many test accounts made by the checks). Consider `SESSION_STALE_SECONDS=1800` in
    `.env` so sessions do not expire mid-demo (D-21).
-6. **Review the code** using `docs/walkthroughs/` and `docs/VERIFICATION.md`, and accept, change
-   or reject the decisions still "Pending review" in `DECISION_LOG.md`. Fill in "What Debra changed and why" in
-   `PROMPT_JOURNAL.md`.
+6. **Review the code** using `docs/walkthroughs/` and `docs/VERIFICATION.md` (the decisions are
+   all accepted now; a later change is a new log entry that names the one it replaces). Fill in
+   "What Debra changed and why" in `PROMPT_JOURNAL.md`.
 
 ## Questions for Debra
 1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations

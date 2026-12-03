@@ -69,3 +69,21 @@ SPEC.md question removed from `docs/STATUS.md` and listed under "Resolved". No c
 
 **What Debra changed and why:**
 
+## P-04 · 2026-12-03 · Accept the pending decisions; ADRs to Accepted
+
+**Prompt:** "In DECISION_LOG.md, change the status of every entry that says "Pending review" as
+follows, keeping any note after it: D-05, D-20, D-36, D-40, D-49, D-58: "Accepted by Debra
+2026-12-03, reviewed individually, on Claude's recommendation." Every other pending entry:
+"Accepted by Debra 2026-12-03 (batch)". Leave D-24 as it is. Add a status note dated 2026-12-03
+saying 41 entries were accepted as a batch on Claude (chat)'s sorting and six were reviewed
+individually. Then set ADR-001, ADR-003 and ADR-004 to Accepted, update the "Pending review"
+wording in docs/STATUS.md, record this prompt in PROMPT_JOURNAL.md, and commit and push. Change
+no code."
+
+**What was produced:** 47 statuses changed in `DECISION_LOG.md` (6 individual, 41 batch; notes
+after "Pending review" kept; D-24 unchanged) and a status note dated 2026-12-03; ADR-001, 003 and
+004 and the ADR index set to Accepted; `docs/STATUS.md` wording updated (and a stray blank line
+that split its "Done" table removed). No code changed.
+
+**What Debra changed and why:**
+
