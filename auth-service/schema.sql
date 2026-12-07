@@ -6,6 +6,7 @@
 -- Since run 02-flyway (ADR-005) the tables are created by Flyway from
 -- auth-service/src/main/resources/db/migration/V1__init.sql and later V*__ files; this file is
 -- documentation of the result and is regenerated whenever a migration changes the schema.
+
 CREATE TABLE `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `created_at` datetime(6) NOT NULL,
@@ -17,4 +18,24 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_username` (`username`),
   UNIQUE KEY `uk_users_email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `audit_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `occurred_at` datetime(6) NOT NULL,
+  `actor_user_id` bigint DEFAULT NULL,
+  `actor_role` varchar(20) NOT NULL,
+  `action` varchar(60) NOT NULL,
+  `resource_type` varchar(40) NOT NULL,
+  `resource_id` varchar(64) DEFAULT NULL,
+  `outcome` varchar(20) NOT NULL,
+  `source_ip` varchar(45) DEFAULT NULL,
+  `correlation_id` varchar(64) DEFAULT NULL,
+  `before_json` text,
+  `after_json` text,
+  PRIMARY KEY (`id`),
+  KEY `ix_audit_log_occurred_at` (`occurred_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+

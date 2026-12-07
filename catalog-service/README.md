@@ -26,3 +26,6 @@ Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:330
 
 Flyway creates the tables from `src/main/resources/db/migration` (`V1__init.sql` onward) and Hibernate only validates them (ADR-005); `schema.sql` documents the result. `DataSeeder` adds 6 genres and 12
 sample games to an empty database.
+
+Since run 03 it also has the administrator-only `GET /api/v1/admin/audit?page=&size=` (its audit
+log, newest first) and echoes or creates an `X-Correlation-Id` on every response.

@@ -54,3 +54,21 @@ CREATE TABLE `play_session` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 
+CREATE TABLE `audit_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `occurred_at` datetime(6) NOT NULL,
+  `actor_user_id` bigint DEFAULT NULL,
+  `actor_role` varchar(20) NOT NULL,
+  `action` varchar(60) NOT NULL,
+  `resource_type` varchar(40) NOT NULL,
+  `resource_id` varchar(64) DEFAULT NULL,
+  `outcome` varchar(20) NOT NULL,
+  `source_ip` varchar(45) DEFAULT NULL,
+  `correlation_id` varchar(64) DEFAULT NULL,
+  `before_json` text,
+  `after_json` text,
+  PRIMARY KEY (`id`),
+  KEY `ix_audit_log_occurred_at` (`occurred_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
