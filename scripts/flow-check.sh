@@ -215,6 +215,9 @@ check_game_by_plan() {
   expect_text "plan covers tier" "$html" "Included in your plan"
   html="$(page "$BASE/games/$STARFALL_ID" | text_of)"
   expect_text "plan too low" "$html" "Upgrade to Ultimate to play"
+  # Run 11: the seeded tier-3 game with a scheduled move to tier 2 (10 days after seeding).
+  html="$(page "$BASE/games/$(game_id "Hollow Crown of Vael")" | text_of)"
+  expect_text "scheduled tier change" "$html" "Moves to Premium on"
 }
 
 # 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and

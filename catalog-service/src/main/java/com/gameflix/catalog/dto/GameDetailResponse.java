@@ -24,6 +24,7 @@ import java.util.List;
  * @param developer        the developer's name
  * @param releaseDate      the release date, written as "2026-05-14"
  * @param permittedRegions region codes where the game may be played, A to Z
+ * @param upcomingTierChange the next scheduled tier change, or null (docs/SPEC-R2.md 6.1)
  */
 public record GameDetailResponse(
         Long gameId,
@@ -37,5 +38,6 @@ public record GameDetailResponse(
         String publisher,
         String developer,
         LocalDate releaseDate,
-        List<String> permittedRegions) {
+        List<String> permittedRegions,
+        UpcomingTierChange upcomingTierChange) {
 }

@@ -44,6 +44,9 @@ public class DataSeeder implements ApplicationRunner {
     // The regions most games are permitted in.
     private static final Set<String> ALL_REGIONS = Set.of("US", "EU", "UK");
 
+    // When every seeded game's first tier takes effect: long before any demo (SPEC-R2 6.1).
+    private static final Instant SCHEDULE_START = Instant.parse("2000-01-01T00:00:00Z");
+
     private final GameRepository gameRepository;
     private final GenreRepository genreRepository;
     private final Clock clock;
@@ -129,6 +132,14 @@ public class DataSeeder implements ApplicationRunner {
                 "Bright Wake Interactive", LocalDate.of(2026, 11, 28), 3, GameStatus.PUBLISHED,
                 inThirtyDays, farAhead, Set.of(genres.get("Action")), ALL_REGIONS));
 
+        // One tier-3 game becomes a tier-2 game 10 days after the first start (SPEC-R2 section 10),
+        // so the "Moves to Premium on ..." line and the change itself can be shown.
+        for (Game seeded : games) {
+            if (seeded.getTitle().equals("Hollow Crown of Vael")) {
+                seeded.addTierEntry(2, now.plus(Duration.ofDays(10)), now);
+            }
+        }
+
         gameRepository.saveAll(games);
         log.info("Seeded {} genres and {} games.", genres.size(), games.size());
     }
@@ -149,8 +160,11 @@ public class DataSeeder implements ApplicationRunner {
         // A placeholder image service that draws the title on a plain background.
         String coverImage = "https://placehold.co/400x225?text=" + title.replace(' ', '+');
         // new HashSet: the entity needs sets it can change; Set.of(...) cannot be changed.
-        return new Game(title, slug, shortDescription, longDescription, "GameFlix Sample Publishing",
-                developer, releaseDate, coverImage, tierRank, status, licenseStart, licenseEnd,
+        Game newGame = new Game(title, slug, shortDescription, longDescription, "GameFlix Sample Publishing",
+                developer, releaseDate, coverImage, status, licenseStart, licenseEnd,
                 new HashSet<>(genres), new HashSet<>(regions));
+        // The game's tier, in effect since 2000-01-01 (docs/SPEC-R2.md section 6.1).
+        newGame.addTierEntry(tierRank, SCHEDULE_START, clock.instant());
+        return newGame;
     }
 }

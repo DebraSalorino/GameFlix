@@ -25,10 +25,12 @@ import java.util.List;
  * @param developer        developer's name
  * @param releaseDate      release date
  * @param permittedRegions region codes where it may be played
+ * @param upcomingTierChange the next scheduled tier change, or null (run 11)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record GameDetail(Long gameId, String title, String shortDescription, String coverImage,
                          List<String> genres, int tierRequired, boolean leavingSoon,
                          String longDescription, String publisher, String developer,
-                         LocalDate releaseDate, List<String> permittedRegions) {
+                         LocalDate releaseDate, List<String> permittedRegions,
+                         UpcomingTierChange upcomingTierChange) {
 }

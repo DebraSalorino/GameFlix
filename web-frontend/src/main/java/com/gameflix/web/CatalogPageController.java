@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.Locale;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,10 @@ public class CatalogPageController {
     static final String VIEWER_NO_PLAN = "noPlan";
     static final String VIEWER_INCLUDED = "included";
     static final String VIEWER_UPGRADE = "upgrade";
+
+    // "Dec 17, 2026", in UTC (the time the schedule uses), with English month names.
+    private static final DateTimeFormatter TIER_CHANGE_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
 
     private final CatalogClient catalogClient;
     private final SubscriptionClient subscriptionClient;
@@ -149,8 +156,17 @@ public class CatalogPageController {
             }
         }
 
+        // A scheduled tier change: "Moves to Premium on Dec 17, 2026" (docs/SPEC-R2.md section 8.2).
+        String tierChangeText = null;
+        if (game.upcomingTierChange() != null) {
+            String newPlanName = planNameForTier(plans, game.upcomingTierChange().tierRank());
+            String date = TIER_CHANGE_DATE.format(game.upcomingTierChange().effectiveFrom());
+            tierChangeText = "Moves to " + newPlanName + " on " + date;
+        }
+
         model.addAttribute("game", game);
         model.addAttribute("requiredPlanName", requiredPlanName);
+        model.addAttribute("tierChangeText", tierChangeText);
         model.addAttribute("viewerState", viewerState);
         return "game";
     }

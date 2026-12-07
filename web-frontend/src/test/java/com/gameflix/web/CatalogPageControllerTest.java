@@ -43,7 +43,7 @@ class CatalogPageControllerTest {
 
     // A tier-2 (Premium) game, and the three seeded plans.
     private final GameDetail premiumGame = new GameDetail(5L, "Ember Wastes Run", "Short.", "https://placehold.co/400x225",
-            List.of("Action"), 2, true, "Long.", "Publisher", "Developer", LocalDate.of(2026, 3, 27), List.of("US", "EU", "UK"));
+            List.of("Action"), 2, true, "Long.", "Publisher", "Developer", LocalDate.of(2026, 3, 27), List.of("US", "EU", "UK"), null);
     private final List<PlanInfo> plans = List.of(
             new PlanInfo(1L, "Essential", 1, new BigDecimal("9.99"), new BigDecimal("99.99"), "USD", 1),
             new PlanInfo(2L, "Premium", 2, new BigDecimal("14.99"), new BigDecimal("149.99"), "USD", 2),

@@ -1,5 +1,6 @@
 package com.gameflix.catalog;
 
+import com.gameflix.catalog.dto.UpcomingTierChange;
 import com.gameflix.catalog.dto.AccessRulesResponse;
 import com.gameflix.catalog.dto.GameDetailResponse;
 import com.gameflix.catalog.dto.GamePageResponse;
@@ -126,7 +127,8 @@ public class GameService {
                 game.getPublisher(),
                 game.getDeveloper(),
                 game.getReleaseDate(),
-                sortedRegions(game));
+                sortedRegions(game),
+                upcomingTierChange(game, now));
     }
 
     /**
@@ -148,10 +150,15 @@ public class GameService {
         if (game.getStatus() != GameStatus.PUBLISHED) {
             throw new GameNotFoundException();
         }
+        // No tier in effect yet: the game cannot be played, so it has no rules (SPEC-R2 6.1).
+        Integer tierRank = currentTierRank(game, now);
+        if (tierRank == null) {
+            throw new GameNotFoundException();
+        }
         return new AccessRulesResponse(
                 game.getId(),
                 game.getTitle(),
-                currentTierRank(game, now),
+                tierRank,
                 game.getLicenseStart(),
                 game.getLicenseEnd(),
                 sortedRegions(game));
@@ -171,19 +178,61 @@ public class GameService {
     }
 
     /**
-     * The tier a game needs at a given moment. Rule E-2: every other piece of code asks this
-     * method instead of reading the stored value, so tier schedules can be added here alone.
+     * The tier a game needs at a given moment: the schedule entry with the latest
+     * {@code effectiveFrom} that is not after {@code now} (docs/SPEC-R2.md section 6.1). Rule E-2:
+     * every other piece of code asks this method instead of reading the schedule.
      *
      * @param game the game
-     * @param now  the moment to ask about (not used yet: a game has one fixed tier)
-     * @return 1, 2 or 3
+     * @param now  the moment to ask about
+     * @return 1, 2 or 3; null when no entry is in effect yet (the game is then not visible)
      */
-    public int currentTierRank(Game game, Instant now) {
-        return game.getTierRank();
+    public Integer currentTierRank(Game game, Instant now) {
+        TierScheduleEntry inEffect = null;
+        for (TierScheduleEntry entry : game.getTierSchedule()) {
+            // Skip entries that start later than now.
+            if (entry.getEffectiveFrom().isAfter(now)) {
+                continue;
+            }
+            // Keep the one that started most recently.
+            if (inEffect == null || entry.getEffectiveFrom().isAfter(inEffect.getEffectiveFrom())) {
+                inEffect = entry;
+            }
+        }
+        if (inEffect == null) {
+            return null;
+        }
+        return inEffect.getTierRank();
     }
 
     /**
-     * Rule 1, "visible": the game is PUBLISHED and {@code licenseStart <= now < licenseEnd}.
+     * The next scheduled tier change: the entry with the earliest {@code effectiveFrom} after
+     * {@code now} (docs/SPEC-R2.md section 6.1).
+     *
+     * @param game the game
+     * @param now  the current moment
+     * @return the change, or null when nothing is scheduled
+     */
+    public UpcomingTierChange upcomingTierChange(Game game, Instant now) {
+        TierScheduleEntry next = null;
+        for (TierScheduleEntry entry : game.getTierSchedule()) {
+            // Only entries that start later than now.
+            if (!entry.getEffectiveFrom().isAfter(now)) {
+                continue;
+            }
+            // Keep the one that starts soonest.
+            if (next == null || entry.getEffectiveFrom().isBefore(next.getEffectiveFrom())) {
+                next = entry;
+            }
+        }
+        if (next == null) {
+            return null;
+        }
+        return new UpcomingTierChange(next.getTierRank(), next.getEffectiveFrom());
+    }
+
+    /**
+     * Rule 1, "visible": the game is PUBLISHED, {@code licenseStart <= now < licenseEnd}, and a
+     * tier is in effect (docs/SPEC-R2.md section 6.1).
      *
      * @param game the game
      * @param now  the current moment
@@ -197,7 +246,9 @@ public class GameService {
         boolean started = !now.isBefore(game.getLicenseStart());
         // The end itself is excluded: at exactly licenseEnd the game is gone.
         boolean notEnded = now.isBefore(game.getLicenseEnd());
-        return started && notEnded;
+        // A game with no tier in effect yet cannot be offered on any plan (SPEC-R2 6.1).
+        boolean hasTier = currentTierRank(game, now) != null;
+        return started && notEnded && hasTier;
     }
 
     /**

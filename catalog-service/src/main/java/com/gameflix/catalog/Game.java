@@ -1,5 +1,6 @@
 package com.gameflix.catalog;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -13,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -71,10 +73,6 @@ public class Game {
     @Column(name = "cover_image", nullable = false, length = 255)
     private String coverImage;
 
-    // The plan tier needed to play: 1 Essential, 2 Premium, 3 Ultimate. Read only by GameService (E-2).
-    @Column(name = "tier_rank", nullable = false)
-    private int tierRank;
-
     // @Enumerated(STRING): store the name ("PUBLISHED"), not a number. VARCHAR(20), not a MySQL
     // ENUM, so a new status needs no schema change (rule E-4).
     @Enumerated(EnumType.STRING)
@@ -107,6 +105,12 @@ public class Game {
     @Column(name = "region_code", nullable = false, length = 2)
     private Set<String> permittedRegions = new HashSet<>();
 
+    // @OneToMany(mappedBy = "game"): the game's tier-schedule entries (table tier_schedule, run 11).
+    // cascade ALL: saving the game saves new entries. EAGER: loaded with the game, like genres.
+    // Read only by GameService (rule E-2).
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    private Set<TierScheduleEntry> tierSchedule = new HashSet<>();
+
     /** Empty constructor that JPA needs to build a Game when it loads a row. */
     protected Game() {
     }
@@ -122,7 +126,6 @@ public class Game {
      * @param developer        the developer's name
      * @param releaseDate      the release date (newest is listed first)
      * @param coverImage       a placeholder image URL
-     * @param tierRank         1, 2 or 3
      * @param status           DRAFT, PUBLISHED or ARCHIVED
      * @param licenseStart     first moment the game may be shown
      * @param licenseEnd       first moment the game may no longer be shown
@@ -131,7 +134,7 @@ public class Game {
      */
     public Game(String title, String slug, String shortDescription, String longDescription,
                 String publisher, String developer, LocalDate releaseDate, String coverImage,
-                int tierRank, GameStatus status, Instant licenseStart, Instant licenseEnd,
+                GameStatus status, Instant licenseStart, Instant licenseEnd,
                 Set<Genre> genres, Set<String> permittedRegions) {
         this.title = title;
         this.slug = slug;
@@ -141,7 +144,6 @@ public class Game {
         this.developer = developer;
         this.releaseDate = releaseDate;
         this.coverImage = coverImage;
-        this.tierRank = tierRank;
         this.status = status;
         this.licenseStart = licenseStart;
         this.licenseEnd = licenseEnd;
@@ -195,12 +197,23 @@ public class Game {
     }
 
     /**
-     * The stored tier rank. Rule E-2: call this only from {@link GameService#currentTierRank}.
+     * The tier schedule. Rule E-2: read it only in {@link GameService}.
      *
-     * @return 1, 2 or 3
+     * @return every entry, in no particular order
      */
-    public int getTierRank() {
-        return tierRank;
+    public Set<TierScheduleEntry> getTierSchedule() {
+        return tierSchedule;
+    }
+
+    /**
+     * Adds a tier-schedule entry (saved together with the game).
+     *
+     * @param tierRank      1, 2 or 3
+     * @param effectiveFrom when it takes effect
+     * @param createdAt     when it was made
+     */
+    public void addTierEntry(int tierRank, Instant effectiveFrom, Instant createdAt) {
+        tierSchedule.add(new TierScheduleEntry(this, tierRank, effectiveFrom, createdAt));
     }
 
     /** @return DRAFT, PUBLISHED or ARCHIVED */

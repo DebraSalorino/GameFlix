@@ -24,6 +24,9 @@
                 <dt class="col-sm-4">Regions</dt><dd class="col-sm-8" th:text="${#strings.listJoin(game.permittedRegions, ', ')}">US</dd>
                 <dt class="col-sm-4">Tier</dt>
                 <dd class="col-sm-8" th:text="'Tier ' + ${game.tierRequired} + ', included with ' + ${requiredPlanName}">Tier 2</dd>
+                <!-- A scheduled tier change (run 11), built in CatalogPageController.gameDetail. -->
+                <dt class="col-sm-4" th:if="${tierChangeText != null}">Coming change</dt>
+                <dd class="col-sm-8" th:if="${tierChangeText != null}" th:text="${tierChangeText}">Moves to Premium on Dec 17, 2026</dd>
             </dl>
 
             <!-- One of four boxes, chosen by CatalogPageController.gameDetail. -->
