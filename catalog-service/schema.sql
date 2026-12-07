@@ -80,6 +80,20 @@ CREATE TABLE `favorite` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 
+CREATE TABLE `play_history` (
+  `profile_id` bigint NOT NULL,
+  `game_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `first_played_at` datetime(6) NOT NULL,
+  `last_played_at` datetime(6) NOT NULL,
+  `play_count` int NOT NULL,
+  PRIMARY KEY (`profile_id`,`game_id`),
+  KEY `ix_play_history_user_profile` (`user_id`,`profile_id`),
+  KEY `ix_play_history_game` (`game_id`),
+  CONSTRAINT `fk_play_history_game` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
 CREATE TABLE `tier_schedule` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `game_id` bigint NOT NULL,
