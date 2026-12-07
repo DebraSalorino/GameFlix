@@ -131,7 +131,9 @@ class CatalogPageControllerTest {
 
     /** @return an active monthly subscription to the named plan */
     private static CurrentSubscription subscription(String planName, int tierRank) {
+        // Run 15 fixture change: the four new components (hasAccess, canceledAt, graceEndsAt,
+        // paymentMethodStatus).
         return new CurrentSubscription(1L, planName, tierRank, "ACTIVE", "MONTHLY", "USD",
-                Instant.parse("2027-01-01T00:00:00Z"), tierRank);
+                Instant.parse("2027-01-01T00:00:00Z"), tierRank, true, null, null, "OK");
     }
 }

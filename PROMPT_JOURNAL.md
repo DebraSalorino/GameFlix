@@ -119,3 +119,23 @@ for local use; the property defaults and `.env.example` stay at 15, 30 and 3 (SR
 (Debra). Results in `work/done/08-rate-limiting/result.md`.
 
 **What Debra changed and why:**
+
+## P-07 · 2026-12-07 · Pause after the current step
+
+**Prompt:** "Finish the step you are on, commit it, then stop and wait for me. Do not start the next run."
+
+**What was produced:** Nothing new; the acceptance-test subagent of run 15 was stopped before it
+reported back, and no commit was made before P-08 arrived.
+
+**What Debra changed and why:**
+
+## P-08 · 2026-12-07 · Continue the backlog
+
+**Prompt:** "Continue the backlog. Check git status and work/backlog.md first, finish the run that
+was in progress, then carry on in order."
+
+**What was produced:** Run 15 was active with its acceptance tests written but uncommitted (the
+stopped subagent had finished the files: they compile except for the contract's missing symbols).
+They were committed as the test step, then run 15 was finished and the backlog continued.
+
+**What Debra changed and why:**

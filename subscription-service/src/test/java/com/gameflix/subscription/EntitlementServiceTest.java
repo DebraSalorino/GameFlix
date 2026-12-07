@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -18,8 +19,12 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -83,7 +88,8 @@ class EntitlementServiceTest {
     @Test
     void noSubscription_isDenied() {
         when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
-        when(subscriptionRepository.findFirstByUserIdAndStatusOrderByPeriodEndDesc(42L, SubscriptionStatus.ACTIVE))
+        // Run 15 fixture change: condition 1 now reads the user's current subscription.
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
                 .thenReturn(Optional.empty());
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
@@ -228,6 +234,192 @@ class EntitlementServiceTest {
         assertEquals(GAME_ID, session.gameId());
     }
 
+    // ------------------------------------------------- run 15: grantsAccess (rule E-3)
+
+    /**
+     * Run 15, AC-1. Rule E-3: a PENDING (unpaid) subscription grants nothing.
+     * Sends: grantsAccess(a new PENDING subscription, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_pending_isFalse() {
+        assertFalse(entitlementService.grantsAccess(subscriptionTo(premium()), NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: ACTIVE grants access while the period end is ahead.
+     * Sends: grantsAccess(ACTIVE with periodEnd NOW + 1 second, NOW).
+     * Expects: true.
+     */
+    @Test
+    void grantsAccess_activeBeforePeriodEnd_isTrue() {
+        Subscription active = subscriptionTo(premium());
+        active.activate(NOW.plusSeconds(1));
+
+        assertTrue(entitlementService.grantsAccess(active, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: ACTIVE whose period end has passed (not yet renewed) grants nothing.
+     * Sends: grantsAccess(ACTIVE with periodEnd NOW - 1 second, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_activeAfterPeriodEnd_isFalse() {
+        Subscription active = subscriptionTo(premium());
+        active.activate(NOW.minusSeconds(1));
+
+        assertFalse(entitlementService.grantsAccess(active, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: GRACE grants access for 7 days after grace_started_at.
+     * Sends: grantsAccess(GRACE started 6 days before NOW, period end at the grace start, NOW).
+     * Expects: true (the passed period end does not matter in GRACE).
+     */
+    @Test
+    void grantsAccess_graceAtSixDays_isTrue() {
+        Subscription grace = subscriptionTo(premium());
+        Instant graceStart = NOW.minus(Duration.ofDays(6));
+        grace.activate(graceStart);
+        grace.startGrace(graceStart);
+
+        assertTrue(entitlementService.grantsAccess(grace, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: GRACE stops granting once 7 days have passed.
+     * Sends: grantsAccess(GRACE started 8 days before NOW, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_graceAtEightDays_isFalse() {
+        Subscription grace = subscriptionTo(premium());
+        Instant graceStart = NOW.minus(Duration.ofDays(8));
+        grace.activate(graceStart);
+        grace.startGrace(graceStart);
+
+        assertFalse(entitlementService.grantsAccess(grace, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: PAST_DUE (grace ran out) grants nothing, even with a period end ahead.
+     * Sends: grantsAccess(PAST_DUE with periodEnd NOW + 30 days, NOW). The contract has no method
+     * that sets PAST_DUE yet (run 16 adds the job), so the test sets the status field directly.
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_pastDue_isFalse() {
+        Subscription pastDue = subscriptionTo(premium());
+        pastDue.activate(NOW.plus(Duration.ofDays(30)));
+        ReflectionTestUtils.setField(pastDue, "status", SubscriptionStatus.PAST_DUE);
+
+        assertFalse(entitlementService.grantsAccess(pastDue, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: CANCELED keeps access until period_end; the second before it counts.
+     * Sends: grantsAccess(CANCELED yesterday, periodEnd NOW + 1 second, NOW).
+     * Expects: true.
+     */
+    @Test
+    void grantsAccess_canceledOneSecondBeforePeriodEnd_isTrue() {
+        Subscription canceled = canceledEndingAt(NOW.plusSeconds(1));
+
+        assertTrue(entitlementService.grantsAccess(canceled, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: CANCELED access ends at period_end; the second after it is refused.
+     * Sends: grantsAccess(CANCELED, periodEnd NOW - 1 second, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_canceledOneSecondAfterPeriodEnd_isFalse() {
+        Subscription canceled = canceledEndingAt(NOW.minusSeconds(1));
+
+        assertFalse(entitlementService.grantsAccess(canceled, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. EDGE CASE. Rule E-3 says "before period_end", so exactly at it is refused.
+     * Sends: grantsAccess(CANCELED, periodEnd = NOW, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_canceledExactlyAtPeriodEnd_isFalse() {
+        Subscription canceled = canceledEndingAt(NOW);
+
+        assertFalse(entitlementService.grantsAccess(canceled, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. Rule E-3: EXPIRED grants nothing, even with a period end ahead.
+     * Sends: grantsAccess(EXPIRED with periodEnd NOW + 30 days, NOW). Nothing sets EXPIRED until
+     * run 16, so the test sets the status field directly.
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_expired_isFalse() {
+        Subscription expired = subscriptionTo(premium());
+        expired.activate(NOW.plus(Duration.ofDays(30)));
+        ReflectionTestUtils.setField(expired, "status", SubscriptionStatus.EXPIRED);
+
+        assertFalse(entitlementService.grantsAccess(expired, NOW));
+    }
+
+    /**
+     * Run 15, AC-1. EDGE CASE. Rule E-3: no subscription at all grants nothing.
+     * Sends: grantsAccess(null, NOW).
+     * Expects: false (no exception).
+     */
+    @Test
+    void grantsAccess_null_isFalse() {
+        assertFalse(entitlementService.grantsAccess(null, NOW));
+    }
+
+    /**
+     * Run 15, AC-4 (idea.md: a play request on Dec 20 is still granted). Rule: a CANCELED
+     * subscription keeps access until period_end.
+     * Sends: on 2026-12-20 a Premium user (CANCELED on Dec 8, periodEnd 2026-12-31) asks for a
+     * tier-2 game with no open sessions.
+     * Expects: a session is saved and returned.
+     */
+    @Test
+    void canceledBeforePeriodEnd_playIsGranted() {
+        Instant dec20 = Instant.parse("2026-12-20T12:00:00Z");
+        EntitlementService onDec20 = serviceAt(dec20);
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(2));
+        givenCurrentSubscription(canceledEndingAt(Instant.parse("2026-12-31T00:00:00Z")));
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of());
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StartedSessionResponse session = onDec20.startSession(US_USER, GAME_ID, AUTH_HEADER);
+
+        assertEquals(GAME_ID, session.gameId());
+        assertEquals(dec20, session.startedAt());
+    }
+
+    /**
+     * Run 15, AC-4 (idea.md: on Jan 1 it is denied with NO_SUBSCRIPTION). Rule: once period_end
+     * has passed, a CANCELED subscription no longer grants play.
+     * Sends: on 2027-01-01 the same user (CANCELED, periodEnd 2026-12-31) asks for a tier-2 game.
+     * Expects: PlayDeniedException NO_SUBSCRIPTION "Subscribe to play this game."; nothing saved.
+     */
+    @Test
+    void canceledAfterPeriodEnd_playIsDenied_noSubscription() {
+        EntitlementService onJan1 = serviceAt(Instant.parse("2027-01-01T12:00:00Z"));
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(2));
+        givenCurrentSubscription(canceledEndingAt(Instant.parse("2026-12-31T00:00:00Z")));
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> onJan1.startSession(US_USER, GAME_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
+        assertEquals("Subscribe to play this game.", denial.getMessage());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**
@@ -244,8 +436,36 @@ class EntitlementServiceTest {
         Subscription subscription = new Subscription(42L, plan, BillingInterval.MONTHLY, "USD",
                 NOW.minus(Duration.ofDays(1)), "2026-12", NOW.minus(Duration.ofDays(1)));
         subscription.activate(NOW.plus(Duration.ofDays(30)));
-        when(subscriptionRepository.findFirstByUserIdAndStatusOrderByPeriodEndDesc(42L, SubscriptionStatus.ACTIVE))
+        givenCurrentSubscription(subscription);
+    }
+
+    /**
+     * Makes the repository return this subscription as the user's current one (run 15 fixture
+     * change: condition 1 reads findFirstByUserIdAndStatusInOrderByIdDesc).
+     */
+    private void givenCurrentSubscription(Subscription subscription) {
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
                 .thenReturn(Optional.of(subscription));
+    }
+
+    /** @return a PENDING MONTHLY subscription of user 42 to this plan, created a day before NOW */
+    private static Subscription subscriptionTo(Plan plan) {
+        return new Subscription(42L, plan, BillingInterval.MONTHLY, "USD",
+                NOW.minus(Duration.ofDays(1)), "2026-12", NOW.minus(Duration.ofDays(1)));
+    }
+
+    /** @return a Premium subscription that was paid, then canceled on Dec 8, with this period end */
+    private static Subscription canceledEndingAt(Instant periodEnd) {
+        Subscription subscription = subscriptionTo(premium());
+        subscription.activate(periodEnd);
+        subscription.cancel(Instant.parse("2026-12-08T09:00:00Z"));
+        return subscription;
+    }
+
+    /** @return the real service with this test's mocks and a clock fixed at the given moment */
+    private EntitlementService serviceAt(Instant now) {
+        return new EntitlementService(catalogClient, subscriptionRepository, planRepository,
+                playSessionRepository, Clock.fixed(now, ZoneOffset.UTC), STALE_SECONDS);
     }
 
     /** @return the seeded Essential plan: tier 1, 1 session */

@@ -428,6 +428,21 @@ check_history_and_popular() {
   expect_text "no results offer popular games" "$html" "Popular on GameFlix"
 }
 
+# Run 15: cancel at the end of the period. The confirmation names the date access ends; after
+# canceling, the plan is CANCELED but a game can still be played until then.
+check_cancel() {
+  local html result
+  html="$(page "$BASE/account/cancel" | text_of)"
+  expect_text "cancel confirmation" "$html" "You keep access until"
+  result="$(status_of -X POST "$BASE/account/cancel")"
+  expect_exact_status "plan canceled" "$result" "302 -> $BASE/account?canceled"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "account shows the canceled plan" "$html" "CANCELED"
+  expect_text "billing history" "$html" "INITIAL"
+  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+  expect_text "still playing after canceling" "$html" "Now playing Lantern Moth Puzzleworks"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -459,6 +474,7 @@ check_play
 check_end_session
 check_favorites
 check_history_and_popular
+check_cancel
 check_refresh
 check_consent
 check_password_change
