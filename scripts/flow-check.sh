@@ -369,7 +369,8 @@ check_profiles() {
   html="$(page "$BASE/account/profiles/$kid_id/delete" | text_of)"
   expect_text "delete confirmation" "$html" "This also deletes Kid's favorites and play history."
   result="$(status_of -X POST "$BASE/account/profiles/$kid_id/delete")"
-  expect_status "Kid deleted" "$result" "302" "/account/profiles?deleted"
+  # Kid is the profile in use, so after deleting it the user chooses again.
+  expect_exact_status "Kid deleted, back to the picker" "$result" "302 -> $BASE/profiles"
   # The raw HTML: Kid's forms (their URLs contain Kid's id) must be gone.
   html="$(page "$BASE/account/profiles")"
   if [ -z "$kid_id" ] || printf '%s' "$html" | grep -qF -- "/profiles/$kid_id/"; then

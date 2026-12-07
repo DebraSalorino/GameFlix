@@ -186,3 +186,4 @@ suffixes ("Save Kid", "Delete Kid").
     `<header>`. The password literal is still repeated in `check_profiles` (commented).
 12. Fixed: counts in VERIFICATION.
 13. Fixed: "Save" and "Delete" carry the profile name for screen readers.
+    `check_profiles` (added in this run) now expects the picker after deleting the profile in use.
