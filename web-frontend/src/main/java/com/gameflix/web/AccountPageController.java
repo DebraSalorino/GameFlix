@@ -3,6 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.Invoice;
 import com.gameflix.web.dto.TokenResult;
 import com.gameflix.web.dto.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
@@ -181,11 +182,56 @@ public class AccountPageController {
         Optional<CurrentSubscription> subscription = subscriptionClient.currentSubscription(token);
         List<ActiveSession> sessions = subscriptionClient.listSessions(token);
 
+        // The billing history (docs/SPEC-R2.md section 8.2): every invoice, newest first.
+        List<Invoice> invoices = subscriptionClient.listInvoices(token);
+
         model.addAttribute("user", user);
         // orElse(null): the template shows "No plan yet" when there is no subscription.
         model.addAttribute("subscription", subscription.orElse(null));
         model.addAttribute("sessions", sessions);
+        model.addAttribute("invoices", invoices);
         return "account";
+    }
+
+    /**
+     * The confirmation step before canceling: names the plan and the date access ends
+     * (docs/SPEC-R2.md sections 7.3 and 8.2).
+     *
+     * @return the {@code cancel-confirm} template, or a redirect to {@code /account} or {@code /login}
+     */
+    @GetMapping("/account/cancel")
+    public String cancelConfirm(HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        Optional<CurrentSubscription> subscription = subscriptionClient.currentSubscription(token);
+        // Nothing to cancel: back to the account page.
+        if (subscription.isEmpty()) {
+            return "redirect:/account";
+        }
+        model.addAttribute("subscription", subscription.get());
+        return "cancel-confirm";
+    }
+
+    /**
+     * Cancels at the end of the period, after the confirmation.
+     *
+     * @return a redirect to the account page with a notice
+     */
+    @PostMapping("/account/cancel")
+    public String cancel(HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            subscriptionClient.cancel(token);
+        } catch (HttpClientErrorException.Conflict notActive) {
+            // 409 "Only an active subscription can be canceled".
+            return "redirect:/account?cancelError";
+        }
+        return "redirect:/account?canceled";
     }
 
     /**

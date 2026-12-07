@@ -2,6 +2,7 @@ package com.gameflix.subscription;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,12 +27,13 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findByUserIdAndStatus(Long userId, SubscriptionStatus status);
 
     /**
-     * The user's ACTIVE (or other status) subscription with the latest period end. Whether it is
-     * still current is decided in Java by the caller, against the clock.
+     * The user's newest subscription (highest id) in any of the given statuses: the "current"
+     * subscription of docs/SPEC-R2.md section 7.2 when called with ACTIVE, GRACE, PAST_DUE and
+     * CANCELED.
      *
-     * @param userId the user's id
-     * @param status normally ACTIVE
+     * @param userId   the user's id
+     * @param statuses the statuses that count
      * @return the subscription, or empty
      */
-    Optional<Subscription> findFirstByUserIdAndStatusOrderByPeriodEndDesc(Long userId, SubscriptionStatus status);
+    Optional<Subscription> findFirstByUserIdAndStatusInOrderByIdDesc(Long userId, Collection<SubscriptionStatus> statuses);
 }

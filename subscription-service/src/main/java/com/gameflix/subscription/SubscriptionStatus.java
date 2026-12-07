@@ -13,5 +13,11 @@ package com.gameflix.subscription;
 public enum SubscriptionStatus {
     PENDING,
     ACTIVE,
+    // Payment failed at renewal; access continues for 7 days (run 16).
+    GRACE,
+    // Grace ended without payment; no access until the user pays.
+    PAST_DUE,
+    // The user canceled; access continues until period_end, then EXPIRED (run 16).
+    CANCELED,
     EXPIRED
 }

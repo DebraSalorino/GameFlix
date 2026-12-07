@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- The confirmation step before canceling (docs/SPEC-R2.md sections 7.3 and 8.2): it says when
+     access ends, because canceling takes effect only at the end of the paid period. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Cancel plan')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 40rem">
+    <h1 class="h3" th:text="'Cancel your ' + ${subscription.planName} + ' plan?'">Cancel your Premium plan?</h1>
+    <!-- #temporals formats the date in UTC as "Dec 31, 2026". -->
+    <p th:text="'You keep access until ' + ${#temporals.format(subscription.periodEnd, 'MMM d, yyyy', 'UTC')} + '.'">You keep access until Dec 31, 2026.</p>
+    <p>No refund is made, and nothing more is charged.</p>
+    <form th:action="@{/account/cancel}" method="post" class="d-inline">
+        <button type="submit" class="btn btn-danger">Cancel my plan</button>
+    </form>
+    <a class="btn btn-link" th:href="@{/account}">Keep my plan</a>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

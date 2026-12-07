@@ -19,8 +19,14 @@ import java.time.Instant;
  * @param currency           currency paid in
  * @param periodEnd          when the paid period ends
  * @param concurrentSessions sessions allowed at once
+ * @param hasAccess          whether the subscription lets the user play now (run 15)
+ * @param canceledAt         when it was canceled, or null
+ * @param graceEndsAt        when a grace period ends, or null
+ * @param paymentMethodStatus "OK" or "FAILING" (simulated)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CurrentSubscription(Long subscriptionId, String planName, int tierRank, String status,
-                                  String interval, String currency, Instant periodEnd, int concurrentSessions) {
+                                  String interval, String currency, Instant periodEnd, int concurrentSessions,
+                                  boolean hasAccess, Instant canceledAt, Instant graceEndsAt,
+                                  String paymentMethodStatus) {
 }

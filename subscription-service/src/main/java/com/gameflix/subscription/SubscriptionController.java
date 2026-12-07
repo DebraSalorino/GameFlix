@@ -3,6 +3,7 @@ package com.gameflix.subscription;
 import com.gameflix.subscription.dto.CheckoutRequest;
 import com.gameflix.subscription.dto.CheckoutResponse;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
+import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationRequest;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
@@ -90,7 +91,7 @@ public class SubscriptionController {
     }
 
     /**
-     * The caller's active subscription (needs a token).
+     * The caller's current subscription (needs a token; docs/SPEC-R2.md section 7.2).
      *
      * @param user the caller
      * @return 200 with the subscription; 404 {@code {"message":"No active subscription"}}
@@ -98,5 +99,27 @@ public class SubscriptionController {
     @GetMapping("/subscriptions/current")
     public CurrentSubscriptionResponse getCurrentSubscription(@AuthenticationPrincipal CurrentUser user) {
         return subscriptionService.getCurrentSubscription(user);
+    }
+
+    /**
+     * Cancels the current subscription at the end of its period (docs/SPEC-R2.md section 7.3).
+     *
+     * @param user the caller
+     * @return 200 the canceled subscription; 409 {@code {"message":"Only an active subscription can be canceled"}}
+     */
+    @PostMapping("/subscriptions/current/cancel")
+    public CurrentSubscriptionResponse cancel(@AuthenticationPrincipal CurrentUser user) {
+        return subscriptionService.cancel(user);
+    }
+
+    /**
+     * The caller's invoices, newest first (docs/SPEC-R2.md section 7.2).
+     *
+     * @param user the caller
+     * @return 200 the invoices
+     */
+    @GetMapping("/subscriptions/invoices")
+    public List<InvoiceResponse> listInvoices(@AuthenticationPrincipal CurrentUser user) {
+        return subscriptionService.listInvoices(user);
     }
 }

@@ -3,11 +3,13 @@ package com.gameflix.subscription;
 import com.gameflix.subscription.dto.CheckoutRequest;
 import com.gameflix.subscription.dto.CheckoutResponse;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
+import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -42,21 +44,29 @@ public class SubscriptionService {
     private final RegionCurrencyRepository regionCurrencyRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final Clock clock;
+    private final InvoiceRepository invoiceRepository;
+    private final EntitlementService entitlementService;
 
     /**
      * @param planRepository           reads plans
      * @param regionCurrencyRepository maps a region to its currency
      * @param subscriptionRepository   reads and writes subscriptions
      * @param clock                    tells the time; tests pass a fixed clock
+     * @param invoiceRepository        writes and lists invoices (run 15)
+     * @param entitlementService       the one place that decides access (rule E-3), for {@code hasAccess}
      */
     public SubscriptionService(PlanRepository planRepository,
                                RegionCurrencyRepository regionCurrencyRepository,
                                SubscriptionRepository subscriptionRepository,
-                               Clock clock) {
+                               Clock clock,
+                               InvoiceRepository invoiceRepository,
+                               EntitlementService entitlementService) {
         this.planRepository = planRepository;
         this.regionCurrencyRepository = regionCurrencyRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.clock = clock;
+        this.invoiceRepository = invoiceRepository;
+        this.entitlementService = entitlementService;
     }
 
     /**
@@ -105,9 +115,10 @@ public class SubscriptionService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Plan not found");
         }
 
-        // One active subscription per user; plan changes are not built (docs/KNOWN_LIMITATIONS.md).
+        // One current subscription per user (ACTIVE, GRACE, PAST_DUE, or CANCELED until its end);
+        // after it has ended a new checkout works again (docs/SPEC-R2.md section 7.2).
         if (findCurrent(user.userId(), now).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "You already have an active subscription");
+            throw new ApiException(HttpStatus.CONFLICT, "You already have a subscription");
         }
 
         // An older, unpaid checkout of the same user is thrown away first, so at most one PENDING
@@ -173,14 +184,24 @@ public class SubscriptionService {
         subscription.activate(periodEnd.toInstant());
         subscriptionRepository.save(subscription);
 
+        // The first payment is recorded as an INITIAL invoice: the plan's price for the chosen
+        // interval, in the subscription's currency (docs/SPEC-R2.md section 7.1).
+        BigDecimal amount = subscription.getPlan().getMonthlyPrice();
+        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
+            amount = subscription.getPlan().getAnnualPrice();
+        }
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.INITIAL, amount,
+                subscription.getCurrencyCode(), Invoice.Outcome.PAID, clock.instant()));
+
         return new PaymentConfirmationResponse(subscription.getId(), subscription.getStatus().name());
     }
 
     /**
-     * The caller's ACTIVE subscription whose period end is still ahead.
+     * The caller's current subscription (ACTIVE, GRACE, PAST_DUE, or CANCELED before its end;
+     * docs/SPEC-R2.md section 7.2).
      *
      * @param user the caller
-     * @return its details
+     * @return its details, including whether it gives access now
      * @throws ApiException 404 "No active subscription"
      */
     public CurrentSubscriptionResponse getCurrentSubscription(CurrentUser user) {
@@ -188,31 +209,92 @@ public class SubscriptionService {
         if (current.isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No active subscription");
         }
+        return toCurrentResponse(current.get());
+    }
+
+    /**
+     * Cancels the current subscription at the end of its period (docs/SPEC-R2.md section 7.3;
+     * REQ-SUB-009, 029 to 031): it becomes CANCELED, access continues until {@code periodEnd}, and
+     * nothing is refunded or invoiced.
+     *
+     * @param user the caller
+     * @return the canceled subscription, as {@code GET /current} shows it
+     * @throws ApiException 409 "Only an active subscription can be canceled"
+     */
+    public CurrentSubscriptionResponse cancel(CurrentUser user) {
+        Instant now = clock.instant();
+        Optional<Subscription> current = findCurrent(user.userId(), now);
+        // Only ACTIVE can be canceled: GRACE and PAST_DUE are payment problems, CANCELED is done.
+        if (current.isEmpty() || current.get().getStatus() != SubscriptionStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only an active subscription can be canceled");
+        }
         Subscription subscription = current.get();
+        subscription.cancel(now);
+        subscriptionRepository.save(subscription);
+        return toCurrentResponse(subscription);
+    }
+
+    /**
+     * The caller's invoices for the billing history (docs/SPEC-R2.md section 7.2).
+     *
+     * @param user the caller
+     * @return the invoices, newest first
+     */
+    public List<InvoiceResponse> listInvoices(CurrentUser user) {
+        List<InvoiceResponse> result = new ArrayList<>();
+        for (Invoice invoice : invoiceRepository.findByUserIdOrderByCreatedAtDescIdDesc(user.userId())) {
+            result.add(new InvoiceResponse(invoice.getId(), invoice.getKind().name(), invoice.getAmount(),
+                    invoice.getCurrencyCode(), invoice.getOutcome().name(), invoice.getCreatedAt()));
+        }
+        return result;
+    }
+
+    /**
+     * Builds the answer of {@code GET /current} (docs/SPEC-R2.md section 7.2).
+     *
+     * @param subscription a current subscription
+     * @return its fields, whether it gives access now, and the cancel and grace dates
+     */
+    private CurrentSubscriptionResponse toCurrentResponse(Subscription subscription) {
         Plan plan = subscription.getPlan();
+        // hasAccess comes from the one access rule (E-3), not from a second copy of it.
+        boolean hasAccess = entitlementService.grantsAccess(subscription, clock.instant());
+        Instant graceEndsAt = null;
+        if (subscription.getGraceStartedAt() != null) {
+            graceEndsAt = subscription.getGraceStartedAt().plus(EntitlementService.GRACE_PERIOD);
+        }
+        // A pending plan change comes with run 17; until then there is none.
         return new CurrentSubscriptionResponse(subscription.getId(), plan.getName(), plan.getTierRank(),
                 subscription.getStatus().name(), subscription.getBillingInterval().name(),
-                subscription.getCurrencyCode(), subscription.getPeriodEnd(), plan.getConcurrentSessions());
+                subscription.getCurrencyCode(), subscription.getPeriodEnd(), plan.getConcurrentSessions(),
+                hasAccess, subscription.getCanceledAt(), graceEndsAt, subscription.getPaymentMethodStatus(), null);
     }
 
     // ------------------------------------------------------------------ helpers
 
     /**
+     * The user's current subscription (docs/SPEC-R2.md section 7.2): the newest one that is ACTIVE,
+     * GRACE or PAST_DUE, or CANCELED with its period end still ahead.
+     *
      * @param userId the user's id
      * @param now    the current moment
-     * @return the user's ACTIVE subscription whose period end is after now, if any
+     * @return the subscription, or empty when the user has none
      */
     private Optional<Subscription> findCurrent(Long userId, Instant now) {
-        Optional<Subscription> latestActive =
-                subscriptionRepository.findFirstByUserIdAndStatusOrderByPeriodEndDesc(userId, SubscriptionStatus.ACTIVE);
-        if (latestActive.isEmpty()) {
+        Optional<Subscription> newest =
+                subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(userId, EntitlementService.CURRENT_STATUSES);
+        if (newest.isEmpty()) {
             return Optional.empty();
         }
-        Instant periodEnd = latestActive.get().getPeriodEnd();
-        if (periodEnd == null || !periodEnd.isAfter(now)) {
-            return Optional.empty();
+        Subscription subscription = newest.get();
+        // A canceled subscription stops being current when its paid period ends.
+        if (subscription.getStatus() == SubscriptionStatus.CANCELED) {
+            Instant periodEnd = subscription.getPeriodEnd();
+            if (periodEnd == null || !periodEnd.isAfter(now)) {
+                return Optional.empty();
+            }
         }
-        return latestActive;
+        return newest;
     }
 
     /**

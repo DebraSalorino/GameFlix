@@ -68,6 +68,18 @@ public class Subscription {
     @Column(name = "period_end")
     private Instant periodEnd;
 
+    // When the user canceled (status CANCELED); null otherwise (docs/SPEC-R2.md section 7.3).
+    @Column(name = "canceled_at")
+    private Instant canceledAt;
+
+    // When a failed renewal started the 7-day grace period (status GRACE; run 16).
+    @Column(name = "grace_started_at")
+    private Instant graceStartedAt;
+
+    // The simulated payment method: "OK" or "FAILING" (run 16 switches it).
+    @Column(name = "payment_method_status", nullable = false, length = 20)
+    private String paymentMethodStatus = "OK";
+
     /** Empty constructor that JPA needs to build the object when it loads a row. */
     protected Subscription() {
     }
@@ -105,6 +117,27 @@ public class Subscription {
         this.periodEnd = newPeriodEnd;
     }
 
+    /**
+     * Cancels at the end of the period: status CANCELED, access continues until {@code periodEnd},
+     * which does not change (docs/SPEC-R2.md section 7.3; no refund).
+     *
+     * @param when the moment of canceling
+     */
+    public void cancel(Instant when) {
+        this.status = SubscriptionStatus.CANCELED;
+        this.canceledAt = when;
+    }
+
+    /**
+     * Starts the 7-day grace period after a failed renewal (docs/SPEC-R2.md section 7.4; run 16).
+     *
+     * @param when the moment the renewal failed
+     */
+    public void startGrace(Instant when) {
+        this.status = SubscriptionStatus.GRACE;
+        this.graceStartedAt = when;
+    }
+
     /** @return the database id */
     public Long getId() {
         return id;
@@ -125,7 +158,7 @@ public class Subscription {
         return billingInterval;
     }
 
-    /** @return PENDING, ACTIVE or EXPIRED */
+    /** @return PENDING, ACTIVE, GRACE, PAST_DUE, CANCELED or EXPIRED */
     public SubscriptionStatus getStatus() {
         return status;
     }
@@ -153,5 +186,20 @@ public class Subscription {
     /** @return the end of the paid period, or null while PENDING */
     public Instant getPeriodEnd() {
         return periodEnd;
+    }
+
+    /** @return when the user canceled, or null */
+    public Instant getCanceledAt() {
+        return canceledAt;
+    }
+
+    /** @return when the grace period started, or null */
+    public Instant getGraceStartedAt() {
+        return graceStartedAt;
+    }
+
+    /** @return "OK" or "FAILING" */
+    public String getPaymentMethodStatus() {
+        return paymentMethodStatus;
     }
 }

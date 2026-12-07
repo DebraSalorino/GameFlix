@@ -22,7 +22,6 @@ so the addition does not force a rewrite.
 | Stripe payments | REQ-SUB-017 to 019 (REQ-SUB-001 to 016 are met with the simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
 | Renewal and grace period | REQ-SUB-020 to 028 | Needs a scheduled job and payment retries. | Change only `EntitlementService.grantsAccess` for the grace rule (**E-3**); add statuses as text (**E-4**); a job renews or marks EXPIRED (today nothing sets EXPIRED, D-45). |
 | Plan changes | REQ-SUB-034 to 039 | Proration and the one-active-subscription rule. | New statuses and a change endpoint; access still decided by `grantsAccess` (**E-3**, **E-4**). |
-| Cancellation | REQ-SUB-029 to 033 | Needs end-of-period behaviour. | A CANCELLED status read by `grantsAccess` (**E-3**, **E-4**). |
 | Tier schedules (a game's tier changing over time) | REQ-CAT-003, 022; REQ-ADM-013 to 016 | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
 | Administrator screens | REQ-ADM-001 to 012, 017 to 020, 023 (REQ-ADM-009 is AC-5.4, D-13) | A whole extra UI. | Endpoints under `/api/v1/admin/**`, already restricted to role ADMIN in Catalog and Subscription (**E-7**); the admin account already exists. |
 | Entitlement overrides (grant or block one user) | REQ-ADM-021, 022 | Not needed for the demo. | One more private condition method in `EntitlementService` (**E-3**) reading an override table. |
@@ -48,6 +47,7 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| A canceled plan stays CANCELED after its period ends (it simply stops being current) until run 16's job marks it EXPIRED; an ACTIVE plan past its period end blocks a new checkout until that job runs. | Subscription (run 15) | |
 | Plays are recorded only from run 18 (Subscription calls Catalog after a session starts); until then the History page is empty and "Popular" falls back to the newest games. | Catalog (run 14) | |
 | A demo volume seeded before run 11 keeps every tier but has no scheduled tier change; run `scripts/demo-reset.sh` once to get Hollow Crown of Vael's "Moves to Premium". The schedule cannot be edited until run 20. | Catalog (run 11) | |
 | After a profile is deleted, access tokens that carry it keep working (and `/api/users/me` shows its id) for up to 15 minutes; the next refresh drops it. If the profile insert at registration failed on its own, the account would have no profile. | Auth (run 09) | Registration is not one transaction (SPEC.md 3). |

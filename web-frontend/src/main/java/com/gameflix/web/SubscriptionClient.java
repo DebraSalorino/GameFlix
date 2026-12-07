@@ -3,6 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.CheckoutResult;
 import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.Invoice;
 import com.gameflix.web.dto.PlanInfo;
 import com.gameflix.web.dto.StartedSession;
 import org.springframework.beans.factory.annotation.Value;
@@ -172,6 +173,34 @@ public class SubscriptionClient {
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    /**
+     * Cancels the current subscription at the end of its period.
+     * {@code POST /api/v1/subscriptions/current/cancel} (docs/SPEC-R2.md section 7.3).
+     *
+     * @param token the access token
+     * @return the canceled subscription
+     * @throws HttpClientErrorException 409 "Only an active subscription can be canceled"
+     */
+    public CurrentSubscription cancel(String token) {
+        return restClient.post().uri("/api/v1/subscriptions/current/cancel")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(CurrentSubscription.class);
+    }
+
+    /**
+     * The user's invoices, newest first. {@code GET /api/v1/subscriptions/invoices}.
+     *
+     * @param token the access token
+     * @return the invoices
+     */
+    public List<Invoice> listInvoices(String token) {
+        return restClient.get().uri("/api/v1/subscriptions/invoices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Invoice>>() { });
     }
 
     /**

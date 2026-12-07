@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,16 @@ import java.util.Optional;
 // @Service: Spring creates one shared instance of this class and injects it where needed.
 @Service
 public class EntitlementService {
+
+    /**
+     * The statuses a "current" subscription can have (docs/SPEC-R2.md section 7.2); a CANCELED one
+     * is current only until its period ends, which grantsAccess and SubscriptionService check.
+     */
+    public static final List<SubscriptionStatus> CURRENT_STATUSES = List.of(SubscriptionStatus.ACTIVE,
+            SubscriptionStatus.GRACE, SubscriptionStatus.PAST_DUE, SubscriptionStatus.CANCELED);
+
+    /** How long a GRACE subscription keeps access after a failed renewal (REQ-SUB-021). */
+    public static final Duration GRACE_PERIOD = Duration.ofDays(7);
 
     private final CatalogClient catalogClient;
     private final SubscriptionRepository subscriptionRepository;
@@ -77,9 +88,10 @@ public class EntitlementService {
         // nothing is ever granted without the rules.
         CatalogAccessRules rules = catalogClient.getAccessRules(gameId, authorizationHeader);
 
-        // Condition 1: an ACTIVE subscription whose period has not ended.
+        // Condition 1: the user's current subscription grants access now (ACTIVE or CANCELED before
+        // the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1).
         Optional<Subscription> foundSubscription =
-                subscriptionRepository.findFirstByUserIdAndStatusOrderByPeriodEndDesc(user.userId(), SubscriptionStatus.ACTIVE);
+                subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(user.userId(), CURRENT_STATUSES);
         Subscription subscription = null;
         if (foundSubscription.isPresent()) {
             subscription = foundSubscription.get();
@@ -163,25 +175,39 @@ public class EntitlementService {
     // ------------------------------------------------------------------ the five conditions (E-3)
 
     /**
-     * Condition 1. The only place that decides whether a subscription lets someone play (rule E-3:
-     * grace periods, cancellation or plan changes later change only this method).
+     * Condition 1. The only place that decides whether a subscription lets someone play (rule E-3,
+     * REQ-ENT-002; docs/SPEC-R2.md section 7.1): ACTIVE or CANCELED before {@code periodEnd};
+     * GRACE before {@code graceStartedAt} + 7 days; nothing else.
      *
-     * @param subscription the user's latest ACTIVE subscription, or null if there is none
+     * @param subscription the user's current subscription, or null if there is none
      * @param now          the current moment
-     * @return true if it is ACTIVE and its period end is still ahead
+     * @return true if the subscription lets the user play now
      */
-    private boolean grantsAccess(Subscription subscription, Instant now) {
+    public boolean grantsAccess(Subscription subscription, Instant now) {
         if (subscription == null) {
             return false;
         }
-        if (subscription.getStatus() != SubscriptionStatus.ACTIVE) {
-            return false;
+        SubscriptionStatus status = subscription.getStatus();
+
+        // ACTIVE, or CANCELED but still paid up: until the period ends (the end itself excluded).
+        if (status == SubscriptionStatus.ACTIVE || status == SubscriptionStatus.CANCELED) {
+            // Missing information is never a grant.
+            if (subscription.getPeriodEnd() == null) {
+                return false;
+            }
+            return subscription.getPeriodEnd().isAfter(now);
         }
-        // Missing information is never a grant.
-        if (subscription.getPeriodEnd() == null) {
-            return false;
+
+        // GRACE: a failed renewal leaves 7 days to fix the payment.
+        if (status == SubscriptionStatus.GRACE) {
+            if (subscription.getGraceStartedAt() == null) {
+                return false;
+            }
+            return now.isBefore(subscription.getGraceStartedAt().plus(GRACE_PERIOD));
         }
-        return subscription.getPeriodEnd().isAfter(now);
+
+        // PENDING, PAST_DUE, EXPIRED: no access.
+        return false;
     }
 
     /**

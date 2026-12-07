@@ -94,7 +94,7 @@ public class SubscriptionPageController {
             // next to the checkbox.
             return showCheckout(token, planId, interval, messageOf(notAcknowledged), null, model);
         } catch (HttpClientErrorException.Conflict alreadyActive) {
-            // 409: "You already have an active subscription".
+            // 409: "You already have a subscription" (the service's own text, docs/SPEC-R2.md 7.2).
             return showCheckout(token, planId, interval, null, messageOf(alreadyActive), model);
         }
         // The payment page's address is built here from the id, not copied from the response.

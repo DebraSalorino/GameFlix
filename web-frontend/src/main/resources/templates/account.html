@@ -20,9 +20,35 @@
             <span th:if="${subscription}" th:text="${subscription.planName} + ' (' + ${subscription.interval} + ', ' + ${subscription.currency} + ')'">Premium</span>
             <span th:unless="${subscription}">No plan yet. <a th:href="@{/plans}">See the plans</a></span>
         </dd>
-        <dt class="col-sm-3" th:if="${subscription}">Period ends</dt>
+        <dt class="col-sm-3" th:if="${subscription}">Status</dt>
+        <dd class="col-sm-9" th:if="${subscription}">
+            <span th:text="${subscription.status}">ACTIVE</span>
+            <!-- Cancel only an ACTIVE plan; the next page asks for confirmation (run 15). -->
+            <a class="ms-2" th:if="${subscription.status == 'ACTIVE'}" th:href="@{/account/cancel}">Cancel plan</a>
+        </dd>
+        <dt class="col-sm-3" th:if="${subscription}" th:text="${subscription.status == 'CANCELED'} ? 'Access until' : 'Period ends'">Period ends</dt>
         <dd class="col-sm-9" th:if="${subscription}" th:text="${#temporals.format(subscription.periodEnd, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2027-01-02</dd>
     </dl>
+    <p class="alert alert-success" role="status" th:if="${param.canceled}">Your plan is canceled. You keep access until the end of the period.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.cancelError}">Only an active subscription can be canceled.</p>
+
+    <!-- Billing history (docs/SPEC-R2.md section 8.2): every (simulated) charge, newest first. -->
+    <h2 class="h4 mt-4">Billing history</h2>
+    <p th:if="${#lists.isEmpty(invoices)}">No invoices yet.</p>
+    <table class="table" th:unless="${#lists.isEmpty(invoices)}">
+        <caption>Simulated charges; no real payment is ever taken.</caption>
+        <thead>
+        <tr><th scope="col">Date (UTC)</th><th scope="col">Kind</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="invoice : ${invoices}">
+            <td th:text="${#temporals.format(invoice.createdAt, 'yyyy-MM-dd', 'UTC')}">2026-12-07</td>
+            <td th:text="${invoice.kind}">INITIAL</td>
+            <td th:text="${invoice.amount} + ' ' + ${invoice.currency}">14.99 EUR</td>
+            <td th:text="${invoice.outcome}">PAID</td>
+        </tr>
+        </tbody>
+    </table>
 
     <h2 class="h4 mt-4">Active sessions</h2>
     <p th:if="${sessions.isEmpty()}">No active sessions.</p>

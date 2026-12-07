@@ -15,11 +15,16 @@ import java.time.Instant;
  * @param subscriptionId     the subscription's id
  * @param planName           the plan's name
  * @param tierRank           the plan's tier
- * @param status             always "ACTIVE"
+ * @param status             ACTIVE, GRACE, PAST_DUE or CANCELED
  * @param interval           MONTHLY or ANNUAL
  * @param currency           the currency paid in
  * @param periodEnd          when the paid period ends
  * @param concurrentSessions sessions allowed at once
+ * @param hasAccess          whether the subscription lets the user play now (rule E-3)
+ * @param canceledAt         when it was canceled, or null
+ * @param graceEndsAt        when a grace period ends (start + 7 days), or null
+ * @param paymentMethodStatus "OK" or "FAILING" (simulated)
+ * @param pendingChange      a plan change at period end, or null (run 17)
  */
 public record CurrentSubscriptionResponse(
         Long subscriptionId,
@@ -29,5 +34,10 @@ public record CurrentSubscriptionResponse(
         String interval,
         String currency,
         Instant periodEnd,
-        int concurrentSessions) {
+        int concurrentSessions,
+        boolean hasAccess,
+        Instant canceledAt,
+        Instant graceEndsAt,
+        String paymentMethodStatus,
+        PendingChangeResponse pendingChange) {
 }
