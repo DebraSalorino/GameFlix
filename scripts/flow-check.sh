@@ -281,6 +281,9 @@ check_correlation() {
     headers="$(curl -s --max-time 20 -o /dev/null -D - "$url" | tr -d '\r')"
     echoed="$(printf '%s' "$headers" | grep -i '^x-correlation-id:' | sed 's/^[^:]*: *//')"
     expect_match "$name creates correlation id" "$echoed" "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    # Regression (run 03 review): a header of only commas must not break the request.
+    expect_text "$name survives X-Forwarded-For of commas" \
+      "$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: ,' "$url")" "200"
   done
 }
 
