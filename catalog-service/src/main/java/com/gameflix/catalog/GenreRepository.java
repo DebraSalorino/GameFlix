@@ -2,6 +2,7 @@ package com.gameflix.catalog;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -20,4 +21,10 @@ public interface GenreRepository extends JpaRepository<Genre, Long> {
      * @return every genre, A to Z
      */
     List<Genre> findAllByOrderByNameAsc();
+
+    /**
+     * @param names genre names
+     * @return the genres with those names (an unknown name is simply not in the list)
+     */
+    List<Genre> findByNameIn(Collection<String> names);
 }

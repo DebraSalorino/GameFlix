@@ -63,6 +63,17 @@ public class TierScheduleEntry {
         this.createdAt = createdAt;
     }
 
+    /**
+     * Moves a future entry to another tier or moment (docs/SPEC-R2.md section 6.6).
+     *
+     * @param newTierRank      1 to 3
+     * @param newEffectiveFrom the new moment
+     */
+    public void reschedule(int newTierRank, Instant newEffectiveFrom) {
+        this.tierRank = newTierRank;
+        this.effectiveFrom = newEffectiveFrom;
+    }
+
     /** @return the entry's id */
     public Long getId() {
         return id;

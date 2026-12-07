@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- One game for the administrator (docs/SPEC-R2.md sections 6.6 and 8.3): edit its fields, change
+     its status (Publish, Archive, back to Draft), delist it, and manage its tier schedule. Only
+     entries that have not taken effect can be changed or removed. Times are in UTC. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${game.title})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 56rem">
+    <h1 class="h3" th:text="${game.title}">Frost Harbor</h1>
+    <p th:text="'Status: ' + ${game.status} + '. Current tier: ' + (${game.currentTier} ?: 'none') + '.'">Status: DRAFT.</p>
+    <p class="alert alert-success" role="status" th:if="${param.created}">Game created as a draft.</p>
+    <p class="alert alert-success" role="status" th:if="${param.saved}">Changes saved.</p>
+    <p class="alert alert-success" role="status" th:if="${param.statusChanged}">Status changed.</p>
+    <p class="alert alert-success" role="status" th:if="${param.delisted}">The game was delisted: its license ended now.</p>
+    <p class="alert alert-success" role="status" th:if="${param.tierAdded != null or param.tierSaved != null or param.tierDeleted != null}">Tier schedule saved.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.tierError}">That tier change is not possible: it must start in the future, and one already in effect cannot be changed.</p>
+    <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That slug is already in use</p>
+
+    <!-- Status and delisting. -->
+    <section class="mb-4" aria-labelledby="status-heading">
+        <h2 class="h5" id="status-heading">Status</h2>
+        <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
+            <input type="hidden" name="status" value="PUBLISHED">
+            <button type="submit" class="btn btn-success btn-sm">Publish</button>
+        </form>
+        <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
+            <input type="hidden" name="status" value="ARCHIVED">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Archive</button>
+        </form>
+        <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
+            <input type="hidden" name="status" value="DRAFT">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Back to draft</button>
+        </form>
+        <form th:action="@{/admin/games/{id}/delist(id=${game.gameId})}" method="post" class="mt-2">
+            <p class="mb-1">Delisting ends the license now: the game leaves the catalog and can no longer be played.</p>
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delist</button>
+        </form>
+    </section>
+
+    <!-- The edit form. -->
+    <section class="mb-4" aria-labelledby="edit-heading">
+        <h2 class="h5" id="edit-heading">Details</h2>
+        <form th:action="@{/admin/games/{id}(id=${game.gameId})}" method="post" novalidate>
+            <th:block th:replace="~{admin/fields :: fields}"></th:block>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </form>
+    </section>
+
+    <!-- The tier schedule: entries in effect are read-only, future ones can be changed or removed. -->
+    <section class="mb-4" aria-labelledby="tiers-heading">
+        <h2 class="h5" id="tiers-heading">Tier schedule (UTC)</h2>
+        <table class="table">
+            <thead><tr><th scope="col">Tier</th><th scope="col">From</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${game.tierSchedule}" th:with="future=${#lists.contains(futureEntries, entry.entryId)}">
+                <td th:text="${entry.tierRank}">2</td>
+                <td th:text="${formDateTime.format(entry.effectiveFrom)}">2027-01-15T00:00</td>
+                <td>
+                    <span th:unless="${future}">In effect (cannot change)</span>
+                    <form th:if="${future}" th:action="@{/admin/tier-schedule/{id}(id=${entry.entryId})}" method="post" class="d-inline">
+                        <input type="hidden" name="gameId" th:value="${game.gameId}">
+                        <label class="visually-hidden" th:for="'tier-' + ${entry.entryId}">Tier</label>
+                        <select name="tierRank" th:id="'tier-' + ${entry.entryId}">
+                            <option th:each="t : ${ {1, 2, 3} }" th:value="${t}" th:text="${t}" th:selected="${t == entry.tierRank}">1</option>
+                        </select>
+                        <label class="visually-hidden" th:for="'from-' + ${entry.entryId}">From (UTC)</label>
+                        <input type="datetime-local" name="effectiveFrom" th:id="'from-' + ${entry.entryId}" th:value="${formDateTime.format(entry.effectiveFrom)}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Change</button>
+                    </form>
+                    <form th:if="${future}" th:action="@{/admin/tier-schedule/{id}/delete(id=${entry.entryId})}" method="post" class="d-inline">
+                        <input type="hidden" name="gameId" th:value="${game.gameId}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <form th:action="@{/admin/games/{id}/tier-schedule(id=${game.gameId})}" method="post" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label" for="newTierRank">New tier</label>
+                <select class="form-select" id="newTierRank" name="tierRank">
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="newEffectiveFrom">From (UTC, in the future)</label>
+                <input type="datetime-local" class="form-control" id="newEffectiveFrom" name="effectiveFrom">
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Add tier change</button></div>
+        </form>
+    </section>
+    <p><a th:href="@{/admin/games}">Back to all games</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

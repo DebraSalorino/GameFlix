@@ -21,7 +21,7 @@ so the addition does not force a rewrite.
 | Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
 | Stripe payments | REQ-SUB-017 to 019 (REQ-SUB-001 to 016 are met with the simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
 | Tier schedules (a game's tier changing over time) | REQ-CAT-003, 022; REQ-ADM-013 to 016 | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
-| Administrator screens | REQ-ADM-001 to 012, 017 to 020, 023 (REQ-ADM-009 is AC-5.4, D-13) | A whole extra UI. | Endpoints under `/api/v1/admin/**`, already restricted to role ADMIN in Catalog and Subscription (**E-7**); the admin account already exists. |
+| Administrator screens for accounts and the audit log (the catalog and tier-schedule screens exist since run 20) | REQ-ADM-004, 017 to 020, 023 | Built in runs 21 and 22. | Endpoints under `/api/v1/admin/**`, already restricted to role ADMIN (**E-7**). |
 | Audit log | REQ-ADM-024; REQ-CMP-009, 010 | Not needed for the demo. | An append-only table per service written by the services' write methods. |
 | Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |

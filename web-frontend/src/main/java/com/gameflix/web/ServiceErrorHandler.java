@@ -73,6 +73,22 @@ public class ServiceErrorHandler {
     }
 
     /**
+     * Adds {@code isAdmin} to every page, so the navigation shows "Admin" only to administrators
+     * (docs/SPEC-R2.md section 8.3).
+     *
+     * @param request the browser's request
+     * @return true for a signed-in administrator on a page
+     */
+    @ModelAttribute("isAdmin")
+    public boolean isAdmin(HttpServletRequest request) {
+        // Only pages (GET) show the navigation bar.
+        if (!"GET".equals(request.getMethod())) {
+            return false;
+        }
+        return profileCheck.isAdmin(tokenCookie.read(request));
+    }
+
+    /**
      * Adds {@code currentProfile} (name and avatar of the selected profile, or null) to every page,
      * for the navigation bar (docs/SPEC-R2.md section 8.2).
      *

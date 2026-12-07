@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Every game in every status, newest first (docs/SPEC-R2.md sections 6.6 and 8.3). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Games')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Games</h1>
+    <p><a class="btn btn-primary" th:href="@{/admin/games/new}">New game</a></p>
+    <table class="table">
+        <caption th:text="${games.totalElements} + ' games, newest first; dates in UTC'">12 games</caption>
+        <thead>
+        <tr><th scope="col">Title</th><th scope="col">Slug</th><th scope="col">Status</th><th scope="col">License</th><th scope="col">Current tier</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="game : ${games.content}">
+            <td><a th:href="@{/admin/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a></td>
+            <td th:text="${game.slug}">slug</td>
+            <td th:text="${game.status}">DRAFT</td>
+            <td th:text="${#temporals.format(game.licenseStart, 'yyyy-MM-dd', 'UTC')} + ' to ' + ${#temporals.format(game.licenseEnd, 'yyyy-MM-dd', 'UTC')}">2026-01-01 to 2030-01-01</td>
+            <td th:text="${game.currentTier} ?: '—'">2</td>
+        </tr>
+        </tbody>
+    </table>
+    <nav th:if="${games.totalPages > 1}" aria-label="Pages">
+        <a th:if="${games.page > 0}" th:href="@{/admin/games(page=${games.page - 1})}">Previous</a>
+        <a th:if="${games.page + 1 < games.totalPages}" th:href="@{/admin/games(page=${games.page + 1})}">Next</a>
+    </nav>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

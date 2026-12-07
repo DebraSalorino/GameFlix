@@ -24,4 +24,20 @@ public interface GameRepository extends JpaRepository<Game, Long> {
      * @return all games, visible or not
      */
     List<Game> findAllByOrderByReleaseDateDescIdAsc();
+
+    /**
+     * @param slug a URL name
+     * @return true when a game already uses it
+     */
+    boolean existsBySlug(String slug);
+
+    /**
+     * @param slug a URL name
+     * @param id   the game being edited
+     * @return true when another game already uses it
+     */
+    boolean existsBySlugAndIdNot(String slug, Long id);
+
+    /** @return every game in every status, newest (highest id) first, for administrators */
+    List<Game> findAllByOrderByIdDesc();
 }

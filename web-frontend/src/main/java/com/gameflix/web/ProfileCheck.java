@@ -55,6 +55,26 @@ public class ProfileCheck {
     }
 
     /**
+     * Whether the signed-in user is an administrator, for the navigation's "Admin" link
+     * (docs/SPEC-R2.md section 8.3). The services enforce the role regardless.
+     *
+     * @param token the access token, or null when signed out
+     * @return true for role ADMIN; false otherwise or when Auth cannot answer
+     */
+    public boolean isAdmin(String token) {
+        if (token == null) {
+            return false;
+        }
+        try {
+            UserProfile me = authClient.me(token);
+            return me != null && "ADMIN".equals(me.role());
+        } catch (RestClientException authProblem) {
+            // The navigation must never break a page.
+            return false;
+        }
+    }
+
+    /**
      * The reusable "needs a profile" check (SPEC-R2 8.4).
      *
      * @param token the access token

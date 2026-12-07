@@ -216,6 +216,68 @@ public class Game {
         tierSchedule.add(new TierScheduleEntry(this, tierRank, effectiveFrom, createdAt));
     }
 
+    /**
+     * Removes a tier-schedule entry from the game's in-memory set (the caller deletes the row).
+     *
+     * @param entry the entry
+     */
+    public void removeTierEntry(TierScheduleEntry entry) {
+        tierSchedule.remove(entry);
+    }
+
+    /**
+     * Changes the editable details of a game (docs/SPEC-R2.md section 6.6). Status and tier schedule
+     * change through their own methods.
+     *
+     * @param title            the title
+     * @param slug             the URL name
+     * @param shortDescription one line
+     * @param longDescription  the full text
+     * @param publisher        the publisher
+     * @param developer        the developer
+     * @param releaseDate      the release date
+     * @param coverImage       the image URL
+     * @param genres           the genres
+     * @param permittedRegions the region codes
+     * @param licenseStart     the license start
+     * @param licenseEnd       the license end
+     */
+    public void updateDetails(String title, String slug, String shortDescription, String longDescription,
+                              String publisher, String developer, LocalDate releaseDate, String coverImage,
+                              Set<Genre> genres, Set<String> permittedRegions, Instant licenseStart,
+                              Instant licenseEnd) {
+        this.title = title;
+        this.slug = slug;
+        this.shortDescription = shortDescription;
+        this.longDescription = longDescription;
+        this.publisher = publisher;
+        this.developer = developer;
+        this.releaseDate = releaseDate;
+        this.coverImage = coverImage;
+        this.genres = genres;
+        this.permittedRegions = permittedRegions;
+        this.licenseStart = licenseStart;
+        this.licenseEnd = licenseEnd;
+    }
+
+    /**
+     * Publishes, archives or returns the game to draft (docs/SPEC-R2.md section 6.6).
+     *
+     * @param newStatus DRAFT, PUBLISHED or ARCHIVED
+     */
+    public void changeStatus(GameStatus newStatus) {
+        this.status = newStatus;
+    }
+
+    /**
+     * Ends the license now, so the game leaves the public catalog (REQ-ADM-010).
+     *
+     * @param now the current moment
+     */
+    public void delist(Instant now) {
+        this.licenseEnd = now;
+    }
+
     /** @return DRAFT, PUBLISHED or ARCHIVED */
     public GameStatus getStatus() {
         return status;

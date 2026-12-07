@@ -1,5 +1,7 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.AdminGameDetail;
+import com.gameflix.web.dto.AdminGamePage;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
@@ -8,6 +10,7 @@ import com.gameflix.web.dto.PlayedGame;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,7 +18,10 @@ import org.springframework.web.util.UriBuilder;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Calls the Catalog Service: search games, one game, genre names. All three endpoints are public,
@@ -144,6 +150,163 @@ public class CatalogClient {
         return restClient.get().uri("/api/v1/games/popular")
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<GameSummary>>() { });
+    }
+
+    /**
+     * Every game in every status, newest first. {@code GET /api/v1/admin/games} (ADMIN only;
+     * docs/SPEC-R2.md section 6.6).
+     *
+     * @param token the administrator's access token
+     * @param page  the page, from 0
+     * @return the page
+     */
+    public AdminGamePage adminListGames(String token, int page) {
+        return restClient.get().uri("/api/v1/admin/games?page={page}", page)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(AdminGamePage.class);
+    }
+
+    /**
+     * A game's full record with its tier schedule. {@code GET /api/v1/admin/games/{gameId}}.
+     *
+     * @param token  the administrator's access token
+     * @param gameId the game
+     * @return the record
+     */
+    public AdminGameDetail adminGetGame(String token, Long gameId) {
+        return restClient.get().uri("/api/v1/admin/games/{gameId}", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(AdminGameDetail.class);
+    }
+
+    /**
+     * Creates a game (DRAFT). {@code POST /api/v1/admin/games}.
+     *
+     * @param token the administrator's access token
+     * @param body  the game's fields as Catalog expects them
+     * @return the new game
+     * @throws org.springframework.web.client.HttpClientErrorException 400 or 409 (slug in use)
+     */
+    public AdminGameDetail adminCreateGame(String token, Map<String, Object> body) {
+        return restClient.post().uri("/api/v1/admin/games")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(AdminGameDetail.class);
+    }
+
+    /**
+     * Edits a game. {@code PUT /api/v1/admin/games/{gameId}}.
+     *
+     * @param token  the administrator's access token
+     * @param gameId the game
+     * @param body   the new fields
+     * @return the game afterwards
+     * @throws org.springframework.web.client.HttpClientErrorException 400, 404 or 409
+     */
+    public AdminGameDetail adminUpdateGame(String token, Long gameId, Map<String, Object> body) {
+        return restClient.put().uri("/api/v1/admin/games/{gameId}", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(AdminGameDetail.class);
+    }
+
+    /**
+     * Publishes, archives or returns a game to draft. {@code POST /api/v1/admin/games/{gameId}/status}.
+     *
+     * @param token  the administrator's access token
+     * @param gameId the game
+     * @param status DRAFT, PUBLISHED or ARCHIVED
+     */
+    public void adminChangeStatus(String token, Long gameId, String status) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("status", status);
+        restClient.post().uri("/api/v1/admin/games/{gameId}/status", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Ends a game's license now. {@code POST /api/v1/admin/games/{gameId}/delist}.
+     *
+     * @param token  the administrator's access token
+     * @param gameId the game
+     */
+    public void adminDelist(String token, Long gameId) {
+        restClient.post().uri("/api/v1/admin/games/{gameId}/delist", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Schedules a tier change. {@code POST /api/v1/admin/games/{gameId}/tier-schedule}.
+     *
+     * @param token         the administrator's access token
+     * @param gameId        the game
+     * @param tierRank      1 to 3
+     * @param effectiveFrom when (must be in the future)
+     * @throws org.springframework.web.client.HttpClientErrorException 400 when in the past
+     */
+    public void adminAddTierEntry(String token, Long gameId, int tierRank, Instant effectiveFrom) {
+        restClient.post().uri("/api/v1/admin/games/{gameId}/tier-schedule", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(tierEntryBody(tierRank, effectiveFrom))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Changes a future tier change. {@code PUT /api/v1/admin/tier-schedule/{entryId}}.
+     *
+     * @param token         the administrator's access token
+     * @param entryId       the entry
+     * @param tierRank      1 to 3
+     * @param effectiveFrom the new moment (in the future)
+     * @throws org.springframework.web.client.HttpClientErrorException 400 or 409 (already in effect)
+     */
+    public void adminUpdateTierEntry(String token, Long entryId, int tierRank, Instant effectiveFrom) {
+        restClient.put().uri("/api/v1/admin/tier-schedule/{entryId}", entryId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(tierEntryBody(tierRank, effectiveFrom))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Removes a future tier change. {@code DELETE /api/v1/admin/tier-schedule/{entryId}}.
+     *
+     * @param token   the administrator's access token
+     * @param entryId the entry
+     * @throws org.springframework.web.client.HttpClientErrorException 409 (already in effect)
+     */
+    public void adminDeleteTierEntry(String token, Long entryId) {
+        restClient.delete().uri("/api/v1/admin/tier-schedule/{entryId}", entryId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * @param tierRank      1 to 3
+     * @param effectiveFrom when
+     * @return the JSON body {@code {"tierRank","effectiveFrom"}}
+     */
+    private Map<String, Object> tierEntryBody(int tierRank, Instant effectiveFrom) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("tierRank", tierRank);
+        body.put("effectiveFrom", effectiveFrom.toString());
+        return body;
     }
 
     /**

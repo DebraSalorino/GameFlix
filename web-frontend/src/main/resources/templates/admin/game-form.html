@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Create a game (docs/SPEC-R2.md sections 6.6 and 8.3). It starts as DRAFT with its initial tier
+     in effect from now. Errors from Catalog appear at the top and under their fields. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('New game')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 48rem">
+    <h1 class="h3 mb-3">New game</h1>
+    <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That slug is already in use</p>
+    <form th:action="@{/admin/games}" method="post" novalidate>
+        <th:block th:replace="~{admin/fields :: fields}"></th:block>
+        <div class="mb-3">
+            <label class="form-label" for="initialTier">Initial tier</label>
+            <select class="form-select" id="initialTier" name="initialTier">
+                <option th:each="t : ${ {'1', '2', '3'} }" th:value="${t}" th:text="'Tier ' + ${t}" th:selected="${form['initialTier'] == t}">Tier 1</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Create game</button>
+        <a class="btn btn-link" th:href="@{/admin/games}">Cancel</a>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

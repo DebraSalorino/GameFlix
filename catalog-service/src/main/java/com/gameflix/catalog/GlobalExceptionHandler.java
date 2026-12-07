@@ -86,7 +86,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * A favorites request without a selected profile (docs/SPEC-R2.md section 6.2).
+     * An administrator request that broke a rule (docs/SPEC-R2.md section 6.6): 400, 404 or 409.
+     *
+     * @param ex the refusal, carrying its status and message
+     * @return that status with {@code {"message": ...}}
+     */
+    @ExceptionHandler(RequestRefusedException.class)
+    public ResponseEntity<ErrorResponse> handleRefused(RequestRefusedException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getMessage()));
+    }
+
+    /**
+     * A favorites or history request without a selected profile (docs/SPEC-R2.md section 6.2).
      *
      * @param ex the refusal
      * @return 409 with {@code {"message":"Choose a profile first"}}

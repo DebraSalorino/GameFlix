@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- The game's form fields, shared by the create form and the game's edit page (run 20). "form"
+     holds the values (as typed, or the game's own), "fieldErrors" the message per field. With a
+     variable key, maps are read with .get(field): form[field] would look up the word "field". Every
+     input has a label; an error is shown under its field and tied to it with aria-describedby. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+    <div class="mb-2" th:each="field : ${ {'title', 'slug', 'shortDescription', 'publisher', 'developer', 'coverImage'} }">
+        <label class="form-label" th:for="${field}"
+               th:text="${field == 'title' ? 'Title' : (field == 'slug' ? 'Slug (lower-case words joined by hyphens)' : (field == 'shortDescription' ? 'Short description' : (field == 'publisher' ? 'Publisher' : (field == 'developer' ? 'Developer' : 'Cover image URL'))))}">Title</label>
+        <input type="text" class="form-control" th:id="${field}" th:name="${field}" th:value="${form.get(field)}"
+               th:classappend="${fieldErrors.get(field) != null} ? 'is-invalid'" th:attr="aria-describedby=${field} + '-error'">
+        <div class="invalid-feedback" th:id="${field} + '-error'" th:text="${fieldErrors.get(field)}"></div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label" for="longDescription">Long description</label>
+        <textarea class="form-control" id="longDescription" name="longDescription" rows="3"
+                  th:classappend="${fieldErrors['longDescription'] != null} ? 'is-invalid'" aria-describedby="longDescription-error"
+                  th:text="${form['longDescription']}"></textarea>
+        <div class="invalid-feedback" id="longDescription-error" th:text="${fieldErrors['longDescription']}"></div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label" for="releaseDate">Release date</label>
+        <input type="date" class="form-control" id="releaseDate" name="releaseDate" th:value="${form['releaseDate']}"
+               th:classappend="${fieldErrors['releaseDate'] != null} ? 'is-invalid'" aria-describedby="releaseDate-error">
+        <div class="invalid-feedback" id="releaseDate-error" th:text="${fieldErrors['releaseDate']}"></div>
+    </div>
+    <fieldset class="mb-2" aria-describedby="genres-error">
+        <legend class="form-label fs-6">Genres</legend>
+        <div class="form-check form-check-inline" th:each="genre : ${genreChoices}">
+            <input class="form-check-input" type="checkbox" name="genres" th:value="${genre}" th:id="'genre-' + ${genre}"
+                   th:checked="${#lists.contains(form['genres'], genre)}">
+            <label class="form-check-label" th:for="'genre-' + ${genre}" th:text="${genre}">Puzzle</label>
+        </div>
+        <div class="text-danger small" id="genres-error" th:text="${fieldErrors['genres']}"></div>
+    </fieldset>
+    <fieldset class="mb-2" aria-describedby="permittedRegions-error">
+        <legend class="form-label fs-6">Regions</legend>
+        <div class="form-check form-check-inline" th:each="region : ${regionChoices}">
+            <input class="form-check-input" type="checkbox" name="permittedRegions" th:value="${region}" th:id="'region-' + ${region}"
+                   th:checked="${#lists.contains(form['permittedRegions'], region)}">
+            <label class="form-check-label" th:for="'region-' + ${region}" th:text="${region}">US</label>
+        </div>
+        <div class="text-danger small" id="permittedRegions-error" th:text="${fieldErrors['permittedRegions']}"></div>
+    </fieldset>
+    <div class="row">
+        <div class="col-sm-6 mb-2">
+            <label class="form-label" for="licenseStart">License start (UTC)</label>
+            <input type="datetime-local" class="form-control" id="licenseStart" name="licenseStart" th:value="${form['licenseStart']}"
+                   th:classappend="${fieldErrors['licenseStart'] != null} ? 'is-invalid'" aria-describedby="licenseStart-error">
+            <div class="invalid-feedback" id="licenseStart-error" th:text="${fieldErrors['licenseStart']}"></div>
+        </div>
+        <div class="col-sm-6 mb-2">
+            <label class="form-label" for="licenseEnd">License end (UTC)</label>
+            <input type="datetime-local" class="form-control" id="licenseEnd" name="licenseEnd" th:value="${form['licenseEnd']}"
+                   th:classappend="${fieldErrors['licenseEnd'] != null} ? 'is-invalid'" aria-describedby="licenseEnd-error">
+            <div class="invalid-feedback" id="licenseEnd-error" th:text="${fieldErrors['licenseEnd']}"></div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

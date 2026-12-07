@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- Administration home (docs/SPEC-R2.md section 8.3): links to the administrator pages. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Administration')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Administration</h1>
+    <ul>
+        <li><a th:href="@{/admin/games}">Games and tier schedules</a></li>
+    </ul>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
