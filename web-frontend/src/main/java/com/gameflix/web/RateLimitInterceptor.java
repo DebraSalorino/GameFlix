@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -26,6 +27,9 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     // Window lengths (docs/SPEC-R2.md section 5).
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     private static final Duration REGISTER_WINDOW = Duration.ofHours(1);
+
+    // Works out the request path the same way Spring MVC's routing does.
+    private static final UrlPathHelper URL_PATH_HELPER = UrlPathHelper.defaultInstance;
 
     private final RateLimiter rateLimiter;
     private final int loginPerAccount;
@@ -60,34 +64,61 @@ public class RateLimitInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        // Only form submissions count; showing the forms (GET) is never limited.
+        // SECURITY: only form submissions count; showing the forms (GET) is never limited.
         if (!"POST".equals(request.getMethod())) {
             return true;
         }
+        // SECURITY: the path as Spring routes it (decoded, without ";..." parameters), so
+        // "/login;x=1" or "/%6Cogin" cannot slip past the check (run 08 review).
+        String path = URL_PATH_HELPER.getLookupPathForRequest(request);
         String address = request.getRemoteAddr();
 
-        if ("/login".equals(request.getRequestURI())) {
-            // Per account: the submitted email, in one letter case, so "Debra@" and "debra@" match.
-            String email = request.getParameter("email");
-            if (email != null && !email.isBlank()) {
-                String accountKey = "login-account:" + email.trim().toLowerCase(Locale.ROOT);
-                if (!rateLimiter.tryAcquire(accountKey, loginPerAccount, LOGIN_WINDOW)) {
-                    throw new TooManyAttemptsException(rateLimiter.minutesUntilAllowed(accountKey, LOGIN_WINDOW));
-                }
-            }
-            // Per address: one browser trying many accounts.
+        if ("/login".equals(path)) {
             String addressKey = "login-ip:" + address;
-            if (!rateLimiter.tryAcquire(addressKey, loginPerIp, LOGIN_WINDOW)) {
+            String accountKey = accountKey(request.getParameter("email"));
+
+            // SECURITY: check every limit first and count only when all pass, so a refused attempt
+            // is counted nowhere (D-88).
+            if (!rateLimiter.wouldAllow(addressKey, loginPerIp, LOGIN_WINDOW)) {
                 throw new TooManyAttemptsException(rateLimiter.minutesUntilAllowed(addressKey, LOGIN_WINDOW));
+            }
+            if (accountKey != null && !rateLimiter.wouldAllow(accountKey, loginPerAccount, LOGIN_WINDOW)) {
+                throw new TooManyAttemptsException(rateLimiter.minutesUntilAllowed(accountKey, LOGIN_WINDOW));
+            }
+            // Count the attempt against the address and, when an email was sent, the account.
+            rateLimiter.tryAcquire(addressKey, loginPerIp, LOGIN_WINDOW);
+            if (accountKey != null) {
+                rateLimiter.tryAcquire(accountKey, loginPerAccount, LOGIN_WINDOW);
             }
         }
 
-        if ("/register".equals(request.getRequestURI())) {
+        if ("/register".equals(path)) {
             String registerKey = "register-ip:" + address;
             if (!rateLimiter.tryAcquire(registerKey, registerPerIp, REGISTER_WINDOW)) {
                 throw new TooManyAttemptsException(rateLimiter.minutesUntilAllowed(registerKey, REGISTER_WINDOW));
             }
         }
+        // SECURITY: when over a limit the exception above stops the request here, so the sign-in
+        // or registration call to the Auth Service is never made.
         return true;
+    }
+
+    /**
+     * The per-account key for a submitted email: trimmed, lower-cased (SECURITY: letter case cannot
+     * dodge the limit) and cut to 254 characters (the longest valid email), so made-up long emails
+     * cannot make huge keys.
+     *
+     * @param email the submitted email, possibly missing
+     * @return the key, or null when no email was sent (then only the address limit applies)
+     */
+    private static String accountKey(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        if (normalized.length() > 254) {
+            normalized = normalized.substring(0, 254);
+        }
+        return "login-account:" + normalized;
     }
 }

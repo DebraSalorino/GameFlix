@@ -189,4 +189,38 @@ class RateLimiterTest {
             assertTrue(limiter.tryAcquire(key, LIMIT, WINDOW), "attempt " + attempt + " should pass");
         }
     }
+
+    /**
+     * Run 08 review. Rule: wouldAllow only looks; it never counts an attempt.
+     * Sends: 20 wouldAllow calls on key "a", then 15 tryAcquire.
+     * Expects: every wouldAllow is true and all 15 tryAcquire still pass.
+     */
+    @Test
+    void wouldAllow_countsNothing() {
+        RateLimiter limiter = new RateLimiter(new MutableClock(T0));
+        for (int call = 1; call <= 20; call++) {
+            assertTrue(limiter.wouldAllow("a", LIMIT, WINDOW));
+        }
+        for (int attempt = 1; attempt <= LIMIT; attempt++) {
+            assertTrue(limiter.tryAcquire("a", LIMIT, WINDOW));
+        }
+        assertFalse(limiter.wouldAllow("a", LIMIT, WINDOW));
+    }
+
+    /**
+     * Run 08 review. Rule: the minutes left are rounded up from milliseconds, not seconds.
+     * Sends: 15 attempts at T0, then minutesUntilAllowed at T0 + 59.6 seconds (14 min 0.4 s left).
+     * Expects: 15, not 14.
+     */
+    @Test
+    void minutesUntilAllowed_roundsUpFractionsOfASecond() {
+        MutableClock clock = new MutableClock(T0);
+        RateLimiter limiter = new RateLimiter(clock);
+        for (int attempt = 1; attempt <= LIMIT; attempt++) {
+            limiter.tryAcquire("a", LIMIT, WINDOW);
+        }
+        clock.advance(Duration.ofMillis(59_600));
+
+        assertEquals(15, limiter.minutesUntilAllowed("a", WINDOW));
+    }
 }

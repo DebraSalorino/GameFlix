@@ -201,6 +201,58 @@ class RateLimitWebTest {
         }
     }
 
+    /**
+     * Run 08 review (blocker). Rule: a path parameter cannot dodge the limit; "/login;x=1" is
+     * routed to the sign-in form, so it is counted as "/login".
+     * Sends: 15 POST /login;jsessionid=abc for debra@example.test (Auth answers 401), then a 16th
+     * to plain /login.
+     * Expects: the 16th is 429; authClient.login called 15 times.
+     */
+    @Test
+    void pathParameter_isCountedLikeThePlainPath() throws Exception {
+        when(authClient.login(anyString(), anyString())).thenThrow(wrongPassword());
+
+        for (int attempt = 1; attempt <= 15; attempt++) {
+            mockMvc.perform(post("/login;jsessionid=abc").with(fromAddress()).accept(MediaType.TEXT_HTML)
+                            .param("email", "debra@example.test").param("password", "wrong-password-123"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(loginPost("debra@example.test"))
+                .andExpect(status().isTooManyRequests());
+        verify(authClient, times(15)).login(anyString(), anyString());
+    }
+
+    /**
+     * Run 08 review. Rule (D-88): an attempt refused by the address limit is counted nowhere, so it
+     * does not use up the account's own limit.
+     * Sends: 30 logins with different emails from 192.0.2.10 (address limit reached); 10 more for
+     * victim@example.test from that address (all 429); then 15 for victim@example.test from
+     * another address, 198.51.100.7.
+     * Expects: the 15 from the other address all reach Auth (200).
+     */
+    @Test
+    void refusedByAddress_doesNotCountAgainstTheAccount() throws Exception {
+        when(authClient.login(anyString(), anyString())).thenThrow(wrongPassword());
+        for (int attempt = 1; attempt <= 30; attempt++) {
+            mockMvc.perform(loginPost("user" + attempt + "@example.test")).andExpect(status().isOk());
+        }
+        for (int attempt = 1; attempt <= 10; attempt++) {
+            mockMvc.perform(loginPost("victim@example.test")).andExpect(status().isTooManyRequests());
+        }
+
+        for (int attempt = 1; attempt <= 15; attempt++) {
+            mockMvc.perform(post("/login")
+                            .with(request -> {
+                                request.setRemoteAddr("198.51.100.7");
+                                return request;
+                            })
+                            .accept(MediaType.TEXT_HTML)
+                            .param("email", "victim@example.test").param("password", "wrong-password-123"))
+                    .andExpect(status().isOk());
+        }
+    }
+
     /** @return a registration form POST for the given username, from 192.0.2.10 */
     private static MockHttpServletRequestBuilder registerPost(String username) {
         return post("/register")

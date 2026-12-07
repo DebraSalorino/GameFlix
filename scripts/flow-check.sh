@@ -16,8 +16,8 @@
 # stack running. Later runs ADD checks here and never remove one.
 # Uses only bash, curl and standard text tools (sed, grep, tr).
 #
-# Rate limits (run 08, D-87): one run registers 1 account and signs in about 5 times from one
-# address, so the frontend needs RATE_LIMIT_REGISTER_PER_IP and RATE_LIMIT_LOGIN_PER_IP well above
+# Rate limits (run 08, D-87): one run posts the registration form 3 times (a field error, a
+# success, a duplicate) and signs in about 5 times from one address, so the frontend needs RATE_LIMIT_REGISTER_PER_IP and RATE_LIMIT_LOGIN_PER_IP well above
 # the SRS values (3 and 30) when the check runs several times an hour; scripts/make-env.sh writes
 # 100 for RATE_LIMIT_REGISTER_PER_IP, RATE_LIMIT_LOGIN_PER_IP and RATE_LIMIT_LOGIN_PER_ACCOUNT.
 # =====================================================================

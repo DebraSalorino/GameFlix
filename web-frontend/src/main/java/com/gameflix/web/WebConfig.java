@@ -39,8 +39,9 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         // Not on /error: a refresh that already failed for this request must not be tried again
         // when Spring forwards to the error page (run 06 review).
-        registry.addInterceptor(refreshInterceptor).excludePathPatterns("/error");
-        // Rate limits apply only to the two form submissions they protect.
+        // Rate limits first (only the two form submissions they protect), so a refused attempt
+        // does not even refresh tokens; then the refresh check for every page except /error.
         registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/login", "/register");
+        registry.addInterceptor(refreshInterceptor).excludePathPatterns("/error");
     }
 }
