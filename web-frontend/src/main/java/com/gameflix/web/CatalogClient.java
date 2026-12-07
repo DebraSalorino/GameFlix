@@ -2,6 +2,7 @@ package com.gameflix.web;
 
 import com.gameflix.web.dto.AdminGameDetail;
 import com.gameflix.web.dto.AdminGamePage;
+import com.gameflix.web.dto.AuditPage;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
@@ -345,5 +346,20 @@ public class CatalogClient {
             uriBuilder.queryParam("page", page);
         }
         return uriBuilder.build();
+    }
+
+    /**
+     * One page (50 rows) of this service's audit log, newest first. {@code GET /api/v1/admin/audit}
+     * (ADMIN only; docs/SPEC-R2.md section 3.2).
+     *
+     * @param token the administrator's access token
+     * @param page  the page, from 0
+     * @return the page
+     */
+    public AuditPage adminAudit(String token, int page) {
+        return restClient.get().uri("/api/v1/admin/audit?page={page}&size=50", page)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(AuditPage.class);
     }
 }

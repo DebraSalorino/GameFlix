@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- The audit log of the three services, newest first, 50 rows per page (docs/SPEC-R2.md sections
+     3.2 and 8.3). Read-only. Rows from the same request (same correlation id as the row above) are
+     marked "same request". Before and after values are shown as text (th:text escapes them). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Audit log')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container-fluid px-4">
+    <h1 class="h3 mb-3">Audit log</h1>
+    <form th:action="@{/admin/audit}" method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+            <label class="form-label" for="service">Service</label>
+            <select class="form-select" id="service" name="service">
+                <option value="all" th:selected="${service == 'all'}">All services</option>
+                <option value="auth" th:selected="${service == 'auth'}">Auth</option>
+                <option value="catalog" th:selected="${service == 'catalog'}">Catalog</option>
+                <option value="subscription" th:selected="${service == 'subscription'}">Subscription</option>
+            </select>
+        </div>
+        <div class="col-auto"><button type="submit" class="btn btn-primary">Show</button></div>
+    </form>
+    <p class="alert alert-warning" role="status" th:unless="${#lists.isEmpty(missingServices)}"
+       th:text="'Not shown: ' + ${#strings.listJoin(missingServices, ', ')} + ' could not be reached.'">Not shown: Catalog could not be reached.</p>
+    <p th:if="${#lists.isEmpty(rows)}">No audit rows on this page.</p>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(rows)}">
+        <table class="table table-sm">
+            <caption th:text="'Page ' + ${page + 1} + ', newest first; times in UTC. A row marked “same request” came from the same request as the row above.'">Page 1</caption>
+            <thead>
+            <tr>
+                <th scope="col">Time (UTC)</th><th scope="col">Service</th><th scope="col">Actor</th>
+                <th scope="col">Action</th><th scope="col">Resource</th><th scope="col">Outcome</th>
+                <th scope="col">Source address</th><th scope="col">Correlation id</th>
+                <th scope="col">Before</th><th scope="col">After</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}" th:classappend="${row.sameRequestAsPrevious} ? 'audit-same-request'"
+                th:with="e=${row.entry}">
+                <td th:text="${#temporals.format(e.occurredAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">2026-12-07 22:00:00</td>
+                <td th:text="${row.service}">Catalog</td>
+                <td th:text="${e.actorUserId != null} ? ${e.actorRole} + ' ' + ${e.actorUserId} : 'system'">ADMIN 1</td>
+                <td th:text="${e.action}">GAME_CREATED</td>
+                <td th:text="${e.resourceType} + ' ' + ${e.resourceId}">GAME 14</td>
+                <td th:text="${e.outcome}">SUCCESS</td>
+                <td th:text="${e.sourceIp} ?: '—'">172.18.0.6</td>
+                <td>
+                    <span th:text="${e.correlationId} ?: '—'">abc</span>
+                    <span class="badge text-bg-secondary" th:if="${row.sameRequestAsPrevious}">same request</span>
+                </td>
+                <td><code th:text="${e.beforeJson} ?: '—'">{}</code></td>
+                <td><code th:text="${e.afterJson} ?: '—'">{}</code></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav aria-label="Pages">
+        <a th:if="${page > 0}" th:href="@{/admin/audit(service=${service}, page=${page - 1})}">Newer</a>
+        <a class="ms-3" th:if="${hasNext}" th:href="@{/admin/audit(service=${service}, page=${page + 1})}">Older</a>
+    </nav>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

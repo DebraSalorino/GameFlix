@@ -680,6 +680,22 @@ check_admin_override() {
   done
 }
 
+# Run 22: the administrator's audit page shows what the administrator steps just did, from two
+# services: Catalog's GAME_CREATED (check_admin_catalog) and Subscription's OVERRIDE_CREATED
+# (check_admin_override). Both are among the newest rows, so the first page holds them.
+check_admin_audit() {
+  local html
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/audit")"
+  expect_text "audit page shows Catalog's GAME_CREATED" "$html" "GAME_CREATED"
+  expect_text "audit page shows Subscription's OVERRIDE_CREATED" "$html" "OVERRIDE_CREATED"
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/audit?service=auth")"
+  if printf '%s' "$html" | grep -qF "OVERRIDE_CREATED"; then
+    fail "audit filter shows Auth only"
+  else
+    pass "audit filter shows Auth only"
+  fi
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -725,6 +741,7 @@ check_sign_out
 check_correlation
 check_admin_catalog
 check_admin_override
+check_admin_audit
 
 echo "TOTAL: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then
