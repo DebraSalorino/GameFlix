@@ -230,6 +230,21 @@ class GameServiceTest {
     // ------------------------------------------------------------------ tier schedule (run 11)
 
     /**
+     * Run 11 review. Rule: two entries that start at the same moment give the same answer every
+     * time: the one made later wins.
+     * Sends: entries (3, 2000-01-01, made 2000-01-01) and (2, 2000-01-01, made 2026-01-01), asked at NOW.
+     * Expects: currentTierRank 2.
+     */
+    @Test
+    void currentTierRank_sameMoment_newerEntryWins() {
+        Game game = scheduledGame("Tied Game");
+        game.addTierEntry(3, SCHEDULE_START, SCHEDULE_START);
+        game.addTierEntry(2, SCHEDULE_START, Instant.parse("2026-01-01T00:00:00Z"));
+
+        assertEquals(Integer.valueOf(2), gameService.currentTierRank(game, NOW));
+    }
+
+    /**
      * Rule AC-1: with one schedule entry, the current tier is that entry's tier.
      * Sends: currentTierRank at NOW for a game with the single entry (tier 3, 2000-01-01).
      * Expects: 3.

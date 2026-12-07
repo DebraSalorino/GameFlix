@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -136,7 +137,8 @@ public class DataSeeder implements ApplicationRunner {
         // so the "Moves to Premium on ..." line and the change itself can be shown.
         for (Game seeded : games) {
             if (seeded.getTitle().equals("Hollow Crown of Vael")) {
-                seeded.addTierEntry(2, now.plus(Duration.ofDays(10)), now);
+                // At midnight UTC, so the date the page shows is the moment it happens.
+                seeded.addTierEntry(2, now.plus(Duration.ofDays(10)).truncatedTo(ChronoUnit.DAYS), now);
             }
         }
 

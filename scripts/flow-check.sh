@@ -215,15 +215,24 @@ check_game_by_plan() {
   expect_text "plan covers tier" "$html" "Included in your plan"
   html="$(page "$BASE/games/$STARFALL_ID" | text_of)"
   expect_text "plan too low" "$html" "Upgrade to Ultimate to play"
-  # Run 11: the seeded tier-3 game moves to tier 2 ten days after the volume was seeded. Before
-  # that its page says "Moves to Premium on ..."; afterwards it is a tier-2 game. A volume seeded
-  # before run 11 has neither (run scripts/demo-reset.sh once).
-  html="$(page "$BASE/games/$(game_id "Hollow Crown of Vael")" | text_of)"
-  if printf '%s' "$html" | grep -qF "Tier 2, included with Premium"; then
-    pass "scheduled tier change: already in effect (Tier 2, included with Premium)"
+  # Run 11: the seeded tier-3 game moves to tier 2 at midnight UTC ten days after the volume was
+  # seeded. Catalog's own answer says which text the page must show: while the move is ahead,
+  # "Moves to Premium on <its date>"; once it has happened, "Tier 2, included with Premium".
+  # (A volume seeded before run 11 has no move at all: run scripts/demo-reset.sh once.)
+  local hollow_id change_date expected
+  hollow_id="$(game_id "Hollow Crown of Vael")"
+  change_date="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games/$hollow_id" \
+    | grep -o '"upcomingTierChange":{[^}]*}' | grep -o '"effectiveFrom":"[0-9-]*' | grep -o '[0-9-]*$')"
+  if [ -n "$change_date" ]; then
+    # 2026-12-17 -> "Dec 17, 2026" (the page's format, in UTC).
+    expected="Moves to Premium on $(printf '%s' "$change_date" | awk -F- '{
+      split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", m, " ");
+      printf "%s %d, %s", m[$2 + 0], $3 + 0, $1 }')"
   else
-    expect_text "scheduled tier change" "$html" "Moves to Premium on"
+    expected="Tier 2, included with Premium"
   fi
+  html="$(page "$BASE/games/$hollow_id" | text_of)"
+  expect_text "scheduled tier change" "$html" "$expected"
 }
 
 # 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and

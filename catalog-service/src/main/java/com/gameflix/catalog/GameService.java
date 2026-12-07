@@ -26,7 +26,8 @@ import java.util.Optional;
  * no entity ever leaves this class.
  *
  * <p>Satisfies docs/SPEC.md section 6 ("GameService rules": visible, leaving soon, search) and
- * section 11, rule E-2 (only {@link #currentTierRank} reads the stored tier). M-03.
+ * section 11, rule E-2 (only this class reads the tier schedule; everything else asks
+ * {@link #currentTierRank}). M-03.
  */
 // @Service: Spring creates one shared instance of this class and injects it where needed.
 @Service
@@ -193,8 +194,9 @@ public class GameService {
             if (entry.getEffectiveFrom().isAfter(now)) {
                 continue;
             }
-            // Keep the one that started most recently.
-            if (inEffect == null || entry.getEffectiveFrom().isAfter(inEffect.getEffectiveFrom())) {
+            // Keep the one that started most recently (ties: see newerSameMoment).
+            if (inEffect == null || entry.getEffectiveFrom().isAfter(inEffect.getEffectiveFrom())
+                    || newerSameMoment(entry, inEffect)) {
                 inEffect = entry;
             }
         }
@@ -219,8 +221,9 @@ public class GameService {
             if (!entry.getEffectiveFrom().isAfter(now)) {
                 continue;
             }
-            // Keep the one that starts soonest.
-            if (next == null || entry.getEffectiveFrom().isBefore(next.getEffectiveFrom())) {
+            // Keep the one that starts soonest (ties: see newerSameMoment).
+            if (next == null || entry.getEffectiveFrom().isBefore(next.getEffectiveFrom())
+                    || newerSameMoment(entry, next)) {
                 next = entry;
             }
         }
@@ -228,6 +231,26 @@ public class GameService {
             return null;
         }
         return new UpcomingTierChange(next.getTierRank(), next.getEffectiveFrom());
+    }
+
+    /**
+     * Breaks a tie between two entries that take effect at the same moment: the one made later
+     * wins (later {@code createdAt}, then the higher id), so the answer is the same on every
+     * request (run 11 review; the database does not forbid such ties).
+     *
+     * @param candidate an entry
+     * @param current   the entry chosen so far
+     * @return true when both start together and {@code candidate} is the newer one
+     */
+    private boolean newerSameMoment(TierScheduleEntry candidate, TierScheduleEntry current) {
+        if (!candidate.getEffectiveFrom().equals(current.getEffectiveFrom())) {
+            return false;
+        }
+        if (!candidate.getCreatedAt().equals(current.getCreatedAt())) {
+            return candidate.getCreatedAt().isAfter(current.getCreatedAt());
+        }
+        // Same moment and same creation time: the higher id (saved later) wins.
+        return candidate.getId() != null && current.getId() != null && candidate.getId() > current.getId();
     }
 
     /**

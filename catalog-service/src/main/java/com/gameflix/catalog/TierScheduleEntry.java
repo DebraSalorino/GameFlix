@@ -42,6 +42,7 @@ public class TierScheduleEntry {
     @Column(name = "effective_from", nullable = false)
     private Instant effectiveFrom;
 
+    // When the entry was made; breaks ties between entries that start at the same moment.
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
