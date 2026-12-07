@@ -41,6 +41,7 @@ scripts/demo-reset.sh
 | 14-play-history | done: play history and History page, "Popular on GameFlix", profile delete also deletes its library in Catalog | `work/done/14-play-history/result.md`, `docs/evidence/run-14-play-history.txt` |
 | 15-subscription-states | done: lifecycle statuses, invoices, cancel at period end, billing history | `work/done/15-subscription-states/result.md`, `docs/evidence/run-15-subscription-states.txt` |
 | 16-renewal-and-grace | done: lifecycle job (renewal, grace, past due, expiry), recovery, grace banner, demo time travel | `work/done/16-renewal-and-grace/result.md`, `docs/evidence/run-16-renewal-and-grace.txt` |
+| 17-plan-changes | done: prorated upgrades now, downgrades at renewal, plans and upgrade pages | `work/done/17-plan-changes/result.md`, `docs/evidence/run-17-plan-changes.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

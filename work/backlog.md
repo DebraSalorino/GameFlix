@@ -23,7 +23,7 @@ numbers below point into it.
 | 14 | 14-play-history | Play history, popular titles, deleting a profile's library | 6.3, 6.5 | 13 | done |
 | 15 | 15-subscription-states | New statuses, invoices, the current-subscription shape, cancellation | 7.1 to 7.3 | 02 | done |
 | 16 | 16-renewal-and-grace | Renewal job, grace period, past due, recovery, the grace banner | 7.4, 10 | 04, 15 | done |
-| 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | active |
+| 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | done |
 | 18 | 18-sessions-and-heartbeat | Profile on sessions, heartbeat, stale-session job | 7.6, 8.5 | 10, 14, 16 | queued |
 | 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | queued |
 | 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | queued |

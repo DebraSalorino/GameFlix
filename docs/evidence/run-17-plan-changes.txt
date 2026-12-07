@@ -1,0 +1,37 @@
+Run 17-plan-changes evidence. 2026-12-07 16:36 EST.
+
+$ SELECT kind, outcome, COUNT(*) FROM subscription.invoice GROUP BY kind, outcome
+kind	outcome	COUNT(*)
+INITIAL	PAID	9
+RENEWAL	FAILED	5
+RENEWAL	PAID	7
+UPGRADE	PAID	2
+
+$ scripts/flow-check.sh (upgrade checks, from the full verify)
+PASS plans page marks the current plan: found "Current plan"
+PASS upgrade page shows the prorated amount: found "now for the rest of this period"
+PASS upgrade paid: 302 -> http://localhost:8081/account?upgraded
+PASS tier-3 game plays after the upgrade: found "Now playing Starfall Cartographers"
+
+$ work/active/17-plan-changes/acceptance.sh
+PASS contract: subscription-service/src/main/resources/db/migration/V5__pending_plan_change.sql exists
+PASS contract: V5 creates table `pending_plan_change`
+PASS contract: V5 has PRIMARY KEY (`subscription_id`)
+PASS contract: V5 has a FOREIGN KEY on subscription_id
+PASS AC-2: web-frontend/src/main/resources/templates/upgrade.html exists
+PASS AC-2: upgrade.html has a <main> landmark
+PASS AC-2: upgrade.html has no <script>
+PASS AC-5: plans.html contains "Switch at renewal"
+PASS AC-5: plans.html contains "Keep my current plan"
+PASS records: docs/walkthroughs/plan-changes.md exists
+PASS live AC-1: GET /api/v1/subscriptions/current/upgrade-quote?planId=3 without a token is 401
+TOTAL: 11 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 105 passed, 0 failed
+VERIFY FULL: PASS
+Unit tests after the run (subscription and web re-run): tests 306 failures 0 errors 0 skipped 0 {'subscription-service': 149, 'web-frontend': 157}; auth 122 and catalog 141 unchanged.
