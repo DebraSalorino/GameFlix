@@ -39,6 +39,7 @@ scripts/demo-reset.sh
 | 12-search | done: typo-tolerant prefix search, best match first | `work/done/12-search/result.md`, `docs/evidence/run-12-search.txt` |
 | 13-favorites | done: per-profile favorites (API, buttons, Favorites page) | `work/done/13-favorites/result.md`, `docs/evidence/run-13-favorites.txt` |
 | 14-play-history | done: play history and History page, "Popular on GameFlix", profile delete also deletes its library in Catalog | `work/done/14-play-history/result.md`, `docs/evidence/run-14-play-history.txt` |
+| 15-subscription-states | done: lifecycle statuses, invoices, cancel at period end, billing history | `work/done/15-subscription-states/result.md`, `docs/evidence/run-15-subscription-states.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

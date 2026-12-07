@@ -1,0 +1,47 @@
+Run 15-subscription-states evidence. 2026-12-07 15:55 EST.
+
+$ SELECT status, COUNT(*) FROM subscription.subscription GROUP BY status
+status	COUNT(*)
+ACTIVE	7
+CANCELED	3
+
+$ SELECT kind, outcome, COUNT(*) FROM subscription.invoice GROUP BY kind, outcome
+kind	outcome	COUNT(*)
+INITIAL	PAID	4
+
+$ scripts/flow-check.sh (cancel checks, from the full verify)
+PASS cancel confirmation: found "You keep access until"
+PASS plan canceled: 302 -> http://localhost:8081/account?canceled
+PASS account shows the canceled plan: found "CANCELED"
+PASS billing history: found "INITIAL"
+PASS still playing after canceling: found "Now playing Lantern Moth Puzzleworks"
+
+$ work/active/15-subscription-states/acceptance.sh
+PASS contract: subscription-service/src/main/resources/db/migration/V3__subscription_states.sql exists
+PASS contract: V3 adds column canceled_at
+PASS contract: V3 adds column grace_started_at
+PASS contract: V3 adds column payment_method_status
+PASS contract: V3 creates table `invoice`
+PASS contract: SubscriptionStatus has PENDING
+PASS contract: SubscriptionStatus has ACTIVE
+PASS contract: SubscriptionStatus has GRACE
+PASS contract: SubscriptionStatus has PAST_DUE
+PASS contract: SubscriptionStatus has CANCELED
+PASS contract: SubscriptionStatus has EXPIRED
+PASS AC-5: web-frontend/src/main/resources/templates/cancel-confirm.html exists
+PASS AC-5: cancel-confirm.html has a <main> landmark
+PASS AC-5: cancel-confirm.html has no <script>
+PASS AC-5: account.html contains "Billing history"
+PASS records: docs/walkthroughs/subscription-states.md exists
+PASS live AC-4: POST /api/v1/subscriptions/current/cancel without a token is 401
+PASS live AC-2: GET /api/v1/subscriptions/invoices without a token is 401
+TOTAL: 18 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 93 passed, 0 failed
+VERIFY FULL: PASS
+Tests: subscription 87, catalog 141, auth 122, web 124 (474).
