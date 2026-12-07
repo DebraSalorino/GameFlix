@@ -68,6 +68,18 @@ CREATE TABLE `audit_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 
+CREATE TABLE `favorite` (
+  `profile_id` bigint NOT NULL,
+  `game_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`profile_id`,`game_id`),
+  KEY `ix_favorite_user_profile` (`user_id`,`profile_id`),
+  KEY `ix_favorite_game` (`game_id`),
+  CONSTRAINT `fk_favorite_game` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
 CREATE TABLE `tier_schedule` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `game_id` bigint NOT NULL,
