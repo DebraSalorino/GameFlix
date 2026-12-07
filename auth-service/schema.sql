@@ -53,6 +53,7 @@ CREATE TABLE `refresh_token` (
   `expires_at` datetime(6) NOT NULL,
   `used_at` datetime(6) DEFAULT NULL,
   `revoked_at` datetime(6) DEFAULT NULL,
+  `version` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_refresh_token_hash` (`token_hash`),
   KEY `ix_refresh_token_family` (`family_id`),

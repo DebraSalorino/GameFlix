@@ -1,0 +1,45 @@
+Run 06-refresh-tokens evidence. 2026-12-07 12:30 EST. No token value is shown.
+
+$ SELECT version, description, success FROM auth.flyway_schema_history
+version	description	success
+1	init	1
+2	audit log	1
+3	lockout	1
+4	users version	1
+5	refresh token	1
+6	refresh token version	1
+
+$ SELECT LENGTH(token_hash) AS hash_length, COUNT(*) FROM auth.refresh_token GROUP BY 1
+hash_length	COUNT(*)
+64	10
+
+Bad bodies:
+  refresh body '' -> {"message":"Please sign in again"} HTTP 401
+  logout body '' -> HTTP 204
+  refresh body '{broken' -> {"message":"Please sign in again"} HTTP 401
+  logout body '{broken' -> HTTP 204
+
+$ work/active/06-refresh-tokens/acceptance.sh
+PASS AC-1 auth-service/src/main/resources/db/migration/V5__refresh_token.sql exists
+PASS AC-1 V5__refresh_token.sql mentions refresh_token
+PASS AC-1 V5__refresh_token.sql mentions token_hash
+PASS AC-1 V5__refresh_token.sql mentions family_id
+PASS AC-10 ADR-006 exists (docs/adr/ADR-006-refresh-tokens.md)
+PASS AC-9 flow-check.sh deletes gf_token from the cookie jar
+PASS AC-9 flow-check.sh mentions gf_refresh and /account
+PASS AC-1 auth: flyway version 5 applied
+PASS AC-1 live: login returns accessToken, a 43-character refreshToken and refreshExpiresAt
+PASS AC-1 live: exactly one refresh_token row has the token's SHA-256 hash
+PASS AC-1 live: no refresh_token row stores the raw token
+PASS AC-2 live: refresh with the login's token → 200 with a new refresh token
+PASS AC-3 live: replaying the first token → 401 {"message":"Please sign in again"}
+TOTAL: 13 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 58 passed, 0 failed
+VERIFY FULL: PASS
+Tests: tests 0 failures 0 errors 0 skipped 0 {}

@@ -30,6 +30,7 @@ scripts/demo-reset.sh
 | 03-audit-and-correlation | done: append-only `audit_log` (V2) and `GET /api/v1/admin/audit` in all three services; correlation id filter; frontend sends `X-Correlation-Id`/`X-Forwarded-For`; review blocker (commas-only header) fixed | `work/done/03-audit-and-correlation/result.md`, `docs/evidence/run-03-audit-and-correlation.txt` |
 | 04-key-ids-and-service-token | done: `kid` header and two-key `KeyIdJwtDecoder` (rotation in `docs/RUNBOOK.md`); 60-second SERVICE token, accepted only on `/api/v1/internal/**`; `CurrentUser.profileId`; jobs switch | `work/done/04-key-ids-and-service-token/result.md`, `docs/evidence/run-04-key-ids-and-service-token.txt` |
 | 05-lockout | done: 10 wrong passwords in 15 minutes lock an account for 30 minutes (generic 401 on both logins, one bcrypt check always); ACCOUNT_LOCKED audit row; optimistic locking stops parallel logins from losing counts | `work/done/05-lockout/result.md`, `docs/evidence/run-05-lockout.txt` |
+| 06-refresh-tokens | done: 7-day rotating refresh tokens (hash stored, reuse revokes the family), `/api/v1/auth/refresh` and `/logout`; frontend `gf_token` (840 s) + `gf_refresh` with a refresh interceptor | `work/done/06-refresh-tokens/result.md`, `docs/evidence/run-06-refresh-tokens.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
