@@ -31,7 +31,6 @@ so the addition does not force a rewrite.
 | Audit log | REQ-ADM-024; REQ-CMP-009, 010 | Not needed for the demo. | An append-only table per service written by the services' write methods. |
 | Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
-| Typo-tolerant search | REQ-CAT-015, 016 (D-07) | Needs a search engine or fuzzy-match library. | MySQL full-text search or a search service behind `GameService.searchGames`. |
 | Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
 | Session heartbeat endpoint | REQ-ENT-015 to 021 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
 | OpenAPI contract tests | REQ-MNT-004, 005 | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
@@ -46,7 +45,7 @@ so the addition does not force a rewrite.
 | An access token cannot be revoked: after logout or a refresh-token family revocation it still works for up to 15 minutes. Two browser tabs refreshing at the same instant can look like token reuse and sign the user out. | All (ADR-006) | Refresh tokens (7 days) keep users signed in between. |
 | One active subscription per user; no plan change; subscriptions never become EXPIRED in the data (they just stop counting). | Subscription (D-45) | |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
-| Catalog search loads every game and filters in Java. | Catalog (TD-05) | Fine for 12 games. |
+| Catalog search loads every game, then filters and scores it in Java (typo tolerance by edit distance, run 12). | Catalog (TD-05) | Fine for 12 games. |
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |

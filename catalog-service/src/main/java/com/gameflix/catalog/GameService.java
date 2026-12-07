@@ -13,8 +13,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -75,13 +77,33 @@ public class GameService {
             size = params.size();
         }
 
-        // Keep only the visible games that pass every filter. The repository already returns
-        // them newest first, and keeping them in order here keeps that order.
+        // Keep only the visible games that pass every filter (genre, tier, region). The
+        // repository already returns them newest first, and keeping them in order here keeps that order.
         List<Game> matches = new ArrayList<>();
         for (Game game : gameRepository.findAllByOrderByReleaseDateDescIdAsc()) {
             if (isVisible(game, now) && matchesFilters(game, params, now)) {
                 matches.add(game);
             }
+        }
+
+        // With a search text, score every remaining game, drop the ones that do not match at all,
+        // and put the best matches first (docs/SPEC-R2.md section 6.4). Without one, the order
+        // stays newest release first (REQ-CAT-017).
+        String q = params.q();
+        if (q != null && !q.isBlank()) {
+            Map<Game, Integer> scores = new HashMap<>();
+            List<Game> scored = new ArrayList<>();
+            for (Game game : matches) {
+                int score = searchScore(game.getTitle(), q);
+                if (score > 0) {
+                    scores.put(game, score);
+                    scored.add(game);
+                }
+            }
+            // Highest score first. List.sort keeps the existing order (newest release, then id)
+            // among games with the same score.
+            scored.sort((first, second) -> Integer.compare(scores.get(second), scores.get(first)));
+            matches = scored;
         }
 
         // Cut out the requested page. Math.min keeps both ends inside the list, so a page past
@@ -291,7 +313,8 @@ public class GameService {
     }
 
     /**
-     * Rule 3, "search": checks the optional filters. A null or blank filter means "no filter".
+     * Rule 3, "filters": checks the optional genre, tier and region filters. A null or blank
+     * filter means "no filter". The search text is scored separately ({@link #searchScore}).
      *
      * @param game   a visible game
      * @param params the search parameters
@@ -299,16 +322,6 @@ public class GameService {
      * @return true if the game passes every filter that was sent
      */
     private boolean matchesFilters(Game game, GameSearchParams params, Instant now) {
-        // Title contains q, ignoring letter case. Locale.ROOT lower-cases the same way everywhere.
-        String q = params.q();
-        if (q != null && !q.isBlank()) {
-            String title = game.getTitle().toLowerCase(Locale.ROOT);
-            String wanted = q.trim().toLowerCase(Locale.ROOT);
-            if (!title.contains(wanted)) {
-                return false;
-            }
-        }
-
         // The game has a genre with this name, ignoring letter case.
         String genre = params.genre();
         if (genre != null && !genre.isBlank()) {
@@ -336,6 +349,138 @@ public class GameService {
         }
 
         return true;
+    }
+
+    /**
+     * How well a title matches a search text (docs/SPEC-R2.md section 6.4; REQ-CAT-015, 016):
+     * 4 the title starts with the whole query, 3 it contains it, 2 every query word starts a title
+     * word, 1 every query word is within its allowed typo distance of a title word, 0 no match.
+     * Example for "Ember Wastes Run": "ember" 4, "wastes" 3, "was ru" 2, "embr" 1, "xyz" 0.
+     *
+     * @param title a game's title
+     * @param query the search text
+     * @return 0 to 4
+     */
+    int searchScore(String title, String query) {
+        // Compare in lower case. Locale.ROOT lower-cases the same way on every computer.
+        String lowerTitle = title.toLowerCase(Locale.ROOT);
+        String lowerQuery = query.trim().toLowerCase(Locale.ROOT);
+        List<String> queryWords = words(lowerQuery);
+        if (queryWords.isEmpty()) {
+            return 0;
+        }
+
+        // 4 and 3: the whole query as typed.
+        if (lowerTitle.startsWith(lowerQuery)) {
+            return 4;
+        }
+        if (lowerTitle.contains(lowerQuery)) {
+            return 3;
+        }
+
+        // 2: every query word is the start of some title word ("was ru" → "wastes run").
+        List<String> titleWords = words(lowerTitle);
+        boolean allPrefixes = true;
+        for (String queryWord : queryWords) {
+            boolean found = false;
+            for (String titleWord : titleWords) {
+                if (titleWord.startsWith(queryWord)) {
+                    found = true;
+                }
+            }
+            if (!found) {
+                allPrefixes = false;
+            }
+        }
+        if (allPrefixes) {
+            return 2;
+        }
+
+        // 1: every query word is close enough to some title word ("embr" → "ember").
+        for (String queryWord : queryWords) {
+            int allowed = allowedTypos(queryWord);
+            boolean found = false;
+            for (String titleWord : titleWords) {
+                if (editDistance(queryWord, titleWord) <= allowed) {
+                    found = true;
+                }
+            }
+            if (!found) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+
+    /**
+     * Splits text into words on anything that is not a letter or digit ("ember-wastes run!" →
+     * ember, wastes, run).
+     *
+     * @param text lower-case text
+     * @return the words, without empty pieces
+     */
+    private static List<String> words(String text) {
+        List<String> result = new ArrayList<>();
+        // \p{L} is any letter, \p{N} any digit, in any alphabet.
+        for (String piece : text.split("[^\\p{L}\\p{N}]+")) {
+            if (!piece.isEmpty()) {
+                result.add(piece);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * How many typos a query word may have (docs/SPEC-R2.md section 6.4): none for short words,
+     * so "run" does not match "sun", one for 4 to 7 letters, two for 8 or more.
+     *
+     * @param queryWord a word of the search text
+     * @return 0, 1 or 2
+     */
+    private static int allowedTypos(String queryWord) {
+        if (queryWord.length() <= 3) {
+            return 0;
+        }
+        if (queryWord.length() <= 7) {
+            return 1;
+        }
+        return 2;
+    }
+
+    /**
+     * The Levenshtein edit distance: the fewest single-letter insertions, deletions or
+     * substitutions that turn {@code a} into {@code b} ("embr" → "ember" is 1, "kitten" →
+     * "sitting" is 3).
+     *
+     * @param a one word
+     * @param b another word
+     * @return the distance, 0 when the words are equal
+     */
+    static int editDistance(String a, String b) {
+        // previous[j] = distance between the first i-1 letters of a and the first j letters of b.
+        // Starting row: turning "" into the first j letters of b takes j insertions.
+        int[] previous = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            previous[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            int[] current = new int[b.length() + 1];
+            // Turning the first i letters of a into "" takes i deletions.
+            current[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                // 0 if the letters are the same, 1 if one must be substituted.
+                int substitution = 1;
+                if (a.charAt(i - 1) == b.charAt(j - 1)) {
+                    substitution = 0;
+                }
+                int delete = previous[j] + 1;
+                int insert = current[j - 1] + 1;
+                int replace = previous[j - 1] + substitution;
+                current[j] = Math.min(Math.min(delete, insert), replace);
+            }
+            previous = current;
+        }
+        return previous[b.length()];
     }
 
     /**

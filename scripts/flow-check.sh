@@ -144,6 +144,9 @@ check_filters() {
   expect_text "empty state" "$html" "No games matched"
   expect_text "active filter listed" "$html" "Search: zzzz"
   expect_text "clear filters link" "$html" "Clear filters"
+  # Run 12: a typo still finds the game (edit distance 1 from "ember").
+  html="$(page "$BASE/?q=embr" | text_of)"
+  expect_text "typo-tolerant search" "$html" "Ember Wastes Run"
 }
 
 # 3. A game page while signed out names the plan and offers Register.

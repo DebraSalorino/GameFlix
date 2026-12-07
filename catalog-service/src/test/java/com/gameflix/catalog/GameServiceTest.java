@@ -32,7 +32,8 @@ import static org.mockito.Mockito.when;
  * Unit tests for {@link GameService}: the visibility, leaving-soon and not-found rules
  * (docs/SPEC.md section 6, "Tests"; M-09; Backend Test assignment A-05), access rules only for
  * PUBLISHED games (D-63), the "available at tier" filter (D-64), and the tier schedule
- * (run 11-tier-schedule, spec.md AC-1 to AC-3; docs/SPEC-R2.md section 6.1).
+ * (run 11-tier-schedule, spec.md AC-1 to AC-3; docs/SPEC-R2.md section 6.1), and relevance search
+ * (run 12-search, spec.md AC-1 to AC-5; docs/SPEC-R2.md section 6.4).
  *
  * <p>The repositories are Mockito mocks and the clock is fixed, so these tests need no MySQL,
  * no Spring and no network, and "now" never moves.
@@ -464,6 +465,221 @@ class GameServiceTest {
         assertEquals(2, page.content().get(0).tierRequired());
     }
 
+    // ------------------------------------------------------------------ search (run 12)
+
+    // The seeded title every scoring example in idea.md uses.
+    private static final String EMBER = "Ember Wastes Run";
+
+    /**
+     * Rule AC-1 (score 4): the title starts with the whole query.
+     * Sends: searchScore("Ember Wastes Run", "ember").
+     * Expects: 4.
+     */
+    @Test
+    void searchScore_titleStartsWithQuery_is4() {
+        assertEquals(4, gameService.searchScore(EMBER, "ember"));
+    }
+
+    /**
+     * Rule AC-1 (score 3): the title contains the whole query, not at the start.
+     * Sends: searchScore("Ember Wastes Run", "wastes").
+     * Expects: 3.
+     */
+    @Test
+    void searchScore_titleContainsQuery_is3() {
+        assertEquals(3, gameService.searchScore(EMBER, "wastes"));
+    }
+
+    /**
+     * Rule AC-1 (score 2): every query word starts some title word (prefix matching).
+     * Sends: searchScore("Ember Wastes Run", "was ru").
+     * Expects: 2.
+     */
+    @Test
+    void searchScore_everyWordIsAPrefix_is2() {
+        assertEquals(2, gameService.searchScore(EMBER, "was ru"));
+    }
+
+    /**
+     * Rule AC-1 (score 1): a 4-letter query word may be 1 edit away from a title word.
+     * Sends: searchScore("Ember Wastes Run", "embr").
+     * Expects: 1 ("embr" is one deletion from "ember").
+     */
+    @Test
+    void searchScore_typoWithinAllowedDistance_is1() {
+        assertEquals(1, gameService.searchScore(EMBER, "embr"));
+    }
+
+    /**
+     * EDGE CASE. Rule AC-1 (score 0): an 8-letter word allows distance 2, but "wastelnd" is 3
+     * away from "wastes".
+     * Sends: searchScore("Ember Wastes Run", "wastelnd").
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_typoBeyondAllowedDistance_is0() {
+        assertEquals(0, gameService.searchScore(EMBER, "wastelnd"));
+    }
+
+    /**
+     * Rule AC-1 (score 0): a query that matches nothing.
+     * Sends: searchScore("Ember Wastes Run", "xyz").
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_noMatch_is0() {
+        assertEquals(0, gameService.searchScore(EMBER, "xyz"));
+    }
+
+    /**
+     * Rule AC-1: score-0 games are dropped, so a query that matches nothing gives an empty page
+     * (the page then shows the no-results state).
+     * Sends: a search with q=xyz over the visible game "Ember Wastes Run".
+     * Expects: totalElements 0 and no content.
+     */
+    @Test
+    void searchGames_noMatch_returnsEmptyPage() {
+        Game game = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("xyz", null, null, null, null, null));
+
+        assertEquals(0, page.totalElements());
+        assertTrue(page.content().isEmpty());
+    }
+
+    /**
+     * Rule AC-2: results are ordered by score first, so a score-4 game comes before a score-1
+     * game even when the score-1 game is newer.
+     * Sends: a search with q=ember over "Amber Coast" (released 2026-06-01, score 1) and
+     * "Ember Wastes Run" (released 2025-03-01, score 4), newest first as the repository returns them.
+     * Expects: [Ember Wastes Run, Amber Coast].
+     */
+    @Test
+    void searchGames_higherScoreBeforeNewerRelease() {
+        Game newerTypoMatch = gameReleased("Amber Coast", 1, LocalDate.of(2026, 6, 1));
+        Game olderStartMatch = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(newerTypoMatch, olderStartMatch));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("ember", null, null, null, null, null));
+
+        assertEquals(2, page.totalElements());
+        assertEquals(EMBER, page.content().get(0).title());
+        assertEquals("Amber Coast", page.content().get(1).title());
+    }
+
+    /**
+     * Rule AC-3 (REQ-CAT-017): with no q, every visible game is listed, newest release first.
+     * Sends: a search with no filters over games released 2026-06-01, 2025-09-01 and 2025-03-01.
+     * Expects: the same three games, newest release first.
+     */
+    @Test
+    void searchGames_noQuery_newestReleaseFirst() {
+        Game newest = gameReleased("Amber Coast", 1, LocalDate.of(2026, 6, 1));
+        Game middle = gameReleased("Starfall Drift", 1, LocalDate.of(2025, 9, 1));
+        Game oldest = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(newest, middle, oldest));
+
+        GamePageResponse page = gameService.searchGames(NO_FILTERS);
+
+        assertEquals(3, page.totalElements());
+        assertEquals("Amber Coast", page.content().get(0).title());
+        assertEquals("Starfall Drift", page.content().get(1).title());
+        assertEquals(EMBER, page.content().get(2).title());
+    }
+
+    /**
+     * EDGE CASE. Rule AC-3: a q of only spaces counts as blank, so nothing is scored or dropped.
+     * Sends: a search with q="   " over games released 2026-06-01 and 2025-03-01.
+     * Expects: both games, newest release first.
+     */
+    @Test
+    void searchGames_spacesOnlyQuery_isBlank_newestReleaseFirst() {
+        Game newer = gameReleased("Amber Coast", 1, LocalDate.of(2026, 6, 1));
+        Game older = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(newer, older));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("   ", null, null, null, null, null));
+
+        assertEquals(2, page.totalElements());
+        assertEquals("Amber Coast", page.content().get(0).title());
+        assertEquals(EMBER, page.content().get(1).title());
+    }
+
+    /**
+     * Rule AC-4: Levenshtein distance, one deletion.
+     * Sends: editDistance("ember", "embr").
+     * Expects: 1.
+     */
+    @Test
+    void editDistance_oneDeletion_is1() {
+        assertEquals(1, GameService.editDistance("ember", "embr"));
+    }
+
+    /**
+     * Rule AC-4: the textbook Levenshtein example (two substitutions and one insertion).
+     * Sends: editDistance("kitten", "sitting").
+     * Expects: 3.
+     */
+    @Test
+    void editDistance_kittenSitting_is3() {
+        assertEquals(3, GameService.editDistance("kitten", "sitting"));
+    }
+
+    /**
+     * EDGE CASE. Rule AC-4: from the empty string, every letter is one insertion.
+     * Sends: editDistance("", "abc").
+     * Expects: 3.
+     */
+    @Test
+    void editDistance_emptyToAbc_is3() {
+        assertEquals(3, GameService.editDistance("", "abc"));
+    }
+
+    /**
+     * Rule AC-5: filters apply before scoring, so a matching game outside the tier filter is
+     * still left out.
+     * Sends: a search with q=ember and tier=1 over "Ember Wastes Run" (tier 1) and "Ember Tower"
+     * (tier 3, also score 4).
+     * Expects: only "Ember Wastes Run", totalElements 1.
+     */
+    @Test
+    void searchGames_filtersApplyBeforeScoring() {
+        Game tierOne = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        Game tierThree = gameReleased("Ember Tower", 3, LocalDate.of(2026, 6, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(tierThree, tierOne));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("ember", null, 1, null, null, null));
+
+        assertEquals(1, page.totalElements());
+        assertEquals(EMBER, page.content().get(0).title());
+    }
+
+    /**
+     * Rule AC-5: paging applies after ordering by score, and totalElements counts every match.
+     * Sends: searches with q=ember, size 1, pages 0 and 1, over "Amber Coast" (newest, score 1),
+     * "Old Ember Mine" (score 3) and "Ember Wastes Run" (oldest, score 4).
+     * Expects: page 0 holds "Ember Wastes Run", page 1 holds "Old Ember Mine"; totalElements 3,
+     * totalPages 3.
+     */
+    @Test
+    void searchGames_pagingAppliesAfterOrdering() {
+        Game newestTypo = gameReleased("Amber Coast", 1, LocalDate.of(2026, 6, 1));
+        Game middleContains = gameReleased("Old Ember Mine", 1, LocalDate.of(2025, 9, 1));
+        Game oldestStart = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc())
+                .thenReturn(List.of(newestTypo, middleContains, oldestStart));
+
+        GamePageResponse first = gameService.searchGames(new GameSearchParams("ember", null, null, null, 0, 1));
+        GamePageResponse second = gameService.searchGames(new GameSearchParams("ember", null, null, null, 1, 1));
+
+        assertEquals(3, first.totalElements());
+        assertEquals(3, first.totalPages());
+        assertEquals(1, first.content().size());
+        assertEquals(EMBER, first.content().get(0).title());
+        assertEquals("Old Ember Mine", second.content().get(0).title());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** @return a Duration of the given number of days */
@@ -511,5 +727,21 @@ class GameServiceTest {
         return new Game(title, title.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'), "Short text.", "Long text.",
                 "Publisher", "Developer", LocalDate.of(2026, 1, 1), "https://placehold.co/400x225",
                 status, licenseStart, licenseEnd, new HashSet<>(), new HashSet<>(Set.of("US", "EU", "UK")));
+    }
+
+    /**
+     * Builds a visible (PUBLISHED, licensed a year either side of NOW) game of the given tier and
+     * release date, permitted in US, EU and UK, with no genres. Search tests need different
+     * release dates to prove the ordering.
+     *
+     * @return a visible game with the given title, tier and release date
+     */
+    private static Game gameReleased(String title, int tierRank, LocalDate releaseDate) {
+        Game game = new Game(title, title.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'), "Short text.",
+                "Long text.", "Publisher", "Developer", releaseDate, "https://placehold.co/400x225",
+                GameStatus.PUBLISHED, NOW.minus(days(365)), NOW.plus(days(365)), new HashSet<>(),
+                new HashSet<>(Set.of("US", "EU", "UK")));
+        game.addTierEntry(tierRank, SCHEDULE_START, SCHEDULE_START);
+        return game;
     }
 }
