@@ -65,6 +65,17 @@
                         <span class="badge text-bg-secondary" th:text="'Tier ' + ${game.tierRequired}">Tier 1</span>
                         <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>
                         <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
+                        <!-- Favorite button (run 13): only with a selected profile; a small POST form. -->
+                        <div class="mt-2" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
+                            <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
+                                <input type="hidden" name="returnTo" th:value="${returnTo}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+                            </form>
+                            <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+                                <input type="hidden" name="returnTo" th:value="${returnTo}">
+                                <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+                            </form>
+                        </div>
                     </div>
                 </article>
             </div>

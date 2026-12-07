@@ -521,7 +521,7 @@ public class GameService {
      * @param game the game
      * @return its genre names, A to Z (a Set has no order, so sort for a stable response)
      */
-    private List<String> genreNames(Game game) {
+    List<String> genreNames(Game game) {
         List<String> names = new ArrayList<>();
         for (Genre genre : game.getGenres()) {
             names.add(genre.getName());

@@ -1,9 +1,11 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -73,6 +75,49 @@ public class CatalogClient {
         return restClient.get().uri("/api/v1/games/{gameId}", gameId)
                 .retrieve()
                 .body(GameDetail.class);
+    }
+
+    /**
+     * The selected profile's favorites, newest first. {@code GET /api/v1/favorites}
+     * (docs/SPEC-R2.md section 6.2).
+     *
+     * @param token the access token (it must carry a profile)
+     * @return the favorites
+     * @throws org.springframework.web.client.HttpClientErrorException 409 "Choose a profile first"
+     */
+    public List<FavoriteGame> listFavorites(String token) {
+        return restClient.get().uri("/api/v1/favorites")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<FavoriteGame>>() { });
+    }
+
+    /**
+     * Adds a favorite. {@code PUT /api/v1/favorites/{gameId}} (repeating it changes nothing).
+     *
+     * @param token  the access token
+     * @param gameId the game
+     * @throws org.springframework.web.client.HttpClientErrorException 404 (not visible) or 409 (no profile)
+     */
+    public void addFavorite(String token, Long gameId) {
+        restClient.put().uri("/api/v1/favorites/{gameId}", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Removes a favorite. {@code DELETE /api/v1/favorites/{gameId}}.
+     *
+     * @param token  the access token
+     * @param gameId the game
+     * @throws org.springframework.web.client.HttpClientErrorException 409 (no profile)
+     */
+    public void removeFavorite(String token, Long gameId) {
+        restClient.delete().uri("/api/v1/favorites/{gameId}", gameId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

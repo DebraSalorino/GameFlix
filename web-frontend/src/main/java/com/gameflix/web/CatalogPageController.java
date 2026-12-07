@@ -1,6 +1,7 @@
 package com.gameflix.web;
 
 import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
 import com.gameflix.web.dto.PlanInfo;
@@ -10,14 +11,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The catalog pages: the home grid with search and filters, and one game's detail page.
@@ -78,7 +82,7 @@ public class CatalogPageController {
                        @RequestParam(required = false) Integer tier,
                        @RequestParam(required = false) String region,
                        @RequestParam(required = false) Integer page,
-                       Model model) {
+                       HttpServletRequest request, Model model) {
         // Ask Catalog for this page of games and for the genre names of the filter.
         GamePage games = catalogClient.searchGames(q, genre, tier, region, page);
         List<String> genres = catalogClient.listGenres();
@@ -107,6 +111,11 @@ public class CatalogPageController {
         if (games.page() + 1 < games.totalPages()) {
             nextPageUrl = pageUrl(q, genre, tier, region, games.page() + 1);
         }
+
+        // Favorite buttons when a profile is selected (run 10's profile, run 13's favorites);
+        // after adding or removing, come back to this same page with the same filters.
+        addFavoriteModel(tokenCookie.read(request), model);
+        model.addAttribute("returnTo", returnTo(request));
 
         model.addAttribute("games", games);
         model.addAttribute("genres", genres);
@@ -164,11 +173,52 @@ public class CatalogPageController {
             tierChangeText = "Moves to " + newPlanName + " on " + date;
         }
 
+        addFavoriteModel(token, model);
+        model.addAttribute("returnTo", returnTo(request));
+
         model.addAttribute("game", game);
         model.addAttribute("requiredPlanName", requiredPlanName);
         model.addAttribute("tierChangeText", tierChangeText);
         model.addAttribute("viewerState", viewerState);
         return "game";
+    }
+
+    /**
+     * Puts {@code showFavorites} and {@code favoriteIds} into the model: the favorite buttons
+     * appear only when the user is signed in with a selected profile (docs/SPEC-R2.md section 8.2).
+     *
+     * @param token the access token, or null when signed out
+     * @param model the page's data
+     */
+    private void addFavoriteModel(String token, Model model) {
+        Set<Long> favoriteIds = new HashSet<>();
+        boolean showFavorites = false;
+        if (token != null) {
+            try {
+                for (FavoriteGame favorite : catalogClient.listFavorites(token)) {
+                    favoriteIds.add(favorite.gameId());
+                }
+                showFavorites = true;
+            } catch (HttpClientErrorException.Conflict noProfileSelected) {
+                // 409 "Choose a profile first": no buttons until a profile is chosen.
+            }
+        }
+        model.addAttribute("showFavorites", showFavorites);
+        model.addAttribute("favoriteIds", favoriteIds);
+    }
+
+    /**
+     * This page's own address (path and query), used as the favorite forms' {@code returnTo}.
+     *
+     * @param request the browser's request
+     * @return for example {@code /?genre=Puzzle}
+     */
+    private static String returnTo(HttpServletRequest request) {
+        String query = request.getQueryString();
+        if (query == null) {
+            return request.getRequestURI();
+        }
+        return request.getRequestURI() + "?" + query;
     }
 
     /**

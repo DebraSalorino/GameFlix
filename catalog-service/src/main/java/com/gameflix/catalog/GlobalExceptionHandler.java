@@ -86,6 +86,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * A favorites request without a selected profile (docs/SPEC-R2.md section 6.2).
+     *
+     * @param ex the refusal
+     * @return 409 with {@code {"message":"Choose a profile first"}}
+     */
+    @ExceptionHandler(ProfileRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleProfileRequired(ProfileRequiredException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("Choose a profile first"));
+    }
+
+    /**
      * Anything else. Spring's own web exceptions (unknown path → 404, wrong method → 405, ...)
      * keep their status; every other exception is a bug and becomes 500.
      *

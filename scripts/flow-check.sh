@@ -401,6 +401,22 @@ check_profiles() {
   fi
 }
 
+# Run 13: favorite a game, see it on /favorites, remove it (the account has one profile, which
+# the sign-in token already carries).
+check_favorites() {
+  local html result
+  html="$(page "$BASE/" | text_of)"
+  expect_text "favorite button on the catalog" "$html" "Add to favorites"
+  result="$(status_of -d "returnTo=/" "$BASE/favorites/$EMBER_ID")"
+  expect_exact_status "favorite added" "$result" "302 -> $BASE/"
+  html="$(page "$BASE/favorites" | text_of)"
+  expect_text "favorites page lists the game" "$html" "Ember Wastes Run"
+  result="$(status_of -d "returnTo=/favorites" "$BASE/favorites/$EMBER_ID/remove")"
+  expect_exact_status "favorite removed" "$result" "302 -> $BASE/favorites"
+  html="$(page "$BASE/favorites" | text_of)"
+  expect_text "favorites page empty again" "$html" "No favorites yet."
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -430,6 +446,7 @@ check_subscribe
 check_game_by_plan
 check_play
 check_end_session
+check_favorites
 check_refresh
 check_consent
 check_password_change

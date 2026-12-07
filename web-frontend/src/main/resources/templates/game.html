@@ -11,6 +11,17 @@
         </div>
         <div class="col-md-7">
             <h1 class="h2" th:text="${game.title}">Title</h1>
+            <!-- Favorite button (run 13): only with a selected profile. -->
+            <div class="mb-3" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
+                <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites</button>
+                </form>
+                <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <button type="submit" class="btn btn-primary btn-sm">Remove from favorites</button>
+                </form>
+            </div>
             <p>
                 <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
                 <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>

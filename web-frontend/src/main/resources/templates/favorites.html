@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The selected profile's favorites (docs/SPEC-R2.md section 8.2). A game that has left the
+     catalog stays in the list, greyed and labelled as gone. No JavaScript. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Favorites')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">Favorites</h1>
+    <p th:if="${#lists.isEmpty(favorites)}">No favorites yet. Use "Add to favorites" on any game.</p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(favorites)}">
+        <div class="col" th:each="game : ${favorites}">
+            <!-- opacity-50 greys out a game that is no longer available; the text says so too. -->
+            <article class="card h-100" th:classappend="${!game.available} ? 'opacity-50'">
+                <img class="card-img-top cover" th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+                <div class="card-body">
+                    <h2 class="h5 card-title">
+                        <a th:if="${game.available}" th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
+                        <span th:unless="${game.available}" th:text="${game.title}">Title</span>
+                    </h2>
+                    <p class="text-muted fw-bold" th:unless="${game.available}">No longer available</p>
+                    <p class="card-text" th:text="${game.shortDescription}">Short description</p>
+                    <form th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+                        <input type="hidden" name="returnTo" value="/favorites">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Remove<span class="visually-hidden" th:text="' ' + ${game.title} + ' from favorites'"> Title from favorites</span></button>
+                    </form>
+                </div>
+            </article>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
