@@ -8,6 +8,7 @@ import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -160,7 +161,13 @@ public class SubscriptionService {
      * @return PAID: the id and status ACTIVE; DECLINED: status DECLINED only
      * @throws ApiException 404 if there is no such subscription; 409 if it is not PENDING
      */
+    // @Transactional: the lock, the activation and the invoice happen together or not at all.
+    @Transactional
     public PaymentConfirmationResponse confirmPayment(Long subscriptionId, PaymentOutcome outcome) {
+        // Lock the row first: a second "Pay" for the same checkout waits here, then finds the
+        // subscription no longer PENDING and gets 409, so one payment writes one invoice
+        // (run 15 review).
+        subscriptionRepository.findWithLockById(subscriptionId);
         Subscription subscription = findSubscription(subscriptionId);
 
         // Only a PENDING subscription can be paid or declined; paying twice is refused.

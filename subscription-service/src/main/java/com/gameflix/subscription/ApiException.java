@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * A request that cannot be completed, with the HTTP status and the fixed message to send back,
- * for example {@code new ApiException(HttpStatus.CONFLICT, "You already have an active subscription")}.
+ * for example {@code new ApiException(HttpStatus.CONFLICT, "You already have a subscription")}.
  *
  * <p>Where it sits: thrown by the services and by {@link CatalogClient}; caught by
  * {@link GlobalExceptionHandler}, which answers with that status and {@code {"message":"..."}}.

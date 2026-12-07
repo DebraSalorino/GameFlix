@@ -140,4 +140,18 @@ class AccountCancelPagesTest {
         return new CurrentSubscription(7L, "Premium", 2, "CANCELED", "MONTHLY", "EUR",
                 Instant.parse("2026-12-31T12:00:00Z"), 2, true, Instant.parse("2026-12-08T12:00:00Z"), null, "OK");
     }
+
+    /**
+     * Run 15 review. Rule: the confirmation page is offered only for an ACTIVE plan.
+     * Sends: GET /account/cancel with gf_token=T when the current subscription is CANCELED.
+     * Expects: "redirect:/account".
+     */
+    @Test
+    void cancelConfirm_forCanceledPlan_redirectsToAccount() {
+        when(subscriptionClient.currentSubscription("T")).thenReturn(Optional.of(canceled()));
+
+        String view = controller().cancelConfirm(signedInRequest(), new ExtendedModelMap());
+
+        assertEquals("redirect:/account", view);
+    }
 }

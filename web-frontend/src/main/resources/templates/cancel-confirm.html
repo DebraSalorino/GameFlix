@@ -7,8 +7,8 @@
 <header th:replace="~{fragments :: header}"></header>
 <main class="container" style="max-width: 40rem">
     <h1 class="h3" th:text="'Cancel your ' + ${subscription.planName} + ' plan?'">Cancel your Premium plan?</h1>
-    <!-- #temporals formats the date in UTC as "Dec 31, 2026". -->
-    <p th:text="'You keep access until ' + ${#temporals.format(subscription.periodEnd, 'MMM d, yyyy', 'UTC')} + '.'">You keep access until Dec 31, 2026.</p>
+    <!-- accessUntil is formatted by AccountPageController as "Dec 31, 2026" (UTC). -->
+    <p th:text="'You keep access until ' + ${accessUntil} + '.'">You keep access until Dec 31, 2026.</p>
     <p>No refund is made, and nothing more is charged.</p>
     <form th:action="@{/account/cancel}" method="post" class="d-inline">
         <button type="submit" class="btn btn-danger">Cancel my plan</button>

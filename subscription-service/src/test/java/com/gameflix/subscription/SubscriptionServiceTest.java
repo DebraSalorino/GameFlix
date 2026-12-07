@@ -1,5 +1,8 @@
 package com.gameflix.subscription;
 
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Collection;
 import com.gameflix.subscription.dto.CheckoutRequest;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
@@ -434,5 +437,45 @@ class SubscriptionServiceTest {
     /** @return the seeded Premium plan */
     private static Plan premium() {
         return new Plan("Premium", 2, 2, new BigDecimal("14.99"), new BigDecimal("149.99"));
+    }
+
+    /**
+     * Run 15 review. Rule (SPEC-R2 7.2): exactly ACTIVE, GRACE, PAST_DUE and CANCELED count as
+     * "current"; PENDING and EXPIRED never do (an unpaid checkout must not block a new one).
+     * Sends: getCurrentSubscription(user 42) and captures the statuses passed to the repository.
+     * Expects: exactly [ACTIVE, GRACE, PAST_DUE, CANCELED].
+     */
+    @Test
+    void current_asksForExactlyTheFourCurrentStatuses() {
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<SubscriptionStatus>> statuses = ArgumentCaptor.forClass(Collection.class);
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), statuses.capture()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ApiException.class, () -> subscriptionService.getCurrentSubscription(USER));
+
+        assertEquals(Set.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.GRACE, SubscriptionStatus.PAST_DUE,
+                SubscriptionStatus.CANCELED), new HashSet<>(statuses.getValue()));
+        assertEquals(4, statuses.getValue().size());
+    }
+
+    /**
+     * Run 15 review. Rule (SPEC-R2 7.2): once a CANCELED subscription's period has ended, checkout
+     * works again.
+     * Sends: checkout(user 42, Premium monthly) whose newest subscription is CANCELED with periodEnd
+     * one day before NOW.
+     * Expects: no exception; a new PENDING subscription is saved.
+     */
+    @Test
+    void checkoutAfterCanceledPlanEnded_works() {
+        when(planRepository.findById(2L)).thenReturn(Optional.of(premium()));
+        Subscription ended = activeSubscription(NOW.minus(Duration.ofDays(1)));
+        ended.cancel(NOW.minus(Duration.ofDays(10)));
+        givenCurrent(ended);
+        when(subscriptionRepository.save(any(Subscription.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.checkout(USER, new CheckoutRequest(2L, BillingInterval.MONTHLY, true));
+
+        verify(subscriptionRepository).save(any(Subscription.class));
     }
 }

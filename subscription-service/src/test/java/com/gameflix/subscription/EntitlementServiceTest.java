@@ -482,4 +482,40 @@ class EntitlementServiceTest {
     private static Plan ultimate() {
         return new Plan("Ultimate", 3, 3, new BigDecimal("19.99"), new BigDecimal("199.99"));
     }
+
+    /**
+     * Run 15 review. Rule E-3: GRACE ends exactly 7 days after it started (the end itself excluded).
+     * Sends: grantsAccess(GRACE started exactly 7 days before NOW, NOW).
+     * Expects: false.
+     */
+    @Test
+    void grantsAccess_graceExactlySevenDays_isFalse() {
+        Subscription grace = subscriptionTo(premium());
+        Instant graceStart = NOW.minus(Duration.ofDays(7));
+        grace.activate(graceStart);
+        grace.startGrace(graceStart);
+
+        assertFalse(entitlementService.grantsAccess(grace, NOW));
+    }
+
+    /**
+     * Run 15 review. Rule E-3: missing dates never grant access.
+     * Sends: grantsAccess for an ACTIVE subscription with no periodEnd, a CANCELED one with no
+     * periodEnd, and a GRACE one with no graceStartedAt (statuses set directly, as no method makes
+     * these states).
+     * Expects: false each time.
+     */
+    @Test
+    void grantsAccess_missingDates_isFalse() {
+        Subscription activeNoEnd = subscriptionTo(premium());
+        ReflectionTestUtils.setField(activeNoEnd, "status", SubscriptionStatus.ACTIVE);
+        Subscription canceledNoEnd = subscriptionTo(premium());
+        canceledNoEnd.cancel(NOW);
+        Subscription graceNoStart = subscriptionTo(premium());
+        ReflectionTestUtils.setField(graceNoStart, "status", SubscriptionStatus.GRACE);
+
+        assertFalse(entitlementService.grantsAccess(activeNoEnd, NOW));
+        assertFalse(entitlementService.grantsAccess(canceledNoEnd, NOW));
+        assertFalse(entitlementService.grantsAccess(graceNoStart, NOW));
+    }
 }

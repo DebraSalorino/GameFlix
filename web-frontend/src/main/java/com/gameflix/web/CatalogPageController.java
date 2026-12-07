@@ -45,6 +45,8 @@ public class CatalogPageController {
     static final String VIEWER_NO_PLAN = "noPlan";
     static final String VIEWER_INCLUDED = "included";
     static final String VIEWER_UPGRADE = "upgrade";
+    // A subscription exists but gives no access now (for example payment overdue; run 15).
+    static final String VIEWER_NO_ACCESS = "noAccess";
 
     // "Dec 17, 2026", in UTC (the time the schedule uses), with English month names.
     private static final DateTimeFormatter TIER_CHANGE_DATE =
@@ -177,6 +179,9 @@ public class CatalogPageController {
             Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
             if (current.isEmpty()) {
                 viewerState = VIEWER_NO_PLAN;
+            } else if (!current.get().hasAccess()) {
+                // "Current" no longer means "can play": the service's hasAccess decides (rule E-3).
+                viewerState = VIEWER_NO_ACCESS;
             } else if (current.get().tierRank() >= game.tierRequired()) {
                 viewerState = VIEWER_INCLUDED;
             } else {

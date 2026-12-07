@@ -1,6 +1,8 @@
 package com.gameflix.subscription;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.util.Collection;
 import java.util.List;
@@ -36,4 +38,16 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
      * @return the subscription, or empty
      */
     Optional<Subscription> findFirstByUserIdAndStatusInOrderByIdDesc(Long userId, Collection<SubscriptionStatus> statuses);
+
+    /**
+     * Loads a subscription and locks its row until the transaction ends ("SELECT ... FOR UPDATE"),
+     * so two payment confirmations for one checkout take turns (run 15 review).
+     *
+     * @param id the subscription's id
+     * @return the subscription, or empty
+     */
+    // @Lock(PESSIMISTIC_WRITE): other transactions wait for this row. "WithLock" is only part of
+    // the method's name; Spring Data reads "findBy...Id".
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Subscription> findWithLockById(Long id);
 }

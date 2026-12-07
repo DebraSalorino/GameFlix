@@ -23,7 +23,7 @@ Public. `SubscriptionController.listPlans` → `SubscriptionService.listPlans(us
 | 1 | `dto/CheckoutRequest` + `@Valid` | `planId` and `interval` required; an unknown interval such as `WEEKLY` cannot be read → `HttpMessageNotReadableException` → 400 "Invalid input". |
 | 2 | `SubscriptionService.checkout` | Acknowledgement false or missing → `ApiException(400, "You must accept the withdrawal acknowledgement")`. |
 | 3 | same | Unknown plan → 404 "Plan not found". |
-| 4 | same, `findCurrent` | An ACTIVE subscription with `period_end` ahead → 409 "You already have an active subscription". |
+| 4 | same, `findCurrent` | A current subscription (ACTIVE, GRACE, PAST_DUE, or CANCELED before its `period_end`; run 15) → 409 "You already have a subscription". |
 | 5 | same | Deletes the user's older PENDING subscriptions; saves a new PENDING one with the region's currency, `withdrawal_acknowledged_at` = now, `policy_version` "2026-12". |
 | 6 | `SubscriptionController.checkout` | 201 `{"subscriptionId","status":"PENDING","checkoutUrl":"/checkout/{id}/pay"}`. |
 

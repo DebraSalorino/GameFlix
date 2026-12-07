@@ -136,4 +136,23 @@ class CatalogPageControllerTest {
         return new CurrentSubscription(1L, planName, tierRank, "ACTIVE", "MONTHLY", "USD",
                 Instant.parse("2027-01-01T00:00:00Z"), tierRank, true, null, null, "OK");
     }
+
+    /**
+     * Run 15 review. Rule: a subscription that gives no access now (hasAccess false, for example
+     * PAST_DUE) never shows "Included in your plan", even when its tier is high enough.
+     * Sends: GET /games/5 with an Ultimate subscription whose hasAccess is false.
+     * Expects: viewerState "noAccess".
+     */
+    @Test
+    void currentWithoutAccess_showsNoAccess() {
+        when(subscriptionClient.listPlans("token-1")).thenReturn(plans);
+        CurrentSubscription pastDue = new CurrentSubscription(1L, "Ultimate", 3, "PAST_DUE", "MONTHLY", "USD",
+                Instant.parse("2026-11-01T00:00:00Z"), 3, false, null, null, "FAILING");
+        when(subscriptionClient.currentSubscription("token-1")).thenReturn(Optional.of(pastDue));
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        controller.gameDetail(5L, requestWithToken("token-1"), model);
+
+        assertEquals(CatalogPageController.VIEWER_NO_ACCESS, model.get("viewerState"));
+    }
 }

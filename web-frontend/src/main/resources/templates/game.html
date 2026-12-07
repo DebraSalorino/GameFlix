@@ -46,6 +46,10 @@
                     <p th:text="'This game needs the ' + ${requiredPlanName} + ' plan or higher.'">Needs Premium.</p>
                     <a class="btn btn-primary" th:href="@{/register}">Register</a>
                 </div>
+                <div th:if="${viewerState == 'noAccess'}">
+                    <p>Your plan does not give access right now.</p>
+                    <a class="btn btn-primary" th:href="@{/account}">See your account</a>
+                </div>
                 <div th:if="${viewerState == 'noPlan'}">
                     <p>You do not have a plan yet.</p>
                     <a class="btn btn-primary" th:href="@{/plans}">Subscribe</a>

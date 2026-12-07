@@ -24,10 +24,13 @@
         <dd class="col-sm-9" th:if="${subscription}">
             <span th:text="${subscription.status}">ACTIVE</span>
             <!-- Cancel only an ACTIVE plan; the next page asks for confirmation (run 15). -->
-            <a class="ms-2" th:if="${subscription.status == 'ACTIVE'}" th:href="@{/account/cancel}">Cancel plan</a>
+            <a class="ms-2" th:if="${subscription.status == 'ACTIVE' and subscription.hasAccess}" th:href="@{/account/cancel}">Cancel plan</a>
         </dd>
         <dt class="col-sm-3" th:if="${subscription}" th:text="${subscription.status == 'CANCELED'} ? 'Access until' : 'Period ends'">Period ends</dt>
         <dd class="col-sm-9" th:if="${subscription}" th:text="${#temporals.format(subscription.periodEnd, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2027-01-02</dd>
+        <!-- The plan exists but gives no access now (run 15 review): say so plainly. -->
+        <dt class="col-sm-3" th:if="${subscription != null and !subscription.hasAccess}">Access</dt>
+        <dd class="col-sm-9" th:if="${subscription != null and !subscription.hasAccess}">Your plan does not give access right now.</dd>
     </dl>
     <p class="alert alert-success" role="status" th:if="${param.canceled}">Your plan is canceled. You keep access until the end of the period.</p>
     <p class="alert alert-danger" role="alert" th:if="${param.cancelError}">Only an active subscription can be canceled.</p>

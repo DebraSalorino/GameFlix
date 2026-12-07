@@ -17,7 +17,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,6 +35,10 @@ import java.util.Optional;
  */
 @Controller
 public class AccountPageController {
+
+    // How the cancel page writes the last day of access: "Dec 31, 2026" (English month, UTC).
+    private static final DateTimeFormatter ACCESS_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
 
     private final AuthClient authClient;
     private final SubscriptionClient subscriptionClient;
@@ -206,11 +213,14 @@ public class AccountPageController {
             return "redirect:/login";
         }
         Optional<CurrentSubscription> subscription = subscriptionClient.currentSubscription(token);
-        // Nothing to cancel: back to the account page.
-        if (subscription.isEmpty()) {
+        // Only an ACTIVE plan can be canceled; anything else goes back to the account page
+        // (run 15 review: the button would only end in "Only an active subscription ...").
+        if (subscription.isEmpty() || !"ACTIVE".equals(subscription.get().status())) {
             return "redirect:/account";
         }
         model.addAttribute("subscription", subscription.get());
+        // "Dec 31, 2026" in English and UTC, whatever the browser's language (run 15 review).
+        model.addAttribute("accessUntil", ACCESS_DATE.format(subscription.get().periodEnd()));
         return "cancel-confirm";
     }
 
