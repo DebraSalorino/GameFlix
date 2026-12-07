@@ -41,7 +41,8 @@ public class AdminAccountController {
      * @param query text to find in usernames and emails (at least 2 characters)
      * @return 200 up to 20 accounts; 400
      */
-    // @RequestParam(required = false): a missing query reaches the service, which answers 400.
+    // @GetMapping: handles GET. @RequestParam(required = false): a missing query reaches the
+    // service, which answers 400.
     @GetMapping
     public List<AdminAccountResponse> search(@RequestParam(required = false) String query) {
         return adminAccountService.search(query);
@@ -51,6 +52,7 @@ public class AdminAccountController {
      * @param userId the account (from the path)
      * @return 200 the account; 404
      */
+    // @PathVariable: takes {userId} from the URL.
     @GetMapping("/{userId}")
     public AdminAccountResponse getAccount(@PathVariable Long userId) {
         return adminAccountService.getAccount(userId);
@@ -62,10 +64,12 @@ public class AdminAccountController {
      * @param request the new region
      * @return 200 the account afterwards; 400; 404
      */
-    // @AuthenticationPrincipal: the token Spring Security verified. @Valid: check the body's rules.
+    // @PutMapping: handles PUT. @AuthenticationPrincipal: the token Spring Security verified.
+    // @Valid @RequestBody: read the JSON body and check its rules.
     @PutMapping("/{userId}/region")
     public AdminAccountResponse changeRegion(@AuthenticationPrincipal Jwt jwt, @PathVariable Long userId,
                                              @Valid @RequestBody RegionChangeRequest request) {
+        // SECURITY: the administrator's id comes from the verified token, never from the body.
         return adminAccountService.changeRegion(Long.parseLong(jwt.getSubject()), userId, request.region());
     }
 
@@ -74,6 +78,7 @@ public class AdminAccountController {
      * @param userId the account
      * @return 204; 404
      */
+    // @PostMapping: handles POST.
     @PostMapping("/{userId}/unlock")
     public ResponseEntity<Void> unlock(@AuthenticationPrincipal Jwt jwt, @PathVariable Long userId) {
         adminAccountService.unlock(Long.parseLong(jwt.getSubject()), userId);

@@ -21,3 +21,11 @@
 9. **The page controller has no own role check:** `AdminInterceptor` (run 20) covers `/admin/**`.
 10. **Tests written first and seen failing** (compile errors only on contract symbols; acceptance 6
     of 27 before the code).
+11. **After the review:** the account page treats only "cannot be reached" (`ResourceAccessException`,
+    5xx) as unavailable; the override form asks Auth for the account first (an unknown id is the 404
+    page); unlocking an account with nothing to clear writes no row (like the region); Auth answers a
+    concurrent change of one account with 409. Subscription's API itself still does not check that
+    the user or game exists (rule E-1): recorded in KNOWN_LIMITATIONS.
+12. **"A later token carries the new region" (AC-1)** rests on `AuthService.refresh` and sign-in
+    building the token from the stored user (`TokenService.createToken(user)`, covered by
+    `TokenServiceTest`); the run 21 tests prove the stored region changes.

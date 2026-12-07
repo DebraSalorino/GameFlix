@@ -44,6 +44,7 @@ public class AdminSubscriptionController {
      * @param userId the account (from the path)
      * @return 200 subscription (or null), invoices, active sessions, overrides
      */
+    // @GetMapping: handles GET. @PathVariable: takes {userId} from the URL.
     @GetMapping("/accounts/{userId}/subscription")
     public AdminSubscriptionView getAccountView(@PathVariable Long userId) {
         return adminSubscriptionService.getAccountView(userId);
@@ -56,6 +57,7 @@ public class AdminSubscriptionController {
      * @param userId the account (unused)
      * @return 405 with the reason
      */
+    // @PutMapping: handles PUT. SECURITY: it exists only to refuse; nothing is read or changed.
     @PutMapping("/accounts/{userId}/subscription")
     public ResponseEntity<ErrorResponse> editSubscription(@PathVariable Long userId) {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(new ErrorResponse(
@@ -67,7 +69,8 @@ public class AdminSubscriptionController {
      * @param userId the account
      * @return 200 the canceled subscription; 409 when it is not ACTIVE
      */
-    // @AuthenticationPrincipal: the CurrentUser that SecurityConfig built from the token.
+    // @PostMapping: handles POST. @AuthenticationPrincipal: the CurrentUser that SecurityConfig
+    // built from the token.
     @PostMapping("/accounts/{userId}/subscription/cancel")
     public CurrentSubscriptionResponse cancel(@AuthenticationPrincipal CurrentUser admin, @PathVariable Long userId) {
         return adminSubscriptionService.cancel(admin, userId);
@@ -78,6 +81,7 @@ public class AdminSubscriptionController {
      * @param request user, game, reason (5 to 200 characters) and a future expiry
      * @return 201 the override; 400
      */
+    // @Valid @RequestBody: read the JSON body and check its rules (OverrideRequest).
     @PostMapping("/overrides")
     public ResponseEntity<OverrideResponse> createOverride(@AuthenticationPrincipal CurrentUser admin,
                                                            @Valid @RequestBody OverrideRequest request) {
@@ -88,6 +92,7 @@ public class AdminSubscriptionController {
      * @param userId the user
      * @return 200 that user's overrides, newest first
      */
+    // @RequestParam: the userId query parameter, required (a missing one is 400).
     @GetMapping("/overrides")
     public List<OverrideResponse> listOverrides(@RequestParam Long userId) {
         return adminSubscriptionService.listOverrides(userId);

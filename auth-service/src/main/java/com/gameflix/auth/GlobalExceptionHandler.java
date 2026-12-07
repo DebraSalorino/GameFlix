@@ -4,6 +4,7 @@ import com.gameflix.auth.dto.ErrorResponse;
 import com.gameflix.auth.dto.ValidationErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -160,6 +161,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CurrentPasswordIncorrectException.class)
     public ResponseEntity<ErrorResponse> handleCurrentPasswordIncorrect(CurrentPasswordIncorrectException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("Current password is incorrect"));
+    }
+
+    /**
+     * Two changes to one account met at the same moment (for example an administrator's unlock and
+     * a failed sign-in): the later one is refused instead of overwriting the earlier (run 21 review).
+     *
+     * @param ex the refusal
+     * @return 409 {@code {"message":"This account changed at the same moment. Please try again."}}
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentChange(OptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("This account changed at the same moment. Please try again."));
     }
 
     /**

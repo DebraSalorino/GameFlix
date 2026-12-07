@@ -109,6 +109,10 @@ public class AdminAccountService {
     @Transactional
     public void unlock(Long adminId, Long userId) {
         User user = findUser(userId);
+        // Nothing to clear (no lock, no failures): nothing to change or audit, as for the region.
+        if (user.getLockedUntil() == null && user.getFailedLoginCount() == 0) {
+            return;
+        }
         // HashMap, not Map.of: Map.of does not allow the null of "no lock".
         Map<String, Object> before = new HashMap<>();
         String oldLock = null;

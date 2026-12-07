@@ -330,6 +330,22 @@ class AdminAccountServiceTest {
     }
 
     /**
+     * Rule (run 21 review, as for the region): unlocking an account with no lock and no failed
+     * sign-ins changes nothing and writes no audit row.
+     * Sends: unlock(admin, 12) for an account never locked, failure count 0.
+     * Expects: no save; no audit.
+     */
+    @Test
+    void unlock_nothingToClear_changesNothing() {
+        storedUser("US");
+
+        adminAccountService.unlock(ADMIN_ID, USER_ID);
+
+        verify(userRepository, never()).save(any(User.class));
+        verifyNoAudit();
+    }
+
+    /**
      * Rule (spec.md contract): unlocking an unknown account is 404, with no audit row.
      * Sends: unlock(admin 1, user 99) where findById(99) is empty.
      * Expects: RequestRefusedException 404 "Account not found"; no audit.

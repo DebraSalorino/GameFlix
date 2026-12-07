@@ -650,14 +650,13 @@ check_admin_override() {
     --data-urlencode "username=$free_user" --data-urlencode "email=$free_email" \
     -d "password=$PASSWORD&region=US" "$BASE/register")"
   expect_status "user without a plan registers" "$result" "302" "/login?registered"
-  curl -s --max-time 20 -o /dev/null -b "$FREE_JAR" -c "$FREE_JAR" \
-    --data-urlencode "email=$free_email" -d "password=$PASSWORD" "$BASE/login"
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' -b "$FREE_JAR" -c "$FREE_JAR" \
+    --data-urlencode "email=$free_email" -d "password=$PASSWORD" "$BASE/login")"
+  expect_status "user without a plan signs in" "$result" "302" "$BASE/"
+  # The refusal itself must be on the page (run 21 review): a failed sign-in or a missing game id
+  # would also lack "Now playing", so that alone proves nothing.
   free_page="$(curl -s --max-time 20 -H 'Accept: text/html' -b "$FREE_JAR" -c "$FREE_JAR" -X POST "$BASE/play/$STARFALL_ID" | text_of)"
-  if printf '%s' "$free_page" | grep -qF "Now playing Starfall Cartographers"; then
-    fail "no plan, no override: tier-3 game refused"
-  else
-    pass "no plan, no override: tier-3 game refused"
-  fi
+  expect_text "no plan, no override: tier-3 game refused" "$free_page" "Subscribe to play this game."
   # The administrator searches by username; the result links to the account's page.
   html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/accounts?query=$free_user")"
   account_path="$(printf '%s' "$html" | grep -o '/admin/accounts/[0-9]*' | head -1)"

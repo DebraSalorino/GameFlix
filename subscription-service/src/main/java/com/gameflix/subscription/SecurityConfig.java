@@ -55,8 +55,8 @@ public class SecurityConfig {
                 // SECURITY: never create an HTTP session; every request brings its own token.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // SECURITY: rule E-7. Administrator paths need role ADMIN. No admin
-                        // endpoints exist yet; future ones drop into an already protected path.
+                        // SECURITY: rule E-7. Administrator paths need role ADMIN (the audit log,
+                        // account subscriptions and overrides, run 21).
                         // SECURITY: service-only endpoints (docs/SPEC-R2.md section 3.5, D-71): only a
                         // token with role SERVICE, which Auth signs for calls with no user, gets in.
                         // USER and ADMIN tokens get 403.

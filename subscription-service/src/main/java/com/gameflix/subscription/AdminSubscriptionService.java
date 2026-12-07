@@ -86,7 +86,9 @@ public class AdminSubscriptionService {
     // @Transactional: the cancel and its audit row are saved together, or neither is.
     @Transactional
     public CurrentSubscriptionResponse cancel(CurrentUser admin, Long userId) {
+        // The user's own rule, applied to the account (409 when it is not ACTIVE).
         CurrentSubscriptionResponse canceled = subscriptionService.cancel(asAccount(userId));
+        // Record who did it: the administrator, not the account's owner.
         auditService.record(new AuditActor(admin.userId(), admin.role()), "SUBSCRIPTION_CANCELED", "SUBSCRIPTION",
                 String.valueOf(canceled.subscriptionId()), AuditOutcome.SUCCESS, Map.of("status", "ACTIVE"),
                 Map.of("status", canceled.status()));
@@ -104,11 +106,16 @@ public class AdminSubscriptionService {
     @Transactional
     public OverrideResponse createOverride(CurrentUser admin, OverrideRequest request) {
         Instant now = clock.instant();
+        // An override that is already over would never count.
         if (!request.expiresAt().isAfter(now)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "The override must expire in the future");
         }
+        // SECURITY: createdBy is the administrator from the verified token, never from the body.
+        // The user and game ids are not checked here (Subscription does not call Auth or Catalog
+        // for this, rule E-1); the administrator's page checks the account first (run 21 review).
         EntitlementOverride saved = overrideRepository.save(new EntitlementOverride(request.userId(),
                 request.gameId(), request.reason(), request.expiresAt(), admin.userId(), now));
+        // The audit row: what was granted, to whom, until when.
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("userId", request.userId());
         after.put("gameId", request.gameId());

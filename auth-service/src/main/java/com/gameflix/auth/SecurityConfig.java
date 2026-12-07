@@ -94,7 +94,7 @@ public class SecurityConfig {
                         // /actuator/health is exposed (application.properties), nothing else.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // SECURITY: rule E-7 and docs/SPEC-R2.md section 4.7: administrator paths
-                        // (the audit log now; account administration later) need role ADMIN.
+                        // (the audit log and account administration) need role ADMIN.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // SECURITY: everything else, including /api/users/me, needs a valid token.
                         // SECURITY: every other path needs a USER or ADMIN token. A SERVICE token

@@ -72,6 +72,7 @@
             <h2 class="h5" id="invoices-heading">Invoices</h2>
             <p th:if="${#lists.isEmpty(view.invoices)}">No invoices.</p>
             <table class="table" th:unless="${#lists.isEmpty(view.invoices)}">
+                <caption>Simulated charges, newest first</caption>
                 <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Kind</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead>
                 <tbody>
                 <tr th:each="invoice : ${view.invoices}">
@@ -88,6 +89,7 @@
             <h2 class="h5" id="sessions-heading">Active sessions</h2>
             <p th:if="${#lists.isEmpty(view.sessions)}">No active sessions.</p>
             <table class="table" th:unless="${#lists.isEmpty(view.sessions)}">
+                <caption>Sessions that are still counting</caption>
                 <thead><tr><th scope="col">Game</th><th scope="col">Device</th><th scope="col">Last seen (UTC)</th></tr></thead>
                 <tbody>
                 <tr th:each="s : ${view.sessions}">
@@ -103,6 +105,7 @@
             <h2 class="h5" id="overrides-heading">Entitlement overrides</h2>
             <p th:if="${#lists.isEmpty(view.overrides)}">No overrides.</p>
             <table class="table" th:unless="${#lists.isEmpty(view.overrides)}">
+                <caption>Overrides, newest first; an override counts until its expiry</caption>
                 <thead><tr><th scope="col">Game id</th><th scope="col">Reason</th><th scope="col">Expires (UTC)</th></tr></thead>
                 <tbody>
                 <tr th:each="o : ${view.overrides}">

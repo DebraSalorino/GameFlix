@@ -17,6 +17,7 @@ import java.time.Instant;
  * @param expiresAt when it stops counting
  */
 public record OverrideRequest(
+        // @NotNull: the field must be present.
         @NotNull Long userId,
         @NotNull Long gameId,
         // @NotBlank and @Size: a real reason, short enough for the column.

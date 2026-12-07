@@ -162,6 +162,22 @@ class AdminSubscriptionServiceTest {
         assertTrue(view.overrides().isEmpty());
     }
 
+    /**
+     * Rule (run 21 review): only "no subscription" (404) becomes a null subscription; any other
+     * refusal is a real error and is not hidden.
+     * Sends: getAccountView(12) while getCurrentSubscription throws ApiException 409.
+     * Expects: that ApiException (409) is thrown.
+     */
+    @Test
+    void getAccountView_otherRefusal_isNotHidden() {
+        when(subscriptionService.getCurrentSubscription(any(CurrentUser.class)))
+                .thenThrow(new ApiException(HttpStatus.CONFLICT, "Something else"));
+
+        ApiException thrown = assertThrows(ApiException.class, () -> adminSubscriptionService.getAccountView(USER_ID));
+
+        assertEquals(HttpStatus.CONFLICT, thrown.getStatus());
+    }
+
     // ------------------------------------------------------------------ cancel
 
     /**

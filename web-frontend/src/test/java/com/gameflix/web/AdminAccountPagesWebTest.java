@@ -423,6 +423,58 @@ class AdminAccountPagesWebTest {
     }
 
     /**
+     * Rule (SPEC-R2 8.1; run 21 review): only "cannot be reached" counts as unavailable. A 401 from
+     * Subscription is an expired sign-in like anywhere else.
+     * Sends: GET /admin/accounts/12 with an ADMIN token; adminAccountView throws 401.
+     * Expects: a redirect to /login?expired (not the "not available" notice).
+     */
+    @Test
+    void accountPage_subscriptionSays401_signsOut() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminGetAccount("T", 12L)).thenReturn(DEBRA);
+        when(subscriptionClient.adminAccountView("T", 12L)).thenThrow(clientError(HttpStatus.UNAUTHORIZED, "{}"));
+
+        mockMvc.perform(get("/admin/accounts/12").cookie(token()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?expired"));
+    }
+
+    /**
+     * Rule (spec.md contract): an unknown account is the ordinary 404 page.
+     * Sends: GET /admin/accounts/99 with an ADMIN token; adminGetAccount throws 404.
+     * Expects: 404 with "We could not find that page."
+     */
+    @Test
+    void accountPage_unknownAccount_is404() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminGetAccount("T", 99L)).thenThrow(clientError(HttpStatus.NOT_FOUND,
+                "{\"message\":\"Account not found\"}"));
+
+        String html = mockMvc.perform(get("/admin/accounts/99").cookie(token()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(html.contains("We could not find that page."), "the 404 page: " + html);
+    }
+
+    /**
+     * Rule (run 21 review): an override is only created for an account Auth knows, because an id
+     * nobody has yet would go to whoever registers with it later.
+     * Sends: POST /admin/accounts/12/overrides with an ADMIN token; adminGetAccount(12) throws 404.
+     * Expects: 404; adminCreateOverride never called.
+     */
+    @Test
+    void createOverride_unknownAccount_createsNothing() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminGetAccount("T", 12L)).thenThrow(clientError(HttpStatus.NOT_FOUND,
+                "{\"message\":\"Account not found\"}"));
+
+        mockMvc.perform(overridePost("2026-12-20T00:00")).andExpect(status().isNotFound());
+
+        verify(subscriptionClient, never()).adminCreateOverride(anyString(), anyLong(), anyLong(), anyString(), any());
+    }
+
+    /**
      * Rule AC-5 (run 19 review item 8: the expiry is the UTC moment typed): the expiry field
      * "2026-12-20T00:00" is read as 2026-12-20T00:00:00Z.
      * Sends: POST /admin/accounts/12/overrides with gameId 9, reason "Goodwill after outage",
