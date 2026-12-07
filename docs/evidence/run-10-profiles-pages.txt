@@ -1,0 +1,102 @@
+Run 10-profiles-pages evidence. 2026-12-07 13:38 EST.
+
+$ scripts/flow-check.sh (profile checks, from the full verify)
+2026-12-07T13:37:07.676-05:00  INFO 72972 --- [gameflix-auth-service] [           main] c.g.auth.AuditControllerSecurityTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:08.395-05:00  INFO 72972 --- [gameflix-auth-service] [           main] com.gameflix.auth.AuthApiTests           : The following 1 profile is active: "test"
+             Body = {"id":1047,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:11.094964Z"}
+             Body = {"id":1048,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:13.763436Z"}
+             Body = {"id":1049,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:14.251761Z"}
+             Body = {"id":1050,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":true,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:14.771896Z"}
+             Body = {"id":1050,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":true,"selectedProfileId":381,"profileCount":1,"createdAt":"2026-12-07T18:37:14.771896Z"}
+             Body = {"id":1051,"username":"second_user","email":"second@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:15.260457Z"}
+             Body = {"id":1052,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:15.498158Z"}
+             Body = {"id":1053,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:16.197883Z"}
+             Body = {"id":1054,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:16.665606Z"}
+             Body = {"id":1058,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:18.706017Z"}
+             Body = {"id":1059,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:18.947457Z"}
+             Body = {"id":1060,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:19.845012Z"}
+             Body = {"id":1062,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:20.724168Z"}
+             Body = {"id":1062,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":392,"profileCount":1,"createdAt":"2026-12-07T18:37:20.724168Z"}
+             Body = {"id":1063,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:21.172045Z"}
+             Body = {"id":1064,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:21.399875Z"}
+             Body = {"id":1065,"username":"debra_s","email":"debra@example.com","role":"USER","region":"EU","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:22.703571Z"}
+             Body = {"id":1066,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:22.929135Z"}
+             Body = {"id":1068,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:23.368130Z"}
+             Body = {"id":1069,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":null,"profileCount":1,"createdAt":"2026-12-07T18:37:23.814618Z"}
+      Request URI = /api/v1/accounts/1070/profiles
+             Body = {"name":"Kid","avatarId":"avatar-3"}
+             Body = {"profileId":400,"name":"Kid","avatarId":"avatar-3"}
+      Request URI = /api/v1/accounts/1070/profiles
+             Body = {"name":"Kid","avatarId":"avatar-99"}
+      Request URI = /api/v1/accounts/1070/profiles
+             Body = {"message":"A profile name must be 1 to 30 characters"}
+      Request URI = /api/v1/accounts/1070/profiles
+             Body = {"message":"A profile name must be 1 to 30 characters"}
+      Request URI = /api/v1/accounts/1070/profiles
+             Body = {"message":"An account can have up to five profiles"}
+      Request URI = /api/v1/accounts/1071/profiles
+             Body = [{"profileId":404,"name":"debra_s","avatarId":"avatar-1"}]
+             Body = {"id":1074,"username":"debra_s","email":"debra@example.com","role":"USER","region":"US","marketingConsent":false,"selectedProfileId":409,"profileCount":2,"createdAt":"2026-12-07T18:37:26.494848Z"}
+      Request URI = /api/v1/accounts/1075/profiles/411
+             Body = {"name":"Kiddo","avatarId":"avatar-3"}
+             Body = {"profileId":411,"name":"Kiddo","avatarId":"avatar-3"}
+      Request URI = /api/v1/accounts/1076/profiles/413/select
+      Request URI = /api/v1/accounts/1076/profiles/413/select
+      Request URI = /api/v1/accounts/1078/profiles/416
+      Request URI = /api/v1/accounts/1078/profiles/415
+             Body = {"message":"You cannot delete your last profile"}
+      Request URI = /api/v1/accounts/1079/profiles
+      Request URI = /api/v1/accounts/1079/profiles
+      Request URI = /api/v1/accounts/1079/profiles
+             Body = [{"profileId":417,"name":"debra_s","avatarId":"avatar-1"}]
+      Request URI = /api/v1/accounts/1079/profiles
+2026-12-07T13:37:32.919-05:00  INFO 73122 --- [gameflix-catalog-service] [           main] c.g.catalog.AdminPathSecurityTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:33.852-05:00  INFO 73122 --- [gameflix-catalog-service] [           main] c.g.catalog.AuditControllerSecurityTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:34.247-05:00  INFO 73122 --- [gameflix-catalog-service] [           main] c.g.catalog.InternalPathSecurityTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:37.377-05:00  INFO 73261 --- [gameflix-subscription-service] [           main] c.g.subscription.AdminPathSecurityTest   : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:37.935-05:00  INFO 73261 --- [gameflix-subscription-service] [           main] c.g.s.AuditControllerSecurityTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:38.220-05:00  INFO 73261 --- [gameflix-subscription-service] [           main] c.g.s.InternalPathSecurityTest           : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:41.109-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RefreshFlowWebTest      : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:41.675-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.ProfilePagesWebTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:41.869-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:41.986-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:42.084-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:42.151-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:42.236-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T13:37:42.305-05:00  INFO 73397 --- [gameflix-web-frontend] [           main] com.gameflix.web.RateLimitWebTest        : No active profile set, falling back to 1 default profile: "default"
+PASS profiles page lists the first profile: found "flow_1796668675"
+PASS second profile created: 302 -> http://localhost:8081/account/profiles?created
+PASS sign in with two profiles goes to the picker: 302 -> http://localhost:8081/profiles
+PASS picker heading: found "Who's playing?"
+PASS select Kid: 302 -> http://localhost:8081/
+PASS navigation shows the selected profile: found "Kid"
+PASS navigation offers switching: found "Switch profile"
+PASS delete confirmation: found "This also deletes Kid's favorites and play history."
+PASS Kid deleted, back to the picker: 302 -> http://localhost:8081/profiles
+PASS Kid no longer listed
+
+$ work/active/10-profiles-pages/acceptance.sh
+PASS AC-6 web-frontend/src/main/resources/templates/profiles.html exists
+PASS AC-6 profiles.html has a <main> landmark
+PASS AC-6 profiles.html has no <script
+PASS AC-6 web-frontend/src/main/resources/templates/account-profiles.html exists
+PASS AC-6 account-profiles.html has a <main> landmark
+PASS AC-6 account-profiles.html has no <script
+PASS AC-6 web-frontend/src/main/resources/templates/profile-delete.html exists
+PASS AC-6 profile-delete.html has a <main> landmark
+PASS AC-6 profile-delete.html has no <script
+PASS AC-4 fragments.html defines .avatar-8
+PASS AC-4 fragments.html has the Switch profile link
+PASS AC-6 scripts/flow-check.sh visits /profiles
+PASS docs/walkthroughs/profiles-pages.md exists
+PASS AC-2 live: GET /profiles without a cookie → 302 to /login
+TOTAL: 14 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 79 passed, 0 failed
+VERIFY FULL: PASS
+Tests: subscription 53, catalog 51, auth 114, web 74 (292).

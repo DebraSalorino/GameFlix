@@ -34,6 +34,7 @@ scripts/demo-reset.sh
 | 07-password-and-consent | done: password change (signs out every device), marketing consent at registration and on the account page, audited | `work/done/07-password-and-consent/result.md`, `docs/evidence/run-07-password-and-consent.txt` |
 | 08-rate-limiting | done: sign-in (15 per email, 30 per address per 15 min) and registration (3 per address per hour) limits with a 429 page; local .env raises them (D-87) | `work/done/08-rate-limiting/result.md`, `docs/evidence/run-08-rate-limiting.txt` |
 | 09-profiles-api | done: up to five profiles per account (API), select into the token, profileId at login with one profile | `work/done/09-profiles-api/result.md`, `docs/evidence/run-09-profiles-api.txt` |
+| 10-profiles-pages | done: "Who's playing?" picker, profile management with delete confirmation, profile in the navigation | `work/done/10-profiles-pages/result.md`, `docs/evidence/run-10-profiles-pages.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -75,6 +76,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
+- Run 10: look at `/profiles` and `/account/profiles` in a browser (layout, keyboard use, screen reader reads the avatars as colours).
 1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions.
    The runs for the latest commits should be green in all four matrix jobs, and each run should
    list `sbom-<module>` and `test-reports-<module>` artifacts (phase 5 gate). If a step is red,
