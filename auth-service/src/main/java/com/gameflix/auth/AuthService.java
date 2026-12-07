@@ -6,10 +6,16 @@ import com.gameflix.auth.dto.LoginRequest;
 import com.gameflix.auth.dto.RegisterRequest;
 import com.gameflix.auth.dto.TokenResponse;
 import com.gameflix.auth.dto.UserResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,7 +28,9 @@ import java.util.UUID;
  * <p>Satisfies SPEC.md section 3 (409 comes from the database constraint, no @Transactional here)
  * and section 4 ("Password hashing": bcrypt, one matches() per login, dummy hash for unknown emails).
  * The final build adds the account region (docs/SPEC.md section 5, M-01) and the legacy register
- * and login used by {@link LegacyAuthController} (M-02).
+ * and login used by {@link LegacyAuthController} (M-02). Release 2 adds account lockout to both
+ * logins: ten wrong passwords in 15 minutes lock the account for 30 minutes (docs/SPEC-R2.md
+ * section 4.2, D-69).
  */
 // @Service: tells Spring to create one shared instance of this class and inject it where needed.
 // Deliberately NOT @Transactional (SPEC.md section 3): saveAndFlush already runs in its own
@@ -36,6 +44,14 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final AuditService auditService;
+    private final Clock clock;
+
+    // Lockout settings (docs/SPEC-R2.md section 4.2): this many failures inside a window of
+    // windowMinutes lock the account for lockMinutes.
+    private final int maxFailures;
+    private final int windowMinutes;
+    private final int lockMinutes;
 
     // A real bcrypt hash of a random value nobody knows. Used when the email is not found.
     private final String dummyPasswordHash;
@@ -44,11 +60,26 @@ public class AuthService {
      * @param userRepository  reads and writes users
      * @param passwordEncoder the bcrypt encoder from {@link SecurityConfig}
      * @param tokenService    creates login tokens
+     * @param auditService    records the ACCOUNT_LOCKED event (docs/SPEC-R2.md section 3.2)
+     * @param clock           tells the time for the lockout window (fixed in tests)
+     * @param maxFailures     failures that lock the account ({@code gameflix.lockout.max-failures}, 10)
+     * @param windowMinutes   length of the counting window ({@code gameflix.lockout.window-minutes}, 15)
+     * @param lockMinutes     length of the lock ({@code gameflix.lockout.minutes}, 30)
      */
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
+    // @Value: copies a property from application.properties into the parameter.
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService,
+                       AuditService auditService, Clock clock,
+                       @Value("${gameflix.lockout.max-failures}") int maxFailures,
+                       @Value("${gameflix.lockout.window-minutes}") int windowMinutes,
+                       @Value("${gameflix.lockout.minutes}") int lockMinutes) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.auditService = auditService;
+        this.clock = clock;
+        this.maxFailures = maxFailures;
+        this.windowMinutes = windowMinutes;
+        this.lockMinutes = lockMinutes;
 
         // SECURITY: hash a random UUID once at startup. A login for an unknown email is checked
         // against this hash, so it costs the same bcrypt time as a wrong password for a real email.
@@ -113,11 +144,10 @@ public class AuthService {
 
         // get() takes the User out of the box; safe here because we just checked it is not empty.
         User user = foundUser.get();
-        boolean passwordMatches = passwordEncoder.matches(request.password(), user.getPassword());
-        if (!passwordMatches) {
-            // SECURITY: same exception (and so the same 401 message) as the unknown-email case.
-            throw new InvalidCredentialsException();
-        }
+
+        // SECURITY: one password check that also applies the lockout rules; any failure, including
+        // a locked account, is the same exception (and so the same 401 message) as an unknown email.
+        checkPasswordWithLockout(user, request.password());
 
         return tokenService.createToken(user);
     }
@@ -175,10 +205,68 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
-        boolean passwordMatches = passwordEncoder.matches(password, foundUser.get().getPassword());
-        if (!passwordMatches) {
+        // The same password check and lockout rules as the main login (docs/SPEC-R2.md 4.2).
+        checkPasswordWithLockout(foundUser.get(), password);
+    }
+
+    /**
+     * Checks a password for an existing account and applies the lockout rules
+     * (docs/SPEC-R2.md section 4.2; REQ-ACC-023, 025; D-69). Used by both {@link #login} and
+     * {@link #legacyLogin}.
+     *
+     * <p>Rules: a locked account is refused even with the right password; the right password
+     * clears earlier failures; a wrong one is counted in a window of {@code windowMinutes}, and
+     * the {@code maxFailures}-th failure in one window locks the account for {@code lockMinutes}.
+     *
+     * @param user     the account being signed in to
+     * @param password the password as typed
+     * @throws InvalidCredentialsException for a wrong password or a locked account (→ the generic 401)
+     */
+    private void checkPasswordWithLockout(User user, String password) {
+        Instant now = clock.instant();
+
+        // SECURITY: exactly one bcrypt comparison, always, even while the account is locked, so
+        // the response time does not reveal whether an account is locked.
+        boolean passwordMatches = passwordEncoder.matches(password, user.getPassword());
+
+        // Locked: refuse, even with the right password. Attempts during the lock are not counted.
+        boolean locked = user.getLockedUntil() != null && user.getLockedUntil().isAfter(now);
+        if (locked) {
+            // SECURITY: the same generic failure as a wrong password (D-69: no "423 Locked", which
+            // would tell an attacker the account exists).
             throw new InvalidCredentialsException();
         }
+
+        // Right password: forget earlier failures (save only if there was something to forget).
+        if (passwordMatches) {
+            if (user.getFailedLoginCount() > 0 || user.getFailedLoginWindowStart() != null) {
+                user.clearFailedLogins();
+                userRepository.save(user);
+            }
+            return;
+        }
+
+        // Wrong password: start a new window if there is none or the last one is over, else count on.
+        Instant windowStart = user.getFailedLoginWindowStart();
+        int count = user.getFailedLoginCount() + 1;
+        boolean windowOver = windowStart == null || windowStart.plus(Duration.ofMinutes(windowMinutes)).isBefore(now);
+        if (windowOver) {
+            windowStart = now;
+            count = 1;
+        }
+        user.recordFailedLogin(windowStart, count);
+
+        // The maxFailures-th failure inside one window locks the account and is audited.
+        if (count >= maxFailures) {
+            Instant lockedUntil = now.plus(Duration.ofMinutes(lockMinutes));
+            user.lockUntil(lockedUntil);
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("lockedUntil", lockedUntil.toString());
+            auditService.record(AuditActor.system(), "ACCOUNT_LOCKED", "USER", String.valueOf(user.getId()),
+                    AuditOutcome.SUCCESS, null, after);
+        }
+        userRepository.save(user);
+        throw new InvalidCredentialsException();
     }
 
     /**

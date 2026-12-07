@@ -14,6 +14,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,6 +62,10 @@ class AuthServiceTest {
     @Mock
     private TokenService tokenService;
 
+    // Run 05-lockout: AuthService now also records ACCOUNT_LOCKED audit rows.
+    @Mock
+    private AuditService auditService;
+
     /** The real class under test, built by hand from the three mocks. */
     private AuthService authService;
 
@@ -70,7 +77,11 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(anyString())).thenReturn(FAKE_HASH);
-        authService = new AuthService(userRepository, passwordEncoder, tokenService);
+        // Run 05-lockout: the constructor also takes the audit service, a clock fixed at one moment,
+        // and the lockout settings (10 failures, 15-minute window, 30-minute lock).
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
+        authService = new AuthService(userRepository, passwordEncoder, tokenService, auditService,
+                fixedClock, 10, 15, 30);
     }
 
     /**

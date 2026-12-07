@@ -74,6 +74,18 @@ public class User {
     @Column(name = "region", nullable = false, columnDefinition = "VARCHAR(2) NOT NULL DEFAULT 'US'")
     private String region;
 
+    // Lockout (docs/SPEC-R2.md section 4.2, V3__lockout.sql): failed password checks inside the
+    // current window, when that window started, and until when the account is locked (null = not
+    // locked). Only AuthService changes them, through the three methods near the end of this class.
+    @Column(name = "failed_login_count", nullable = false)
+    private int failedLoginCount;
+
+    @Column(name = "failed_login_window_start")
+    private Instant failedLoginWindowStart;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
     // When the account was created, in UTC. updatable = false: never changed after the insert.
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -145,6 +157,50 @@ public class User {
     /** @return the account's region code: "US", "EU" or "UK" */
     public String getRegion() {
         return region;
+    }
+
+    /** @return failed password checks in the current window (0 when there is none) */
+    public int getFailedLoginCount() {
+        return failedLoginCount;
+    }
+
+    /** @return when the current failure window started, or null */
+    public Instant getFailedLoginWindowStart() {
+        return failedLoginWindowStart;
+    }
+
+    /** @return until when the account is locked, or null if it never was or was cleared */
+    public Instant getLockedUntil() {
+        return lockedUntil;
+    }
+
+    /**
+     * Records one more failed password check in the current window (AuthService decides when a
+     * new window starts; docs/SPEC-R2.md section 4.2).
+     *
+     * @param windowStart the window this failure belongs to
+     * @param count       the failure count including this one
+     */
+    public void recordFailedLogin(Instant windowStart, int count) {
+        this.failedLoginWindowStart = windowStart;
+        this.failedLoginCount = count;
+    }
+
+    /**
+     * Locks the account and starts counting again from zero (docs/SPEC-R2.md section 4.2).
+     *
+     * @param until the moment the lock ends
+     */
+    public void lockUntil(Instant until) {
+        this.lockedUntil = until;
+        this.failedLoginCount = 0;
+        this.failedLoginWindowStart = null;
+    }
+
+    /** Forgets earlier failures after a successful login (docs/SPEC-R2.md section 4.2). */
+    public void clearFailedLogins() {
+        this.failedLoginCount = 0;
+        this.failedLoginWindowStart = null;
     }
 
     /** @return when the account was created (UTC) */

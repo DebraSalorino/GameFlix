@@ -40,8 +40,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The 16 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
- * legacy-endpoint tests. Together they are the evidence for the
+ * The 17 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
+ * legacy-endpoint tests and one account-lockout test (run 05-lockout). Together they are the evidence for the
  * assignment's six required cases (successful registration, duplicate email, successful login,
  * wrong password, /me with a valid token, /me with a tampered token) plus the hashed-password,
  * expired-token and CORS checks. The final build adds the account region to several of them and
@@ -276,6 +276,35 @@ class AuthApiTests {
         // The two response bodies must be identical, character for character.
         assertEquals(wrongPasswordResult.getResponse().getContentAsString(),
                 unknownEmailResult.getResponse().getContentAsString());
+    }
+
+    /**
+     * Run 05-lockout AC-9 (SPEC-R2 section 4.2, D-69): ten wrong passwords lock the account, and
+     * a locked account gets the same generic 401 as any other failure.
+     * Registers a user, sends POST /api/auth/login with a wrong password 10 times, then with the
+     * right password.
+     * Expects 401 for each wrong attempt, and 401 with exactly {"message":"Invalid email or password"}
+     * for the right password (no different status or message that would reveal the lock).
+     */
+    @Test
+    void login_tenWrongPasswords_locksAccount_rightPasswordGetsGeneric401() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+
+        // Ten failures inside the 15-minute window reach the limit and lock the account.
+        for (int attempt = 0; attempt < 10; attempt++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginJson(EMAIL, "wrong-password-123")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // SECURITY: the right password is refused with the exact generic body while locked.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Invalid email or password\"}"));
     }
 
     // ------------------------------------------------------------------ /api/users/me
