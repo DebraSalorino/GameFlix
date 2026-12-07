@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,26 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
      * @return the subscription, or empty
      */
     Optional<Subscription> findFirstByUserIdAndStatusInOrderByIdDesc(Long userId, Collection<SubscriptionStatus> statuses);
+
+    /**
+     * Subscriptions in one status whose paid period ended before a moment; the lifecycle job's
+     * steps 1 (CANCELED) and 2 (ACTIVE).
+     *
+     * @param status the status
+     * @param moment usually now
+     * @return the matching subscriptions
+     */
+    List<Subscription> findByStatusAndPeriodEndBefore(SubscriptionStatus status, Instant moment);
+
+    /**
+     * Subscriptions in one status whose grace period started at or before a moment; the lifecycle
+     * job's step 3 (GRACE, moment = now minus 7 days).
+     *
+     * @param status the status
+     * @param moment the latest grace start that counts
+     * @return the matching subscriptions
+     */
+    List<Subscription> findByStatusAndGraceStartedAtLessThanEqual(SubscriptionStatus status, Instant moment);
 
     /**
      * Loads a subscription and locks its row until the transaction ends ("SELECT ... FOR UPDATE"),

@@ -201,6 +201,79 @@ public class AccountPageController {
     }
 
     /**
+     * "Update payment": simulated Pay and Decline for a GRACE or PAST_DUE subscription
+     * (docs/SPEC-R2.md section 8.2).
+     *
+     * @return the {@code payment} template, or a redirect to {@code /account} or {@code /login}
+     */
+    @GetMapping("/account/payment")
+    public String paymentPage(HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        Optional<CurrentSubscription> subscription = subscriptionClient.currentSubscription(token);
+        // Only a subscription that owes a payment has this page.
+        if (subscription.isEmpty() || !owesPayment(subscription.get())) {
+            return "redirect:/account";
+        }
+        model.addAttribute("subscription", subscription.get());
+        return "payment";
+    }
+
+    /**
+     * Sends the simulated payment result (docs/SPEC-R2.md section 7.4).
+     *
+     * @param outcome PAID or DECLINED (from the button pressed)
+     * @return a redirect to the account page with a notice
+     */
+    @PostMapping("/account/payment")
+    public String recoverPayment(@RequestParam String outcome, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            subscriptionClient.recoverPayment(token, outcome);
+        } catch (HttpClientErrorException.Conflict nothingOwed) {
+            // 409 "This subscription has no payment to recover": just show the account.
+            return "redirect:/account";
+        }
+        if ("PAID".equals(outcome)) {
+            return "redirect:/account?recovered";
+        }
+        return "redirect:/account?paymentDeclined";
+    }
+
+    /**
+     * The account page's switch "Simulation only: make my next payment fail" (D-68).
+     *
+     * @param failing true when the box is ticked (an unticked box sends nothing → false)
+     * @return a redirect to the account page with a notice
+     */
+    @PostMapping("/account/payment-method")
+    public String setPaymentMethod(@RequestParam(defaultValue = "false") boolean failing, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        String status = "OK";
+        if (failing) {
+            status = "FAILING";
+        }
+        subscriptionClient.setSimulatedPaymentMethod(token, status);
+        return "redirect:/account?paymentMethodSaved";
+    }
+
+    /**
+     * @param subscription a current subscription
+     * @return true when it is GRACE or PAST_DUE (a renewal payment failed)
+     */
+    private static boolean owesPayment(CurrentSubscription subscription) {
+        return "GRACE".equals(subscription.status()) || "PAST_DUE".equals(subscription.status());
+    }
+
+    /**
      * The confirmation step before canceling: names the plan and the date access ends
      * (docs/SPEC-R2.md sections 7.3 and 8.2).
      *

@@ -138,6 +138,46 @@ public class Subscription {
         this.graceStartedAt = when;
     }
 
+    /**
+     * A successful renewal: still ACTIVE, paid until the new end (docs/SPEC-R2.md section 7.4).
+     *
+     * @param newPeriodEnd one interval after the old end
+     */
+    public void renew(Instant newPeriodEnd) {
+        this.periodEnd = newPeriodEnd;
+    }
+
+    /** The 7-day grace period ended without payment: no access until the user pays. */
+    public void markPastDue() {
+        this.status = SubscriptionStatus.PAST_DUE;
+    }
+
+    /** A canceled subscription whose paid period has ended. */
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+    }
+
+    /**
+     * The overdue payment was made: ACTIVE again, grace cleared, payment method working.
+     *
+     * @param newPeriodEnd the new end of the paid period
+     */
+    public void recover(Instant newPeriodEnd) {
+        this.status = SubscriptionStatus.ACTIVE;
+        this.periodEnd = newPeriodEnd;
+        this.graceStartedAt = null;
+        this.paymentMethodStatus = "OK";
+    }
+
+    /**
+     * Switches the simulated payment method (D-68).
+     *
+     * @param newStatus "OK" or "FAILING"
+     */
+    public void setPaymentMethodStatus(String newStatus) {
+        this.paymentMethodStatus = newStatus;
+    }
+
     /** @return the database id */
     public Long getId() {
         return id;

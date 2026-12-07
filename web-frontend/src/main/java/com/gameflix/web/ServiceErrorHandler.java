@@ -1,5 +1,6 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.ProfileInfo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +16,11 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 
+
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.Optional;
 /**
  * What every page does when a service call fails, plus the "signed in?" flag every page's
  * navigation bar needs.
@@ -33,16 +39,23 @@ public class ServiceErrorHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ServiceErrorHandler.class);
 
+    // The banner's date: "Dec 14, 2026", English month names, in UTC.
+    private static final DateTimeFormatter GRACE_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
+
     private final TokenCookie tokenCookie;
     private final ProfileCheck profileCheck;
+    private final SubscriptionClient subscriptionClient;
 
     /**
      * @param tokenCookie  reads and clears the sign-in cookie
      * @param profileCheck finds the selected profile for the navigation bar (run 10)
+     * @param subscriptionClient finds a grace period for the banner (run 16)
      */
-    public ServiceErrorHandler(TokenCookie tokenCookie, ProfileCheck profileCheck) {
+    public ServiceErrorHandler(TokenCookie tokenCookie, ProfileCheck profileCheck, SubscriptionClient subscriptionClient) {
         this.tokenCookie = tokenCookie;
         this.profileCheck = profileCheck;
+        this.subscriptionClient = subscriptionClient;
     }
 
     /**
@@ -73,6 +86,33 @@ public class ServiceErrorHandler {
             return null;
         }
         return profileCheck.selectedProfile(tokenCookie.read(request));
+    }
+
+    /**
+     * Adds {@code graceEndsOn} to every signed-in page while the subscription is in its grace
+     * period, for the banner "Your last payment failed. Your access ends on {date}."
+     * (docs/SPEC-R2.md section 8.2; REQ-SUB-023).
+     *
+     * @param request the browser's request
+     * @return for example "Dec 14, 2026", or null when there is nothing to warn about
+     */
+    @ModelAttribute("graceEndsOn")
+    public String graceEndsOn(HttpServletRequest request) {
+        // Only pages (GET) show the banner; form posts end in a redirect.
+        String token = tokenCookie.read(request);
+        if (token == null || !"GET".equals(request.getMethod())) {
+            return null;
+        }
+        try {
+            Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
+            if (current.isEmpty() || !"GRACE".equals(current.get().status()) || current.get().graceEndsAt() == null) {
+                return null;
+            }
+            return GRACE_DATE.format(current.get().graceEndsAt());
+        } catch (RestClientException subscriptionUnavailable) {
+            // The banner must never break a page; the page's own calls report real errors.
+            return null;
+        }
     }
 
     /**

@@ -123,6 +123,8 @@ services:
       CATALOG_BASE_URL: http://catalog-service:8082
       # Seconds before an un-ended play session stops counting (D-21). Raise it in .env for the demo.
       SESSION_STALE_SECONDS: ${SESSION_STALE_SECONDS:-180}
+      # How often the lifecycle job runs (renewals, grace, expiry); make-env.sh sets 5 (D-95).
+      GAMEFLIX_JOBS_INTERVAL_SECONDS: ${GAMEFLIX_JOBS_INTERVAL_SECONDS:-60}
     depends_on:
       mysql:
         condition: service_healthy

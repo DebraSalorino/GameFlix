@@ -191,6 +191,43 @@ public class SubscriptionClient {
     }
 
     /**
+     * Switches the simulated payment method. {@code PUT /api/v1/subscriptions/current/simulated-payment-method}.
+     *
+     * @param token  the access token
+     * @param status "OK" or "FAILING"
+     * @return the subscription afterwards
+     */
+    public CurrentSubscription setSimulatedPaymentMethod(String token, String status) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("status", status);
+        return restClient.put().uri("/api/v1/subscriptions/current/simulated-payment-method")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(CurrentSubscription.class);
+    }
+
+    /**
+     * Pays an overdue renewal (simulated). {@code POST /api/v1/subscriptions/current/payment-recovery}.
+     *
+     * @param token   the access token
+     * @param outcome PAID or DECLINED
+     * @return the subscription afterwards
+     * @throws HttpClientErrorException 409 "This subscription has no payment to recover"
+     */
+    public CurrentSubscription recoverPayment(String token, String outcome) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("outcome", outcome);
+        return restClient.post().uri("/api/v1/subscriptions/current/payment-recovery")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(CurrentSubscription.class);
+    }
+
+    /**
      * The user's invoices, newest first. {@code GET /api/v1/subscriptions/invoices}.
      *
      * @param token the access token

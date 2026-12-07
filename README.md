@@ -54,6 +54,12 @@ with `scripts/demo-reset.sh` (it **deletes** this project's database volume).
 
 The first run downloads Maven libraries and Docker base images, which is most of the time.
 
+**Demo tool, not a product feature:** `scripts/demo-time-travel.sh <username> renew-due` moves a
+user's subscription period end to one minute ago, and `... grace-over` moves a grace period's start
+to 8 days ago, so renewal, the 7-day grace period and the end of access can be shown without
+waiting (the lifecycle job applies them within `GAMEFLIX_JOBS_INTERVAL_SECONDS`). It changes only
+this project's Compose MySQL and refuses to run against any other container.
+
 ## Environment variables (`.env`)
 
 `scripts/make-env.sh` writes all of them; `.env.example` shows the format.

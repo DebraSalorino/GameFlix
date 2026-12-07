@@ -34,6 +34,22 @@
     </dl>
     <p class="alert alert-success" role="status" th:if="${param.canceled}">Your plan is canceled. You keep access until the end of the period.</p>
     <p class="alert alert-danger" role="alert" th:if="${param.cancelError}">Only an active subscription can be canceled.</p>
+    <p class="alert alert-success" role="status" th:if="${param.recovered}">Payment accepted. Your plan is active again.</p>
+    <p class="alert alert-warning" role="status" th:if="${param.paymentDeclined}">The payment was declined.</p>
+    <p class="alert alert-secondary" role="status" th:if="${param.paymentMethodSaved}">Payment method saved.</p>
+    <!-- A renewal payment failed (run 16): the way to pay it. -->
+    <p th:if="${subscription != null and (subscription.status == 'GRACE' or subscription.status == 'PAST_DUE')}">
+        <a class="btn btn-warning" th:href="@{/account/payment}">Update payment</a>
+    </p>
+    <!-- The simulated payment method (D-68): ticking the box makes the next renewal fail. -->
+    <form th:if="${subscription != null}" th:action="@{/account/payment-method}" method="post" class="mb-3">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="failing" name="failing" value="true"
+                   th:checked="${subscription.paymentMethodStatus == 'FAILING'}">
+            <label class="form-check-label" for="failing">Simulation only: make my next payment fail</label>
+        </div>
+        <button type="submit" class="btn btn-outline-secondary btn-sm mt-1">Save</button>
+    </form>
 
     <!-- Billing history (docs/SPEC-R2.md section 8.2): every (simulated) charge, newest first. -->
     <h2 class="h4 mt-4">Billing history</h2>

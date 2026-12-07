@@ -6,6 +6,8 @@ import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,9 @@ import java.util.Optional;
 // @Service: Spring creates one shared instance of this class and injects it where needed.
 @Service
 public class SubscriptionService {
+
+    // A logger writes messages to the application log, tagged with this class's name.
+    private static final Logger log = LoggerFactory.getLogger(SubscriptionService.class);
 
     // The currency shown when no region is known (no token, or a region without a row).
     private static final String DEFAULT_CURRENCY = "USD";
@@ -183,22 +188,13 @@ public class SubscriptionService {
 
         // PAID: active for one calendar month or one year from now. ZonedDateTime in UTC is used
         // because "one month" has no fixed number of seconds; Instant cannot add months.
-        ZonedDateTime nowUtc = ZonedDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
-        ZonedDateTime periodEnd = nowUtc.plusMonths(1);
-        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
-            periodEnd = nowUtc.plusYears(1);
-        }
-        subscription.activate(periodEnd.toInstant());
+        subscription.activate(plusOneInterval(clock.instant(), subscription.getBillingInterval()));
         subscriptionRepository.save(subscription);
 
         // The first payment is recorded as an INITIAL invoice: the plan's price for the chosen
         // interval, in the subscription's currency (docs/SPEC-R2.md section 7.1).
-        BigDecimal amount = subscription.getPlan().getMonthlyPrice();
-        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
-            amount = subscription.getPlan().getAnnualPrice();
-        }
-        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.INITIAL, amount,
-                subscription.getCurrencyCode(), Invoice.Outcome.PAID, clock.instant()));
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.INITIAL,
+                priceFor(subscription), subscription.getCurrencyCode(), Invoice.Outcome.PAID, clock.instant()));
 
         return new PaymentConfirmationResponse(subscription.getId(), subscription.getStatus().name());
     }
@@ -257,6 +253,148 @@ public class SubscriptionService {
     }
 
     /**
+     * The lifecycle rules, run by {@link LifecycleJob} (docs/SPEC-R2.md section 7.4): (1) a
+     * CANCELED subscription whose period has ended becomes EXPIRED; (2) an ACTIVE one whose period
+     * has ended is renewed: with a working (simulated) payment method a RENEWAL invoice PAID and
+     * one more interval, with a failing one a RENEWAL invoice FAILED and 7 days of GRACE; (3) a
+     * GRACE period that started 7 or more days ago ends: PAST_DUE.
+     *
+     * @param now the moment to judge against (the job passes {@code clock.instant()})
+     */
+    public void processDue(Instant now) {
+        // Step 1: canceled and over.
+        for (Subscription subscription : subscriptionRepository.findByStatusAndPeriodEndBefore(
+                SubscriptionStatus.CANCELED, now)) {
+            processOne(subscription, now, "expire");
+        }
+        // Step 2: active and due for renewal.
+        for (Subscription subscription : subscriptionRepository.findByStatusAndPeriodEndBefore(
+                SubscriptionStatus.ACTIVE, now)) {
+            processOne(subscription, now, "renew");
+        }
+        // Step 3: grace started at least 7 days ago.
+        for (Subscription subscription : subscriptionRepository.findByStatusAndGraceStartedAtLessThanEqual(
+                SubscriptionStatus.GRACE, now.minus(EntitlementService.GRACE_PERIOD))) {
+            processOne(subscription, now, "pastDue");
+        }
+    }
+
+    /**
+     * Applies one lifecycle step to one subscription. A failure here is logged and does not stop
+     * the other subscriptions (docs/SPEC-R2.md section 3.6).
+     *
+     * @param subscription the subscription
+     * @param now          the current moment
+     * @param step         "expire", "renew" or "pastDue"
+     */
+    private void processOne(Subscription subscription, Instant now, String step) {
+        try {
+            if ("expire".equals(step)) {
+                subscription.expire();
+            } else if ("renew".equals(step)) {
+                renewOrStartGrace(subscription, now);
+            } else {
+                subscription.markPastDue();
+            }
+            subscriptionRepository.save(subscription);
+        } catch (RuntimeException failure) {
+            // Only the kind of failure and the id: no user data in the log.
+            log.error("Lifecycle step {} failed for subscription {}: {}", step, subscription.getId(),
+                    failure.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Step 2 for one subscription: charge the (simulated) payment method for the next interval.
+     *
+     * @param subscription an ACTIVE subscription whose period has ended
+     * @param now          the current moment
+     */
+    private void renewOrStartGrace(Subscription subscription, Instant now) {
+        boolean paymentWorks = "OK".equals(subscription.getPaymentMethodStatus());
+        Invoice.Outcome outcome = Invoice.Outcome.FAILED;
+        if (paymentWorks) {
+            outcome = Invoice.Outcome.PAID;
+        }
+        // The invoice is written first, so a renewal is never granted without a record of it.
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
+                priceFor(subscription), subscription.getCurrencyCode(), outcome, now));
+        if (paymentWorks) {
+            // Paid: one more interval, counted from the old end so the billing date stays.
+            subscription.renew(plusOneInterval(subscription.getPeriodEnd(), subscription.getBillingInterval()));
+        } else {
+            // Failed: 7 days of grace with access (REQ-SUB-021).
+            subscription.startGrace(now);
+        }
+    }
+
+    /**
+     * Pays an overdue renewal (simulated) from GRACE or PAST_DUE (docs/SPEC-R2.md section 7.4;
+     * REQ-SUB-023, 028). PAID: a RENEWAL invoice PAID, ACTIVE again, payment method OK, and the
+     * period end one interval after the old one (or after now, if that would still be past).
+     * DECLINED: a RENEWAL invoice FAILED, nothing else changes.
+     *
+     * @param user    the caller
+     * @param outcome PAID or DECLINED
+     * @return the subscription afterwards
+     * @throws ApiException 409 "This subscription has no payment to recover"
+     */
+    public CurrentSubscriptionResponse recoverPayment(CurrentUser user, PaymentOutcome outcome) {
+        Instant now = clock.instant();
+        Optional<Subscription> current = findCurrent(user.userId(), now);
+        // Only GRACE and PAST_DUE owe a payment.
+        if (current.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "This subscription has no payment to recover");
+        }
+        Subscription subscription = current.get();
+        SubscriptionStatus status = subscription.getStatus();
+        if (status != SubscriptionStatus.GRACE && status != SubscriptionStatus.PAST_DUE) {
+            throw new ApiException(HttpStatus.CONFLICT, "This subscription has no payment to recover");
+        }
+
+        if (outcome == PaymentOutcome.DECLINED) {
+            invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
+                    priceFor(subscription), subscription.getCurrencyCode(), Invoice.Outcome.FAILED, now));
+            return toCurrentResponse(subscription);
+        }
+
+        // PAID: keep the billing date if it is still ahead after one interval; otherwise start a
+        // fresh interval from now, so the user never pays for time already gone.
+        Instant newEnd = plusOneInterval(subscription.getPeriodEnd(), subscription.getBillingInterval());
+        if (!newEnd.isAfter(now)) {
+            newEnd = plusOneInterval(now, subscription.getBillingInterval());
+        }
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
+                priceFor(subscription), subscription.getCurrencyCode(), Invoice.Outcome.PAID, now));
+        subscription.recover(newEnd);
+        subscriptionRepository.save(subscription);
+        return toCurrentResponse(subscription);
+    }
+
+    /**
+     * Switches the current subscription's simulated payment method (docs/SPEC-R2.md section 7.4;
+     * D-68): "FAILING" makes the next renewal fail.
+     *
+     * @param user   the caller
+     * @param status "OK" or "FAILING"
+     * @return the subscription afterwards
+     * @throws ApiException 400 "Choose OK or FAILING"; 404 "No active subscription"
+     */
+    public CurrentSubscriptionResponse setSimulatedPaymentMethod(CurrentUser user, String status) {
+        if (!"OK".equals(status) && !"FAILING".equals(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Choose OK or FAILING");
+        }
+        Optional<Subscription> current = findCurrent(user.userId(), clock.instant());
+        if (current.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No active subscription");
+        }
+        Subscription subscription = current.get();
+        subscription.setPaymentMethodStatus(status);
+        subscriptionRepository.save(subscription);
+        return toCurrentResponse(subscription);
+    }
+
+    /**
      * Builds the answer of {@code GET /current} (docs/SPEC-R2.md section 7.2).
      *
      * @param subscription a current subscription
@@ -302,6 +440,33 @@ public class SubscriptionService {
             }
         }
         return newest;
+    }
+
+    /**
+     * @param subscription a subscription
+     * @return its plan's price for its billing interval (monthly or annual)
+     */
+    private BigDecimal priceFor(Subscription subscription) {
+        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
+            return subscription.getPlan().getAnnualPrice();
+        }
+        return subscription.getPlan().getMonthlyPrice();
+    }
+
+    /**
+     * One billing interval after a moment: one calendar month or one year, counted in UTC.
+     * ZonedDateTime is used because "one month" has no fixed number of seconds.
+     *
+     * @param from     the start
+     * @param interval MONTHLY or ANNUAL
+     * @return the moment one interval later
+     */
+    private static Instant plusOneInterval(Instant from, BillingInterval interval) {
+        ZonedDateTime fromUtc = ZonedDateTime.ofInstant(from, ZoneOffset.UTC);
+        if (interval == BillingInterval.ANNUAL) {
+            return fromUtc.plusYears(1).toInstant();
+        }
+        return fromUtc.plusMonths(1).toInstant();
     }
 
     /**

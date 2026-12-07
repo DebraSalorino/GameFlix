@@ -4,9 +4,11 @@ import com.gameflix.subscription.dto.CheckoutRequest;
 import com.gameflix.subscription.dto.CheckoutResponse;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
+import com.gameflix.subscription.dto.PaymentRecoveryRequest;
 import com.gameflix.subscription.dto.PaymentConfirmationRequest;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
+import com.gameflix.subscription.dto.SimulatedPaymentMethodRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -110,6 +113,33 @@ public class SubscriptionController {
     @PostMapping("/subscriptions/current/cancel")
     public CurrentSubscriptionResponse cancel(@AuthenticationPrincipal CurrentUser user) {
         return subscriptionService.cancel(user);
+    }
+
+    /**
+     * Switches the simulated payment method (docs/SPEC-R2.md section 7.4; D-68).
+     *
+     * @param user    the caller
+     * @param request {@code {"status":"OK"|"FAILING"}}
+     * @return 200 the subscription; 400 for another status; 404 without a current subscription
+     */
+    // @PutMapping: handles PUT. @RequestBody: the JSON body becomes the record.
+    @PutMapping("/subscriptions/current/simulated-payment-method")
+    public CurrentSubscriptionResponse setSimulatedPaymentMethod(@AuthenticationPrincipal CurrentUser user,
+                                                                 @RequestBody SimulatedPaymentMethodRequest request) {
+        return subscriptionService.setSimulatedPaymentMethod(user, request.status());
+    }
+
+    /**
+     * Pays an overdue renewal (simulated) from GRACE or PAST_DUE (docs/SPEC-R2.md section 7.4).
+     *
+     * @param user    the caller
+     * @param request {@code {"outcome":"PAID"|"DECLINED"}}
+     * @return 200 the subscription; 409 {@code {"message":"This subscription has no payment to recover"}}
+     */
+    @PostMapping("/subscriptions/current/payment-recovery")
+    public CurrentSubscriptionResponse recoverPayment(@AuthenticationPrincipal CurrentUser user,
+                                                      @Valid @RequestBody PaymentRecoveryRequest request) {
+        return subscriptionService.recoverPayment(user, request.outcome());
     }
 
     /**

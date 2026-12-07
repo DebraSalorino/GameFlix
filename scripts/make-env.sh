@@ -25,6 +25,9 @@ NON_SECRET_DEFAULTS=(
   "RATE_LIMIT_LOGIN_PER_ACCOUNT=100"
   "RATE_LIMIT_LOGIN_PER_IP=100"
   "RATE_LIMIT_REGISTER_PER_IP=100"
+  # Local job interval (D-95): the renewal/grace job runs every 5 seconds, so the flow check need
+  # not wait a minute; .env.example and application.properties keep 60.
+  "GAMEFLIX_JOBS_INTERVAL_SECONDS=5"
 )
 
 # Refuse to replace real secrets (and with them access to an existing database volume):

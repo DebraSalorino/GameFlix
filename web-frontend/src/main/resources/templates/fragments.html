@@ -65,6 +65,14 @@
             </li>
         </ul>
     </nav>
+    <!-- The grace banner (run 16): while a failed renewal is in its 7-day grace period, on every
+         signed-in page. graceEndsOn comes from ServiceErrorHandler. -->
+    <div class="container" th:if="${graceEndsOn != null}">
+        <p class="alert alert-warning mt-3 mb-0" role="status">
+            <span th:text="'Your last payment failed. Your access ends on ' + ${graceEndsOn} + '.'">Your last payment failed.</span>
+            <a th:href="@{/account/payment}">Update payment</a>
+        </p>
+    </div>
 </header>
 
 <!-- The footer landmark. -->
