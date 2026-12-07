@@ -42,7 +42,8 @@
         <a class="btn btn-warning" th:href="@{/account/payment}">Update payment</a>
     </p>
     <!-- The simulated payment method (D-68): ticking the box makes the next renewal fail. -->
-    <form th:if="${subscription != null}" th:action="@{/account/payment-method}" method="post" class="mb-3">
+    <!-- Only an ACTIVE plan renews, so only then does the switch mean anything (run 16 review). -->
+    <form th:if="${subscription != null and subscription.status == 'ACTIVE'}" th:action="@{/account/payment-method}" method="post" class="mb-3">
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="failing" name="failing" value="true"
                    th:checked="${subscription.paymentMethodStatus == 'FAILING'}">

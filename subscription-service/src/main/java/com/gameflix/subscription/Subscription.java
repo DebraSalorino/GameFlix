@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 
@@ -79,6 +80,13 @@ public class Subscription {
     // The simulated payment method: "OK" or "FAILING" (run 16 switches it).
     @Column(name = "payment_method_status", nullable = false, length = 20)
     private String paymentMethodStatus = "OK";
+
+    // @Version: optimistic locking (run 16 review, V4__subscription_version.sql). Hibernate adds 1
+    // on every update and refuses to save a copy read before someone else's change, so the
+    // lifecycle job and a user's cancel or payment can never overwrite each other unseen.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     /** Empty constructor that JPA needs to build the object when it loads a row. */
     protected Subscription() {

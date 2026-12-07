@@ -16,3 +16,9 @@
 8. **Tests written first and seen failing** (compile errors only on contract symbols; acceptance
    6 of 12 before the code, the 6 passing being the script checks written beside them and a
    live 401 that any unknown path gives).
+9. **Review changes (D-96 updated):** `subscription.version` (V4) and transactional user actions
+   replace the "no lost update" gap; the job now saves the subscription before the invoice, so
+   TD-22 is a possible *missing* invoice instead of a duplicate. The banner also requires
+   `hasAccess`; the payment-method switch shows only for ACTIVE. `SimulatedPaymentMethodRequest`
+   keeps the service's own check ("Choose OK or FAILING") rather than Bean Validation, because the
+   contract and its test pin that message.

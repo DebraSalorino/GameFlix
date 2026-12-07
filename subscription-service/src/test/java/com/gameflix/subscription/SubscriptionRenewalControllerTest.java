@@ -1,5 +1,6 @@
 package com.gameflix.subscription;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.OctetSequenceKey;
@@ -248,6 +249,26 @@ class SubscriptionRenewalControllerTest {
     private static CurrentSubscriptionResponse response(String status, boolean hasAccess, String paymentMethodStatus) {
         return new CurrentSubscriptionResponse(7L, "Premium", 2, status, "MONTHLY", "EUR", JAN_6, 2,
                 hasAccess, null, null, paymentMethodStatus, null);
+    }
+
+    /**
+     * Run 16 review. Rule: two changes to one subscription at the same moment (optimistic locking)
+     * answer 409 with a plain message instead of a 500.
+     * Sends: POST payment-recovery {"outcome":"PAID"} with a USER token; the service throws
+     * ObjectOptimisticLockingFailureException.
+     * Expects: 409 {"message":"This subscription changed at the same moment. Please try again."}.
+     */
+    @Test
+    void recovery_concurrentChange_returns409() throws Exception {
+        when(subscriptionService.recoverPayment(any(), any()))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Subscription.class, 12L));
+
+        mockMvc.perform(post(RECOVERY)
+                        .header("Authorization", "Bearer " + signToken("USER"))
+                        .contentType("application/json")
+                        .content("{\"outcome\":\"PAID\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This subscription changed at the same moment. Please try again."));
     }
 
     /**

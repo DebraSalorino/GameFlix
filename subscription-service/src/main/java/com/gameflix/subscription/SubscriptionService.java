@@ -224,6 +224,9 @@ public class SubscriptionService {
      * @return the canceled subscription, as {@code GET /current} shows it
      * @throws ApiException 409 "Only an active subscription can be canceled"
      */
+    // @Transactional: read and change in one transaction; a parallel change (for example the
+    // lifecycle job) makes the commit fail instead of being overwritten (run 16 review).
+    @Transactional
     public CurrentSubscriptionResponse cancel(CurrentUser user) {
         Instant now = clock.instant();
         Optional<Subscription> current = findCurrent(user.userId(), now);
@@ -291,13 +294,16 @@ public class SubscriptionService {
         try {
             if ("expire".equals(step)) {
                 subscription.expire();
+                subscriptionRepository.save(subscription);
             } else if ("renew".equals(step)) {
                 renewOrStartGrace(subscription, now);
             } else {
                 subscription.markPastDue();
+                subscriptionRepository.save(subscription);
             }
-            subscriptionRepository.save(subscription);
         } catch (RuntimeException failure) {
+            // A user changed this subscription since it was read (@Version) or something else
+            // failed: nothing is lost, the next run reads it again.
             // Only the kind of failure and the id: no user data in the log.
             log.error("Lifecycle step {} failed for subscription {}: {}", step, subscription.getId(),
                     failure.getClass().getSimpleName());
@@ -316,9 +322,6 @@ public class SubscriptionService {
         if (paymentWorks) {
             outcome = Invoice.Outcome.PAID;
         }
-        // The invoice is written first, so a renewal is never granted without a record of it.
-        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
-                priceFor(subscription), subscription.getCurrencyCode(), outcome, now));
         if (paymentWorks) {
             // Paid: one more interval, counted from the old end so the billing date stays.
             subscription.renew(plusOneInterval(subscription.getPeriodEnd(), subscription.getBillingInterval()));
@@ -326,6 +329,11 @@ public class SubscriptionService {
             // Failed: 7 days of grace with access (REQ-SUB-021).
             subscription.startGrace(now);
         }
+        // The subscription is saved first: if a user changed it meanwhile, @Version refuses this
+        // save and no invoice is written (run 16 review). Then the charge is recorded.
+        subscriptionRepository.save(subscription);
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
+                priceFor(subscription), subscription.getCurrencyCode(), outcome, now));
     }
 
     /**
@@ -339,6 +347,10 @@ public class SubscriptionService {
      * @return the subscription afterwards
      * @throws ApiException 409 "This subscription has no payment to recover"
      */
+    // @Transactional: the invoice and the status change commit together. Two "Pay" clicks at the
+    // same moment both read the same version; the second commit fails on @Version and rolls back
+    // its invoice too, so one overdue period is charged once (run 16 review).
+    @Transactional
     public CurrentSubscriptionResponse recoverPayment(CurrentUser user, PaymentOutcome outcome) {
         Instant now = clock.instant();
         Optional<Subscription> current = findCurrent(user.userId(), now);
@@ -380,6 +392,7 @@ public class SubscriptionService {
      * @return the subscription afterwards
      * @throws ApiException 400 "Choose OK or FAILING"; 404 "No active subscription"
      */
+    @Transactional
     public CurrentSubscriptionResponse setSimulatedPaymentMethod(CurrentUser user, String status) {
         if (!"OK".equals(status) && !"FAILING".equals(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Choose OK or FAILING");

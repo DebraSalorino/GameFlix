@@ -16,11 +16,11 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 
-
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
+
 /**
  * What every page does when a service call fails, plus the "signed in?" flag every page's
  * navigation bar needs.
@@ -105,7 +105,10 @@ public class ServiceErrorHandler {
         }
         try {
             Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
-            if (current.isEmpty() || !"GRACE".equals(current.get().status()) || current.get().graceEndsAt() == null) {
+            // Only while the grace period still gives access: once it has run out, the date would be
+            // in the past (run 16 review).
+            if (current.isEmpty() || !"GRACE".equals(current.get().status()) || current.get().graceEndsAt() == null
+                    || !current.get().hasAccess()) {
                 return null;
             }
             return GRACE_DATE.format(current.get().graceEndsAt());

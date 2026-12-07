@@ -5,6 +5,7 @@ import com.gameflix.subscription.dto.ErrorResponse;
 import com.gameflix.subscription.dto.ValidationErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -99,6 +100,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApiException(ApiException ex) {
         return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getMessage()));
+    }
+
+    /**
+     * Two changes to one subscription met at the same moment (optimistic locking, run 16 review):
+     * the later one is refused so it cannot overwrite the earlier one.
+     *
+     * @param ex the refusal
+     * @return 409 {@code {"message":"This subscription changed at the same moment. Please try again."}}
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentChange(OptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("This subscription changed at the same moment. Please try again."));
     }
 
     /**

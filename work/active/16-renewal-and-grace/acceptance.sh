@@ -157,10 +157,33 @@ check_refuses_other_project() {
   code=$?
   if [ "$code" -eq 0 ]; then
     fail "AC-6: $DEMO_SCRIPT refuses another Compose project (exit 0)"
-  elif echo "$output" | grep -Eq -- '->|→'; then
-    fail "AC-6: $DEMO_SCRIPT refuses another Compose project (it printed a change)"
+  elif ! echo "$output" | grep -q "Refusing" || echo "$output" | grep -q "Before:"; then
+    # (run 16 review: the script prints "Before:"/"After:" when it changes something.)
+    fail "AC-6: $DEMO_SCRIPT refuses another Compose project (no refusal, or it printed a change)"
   else
     pass "AC-6: $DEMO_SCRIPT refuses another Compose project (exit $code, nothing changed)"
+  fi
+}
+
+# AC-6 (behaviour; run 16 review): the real safeguard, the container's Compose working-directory
+# label. Running the script through a symbolic link to this folder, with this project's name,
+# finds this project's mysql container, but its label names the real folder, not the link, so the
+# script must refuse with "belongs to". SKIP when Docker or this project's mysql is not running.
+check_refuses_other_working_dir() {
+  local link output code
+  if ! docker info >/dev/null 2>&1 || [ -z "$(docker compose ps -q mysql 2>/dev/null)" ]; then
+    skip "AC-6: the working-directory label check (Docker or this project's mysql not running)"
+    return
+  fi
+  link="$(mktemp -d)/gameflix-link"
+  ln -s "$PWD" "$link"
+  output="$(COMPOSE_PROJECT_NAME="$(basename "$PWD")" "$link/scripts/demo-time-travel.sh" someone renew-due 2>&1)"
+  code=$?
+  rm -f "$link"
+  if [ "$code" -ne 0 ] && echo "$output" | grep -q "belongs to"; then
+    pass "AC-6: the script refuses a container whose Compose folder is not this one"
+  else
+    fail "AC-6: the script refuses a container whose Compose folder is not this one (exit $code)"
   fi
 }
 
@@ -204,6 +227,7 @@ check_interval_property
 check_payment_template
 check_walkthrough
 check_refuses_other_project
+check_refuses_other_working_dir
 check_refuses_quoted_username
 check_live_payment_method_no_token
 

@@ -27,6 +27,10 @@ period after a failed payment, the end of access afterwards, and recovery (REQ-S
 - + Renewal, grace and expiry work without any outside payment system and can be shown live.
 - + The access rule stays in one place (`EntitlementService.grantsAccess`, E-3).
 - − With more than one Subscription container the job would run in each; there is one container.
-- − A renewal's invoice and status change are two saves; a failure between them is logged and the
-  subscription is retried on the next run (TD-22).
+- `subscription` has a `version` column (V4, optimistic locking; run 16 review): the job and a
+  user's cancel or payment cannot overwrite each other; the losing job save is logged and retried
+  next run, a losing user action gets 409 "This subscription changed at the same moment".
+- − A renewal saves the subscription, then its invoice; a failure between them leaves a renewal
+  without its invoice (logged; TD-22).
+- − After a long outage the job catches up one interval per run (KNOWN_LIMITATIONS).
 - − Dates move in steps of the job interval: a change can take up to that long to apply.

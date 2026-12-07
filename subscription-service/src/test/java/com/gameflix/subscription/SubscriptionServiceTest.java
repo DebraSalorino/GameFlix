@@ -1,5 +1,7 @@
 package com.gameflix.subscription;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Collection;
@@ -683,6 +685,29 @@ class SubscriptionServiceTest {
         assertEquals(SubscriptionStatus.ACTIVE, second.getStatus());
         assertEquals(Instant.parse("2027-01-07T12:00:00Z"), second.getPeriodEnd());
         verify(subscriptionRepository).save(second);
+    }
+
+    /**
+     * Run 16 review. Rule: when a user changed a due subscription after the job read it, the
+     * job's save is refused (@Version) and no RENEWAL invoice is written for it; the next due
+     * subscription is still renewed and invoiced.
+     * Sends: processDue(NOW) with two due ACTIVE subscriptions; saving the first throws
+     * ObjectOptimisticLockingFailureException.
+     * Expects: no exception; exactly one invoice saved, for the second subscription.
+     */
+    @Test
+    void processDue_changedMeanwhile_noInvoiceForIt() {
+        Subscription first = activeSubscription(Instant.parse("2026-12-06T12:00:00Z"));
+        Subscription second = activeSubscription(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(first, second);
+        when(subscriptionRepository.save(first)).thenThrow(new ObjectOptimisticLockingFailureException(Subscription.class, 9L));
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertDoesNotThrow(() -> subscriptionService.processDue(NOW));
+
+        ArgumentCaptor<Invoice> invoices = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoiceRepository, times(1)).save(invoices.capture());
+        assertSame(second, invoices.getValue().getSubscription());
     }
 
     // ------------------------------------------------------- run 16: payment recovery
