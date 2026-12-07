@@ -1,10 +1,14 @@
 package com.gameflix.subscription;
 
+import com.gameflix.subscription.dto.ActiveSessionResponse;
 import com.gameflix.subscription.dto.CatalogAccessRules;
+import com.gameflix.subscription.dto.HeartbeatResponse;
 import com.gameflix.subscription.dto.StartedSessionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -18,13 +22,18 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -54,8 +63,16 @@ class EntitlementServiceTest {
     // The game the tests ask to play.
     private static final Long GAME_ID = 5L;
 
+    // Run 18 fixture change: a start now needs a selected profile (SPEC-R2 7.6), so the users
+    // below carry profile 7, and starts send this device description.
+    private static final Long PROFILE_ID = 7L;
+    private static final String DEVICE = "Chrome on macOS";
+
+    // The session id the run 18 heartbeat tests use.
+    private static final Long SESSION_ID = 7L;
+
     // A signed-in user in the US, as SecurityConfig would build it from a token.
-    private static final CurrentUser US_USER = new CurrentUser(42L, "USER", "US");
+    private static final CurrentUser US_USER = new CurrentUser(42L, "USER", "US", PROFILE_ID);
 
     // @Mock: Mockito builds a stand-in that returns only what each test tells it to.
     @Mock
@@ -93,7 +110,7 @@ class EntitlementServiceTest {
                 .thenReturn(Optional.empty());
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
         assertEquals("Subscribe to play this game.", denial.getMessage());
@@ -112,7 +129,7 @@ class EntitlementServiceTest {
         when(planRepository.findFirstByTierRankGreaterThanEqualOrderByTierRankAsc(3)).thenReturn(Optional.of(ultimate()));
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.TIER_TOO_LOW, denial.getReasonCode());
         assertEquals("This game is included with Ultimate. Upgrade to play.", denial.getMessage());
@@ -131,7 +148,7 @@ class EntitlementServiceTest {
         givenActiveSubscription(ultimate());
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.LICENSE_EXPIRED, denial.getReasonCode());
         assertEquals("This game has left the GameFlix catalog.", denial.getMessage());
@@ -144,14 +161,14 @@ class EntitlementServiceTest {
      */
     @Test
     void regionBlocked_isDenied() {
-        CurrentUser euUser = new CurrentUser(42L, "USER", "EU");
+        CurrentUser euUser = new CurrentUser(42L, "USER", "EU", PROFILE_ID);
         CatalogAccessRules usOnly = new CatalogAccessRules(GAME_ID, "US Game", 1,
                 NOW.minus(Duration.ofDays(365)), NOW.plus(Duration.ofDays(365)), List.of("US"));
         when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(usOnly);
         givenActiveSubscription(ultimate());
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> entitlementService.startSession(euUser, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(euUser, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.REGION_BLOCKED, denial.getReasonCode());
         assertEquals("This game isn't available in your region.", denial.getMessage());
@@ -166,11 +183,11 @@ class EntitlementServiceTest {
     void sessionLimit_isDenied() {
         when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
         givenActiveSubscription(essential());
-        PlaySession recent = new PlaySession(42L, 9L, "Other Game", NOW.minusSeconds(60));
+        PlaySession recent = new PlaySession(42L, PROFILE_ID, 9L, "Other Game", DEVICE, NOW.minusSeconds(60));
         when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of(recent));
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.SESSION_LIMIT, denial.getReasonCode());
         assertEquals("Your plan allows 1 person playing at a time. End another session to continue.", denial.getMessage());
@@ -189,7 +206,7 @@ class EntitlementServiceTest {
         // The fake repository hands back the session it was asked to save.
         when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER);
+        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER);
 
         assertEquals(GAME_ID, session.gameId());
         assertEquals("Test Game", session.gameTitle());
@@ -208,7 +225,7 @@ class EntitlementServiceTest {
                 new ApiException(HttpStatus.SERVICE_UNAVAILABLE, CatalogClient.CATALOG_UNAVAILABLE_MESSAGE));
 
         ApiException error = assertThrows(ApiException.class,
-                () -> entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
         assertEquals("GameFlix cannot check access right now. Please try again.", error.getMessage());
@@ -225,11 +242,11 @@ class EntitlementServiceTest {
     void staleSession_doesNotCountTowardLimit() {
         when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
         givenActiveSubscription(essential());
-        PlaySession stale = new PlaySession(42L, 9L, "Other Game", NOW.minusSeconds(STALE_SECONDS + 1));
+        PlaySession stale = new PlaySession(42L, PROFILE_ID, 9L, "Other Game", DEVICE, NOW.minusSeconds(STALE_SECONDS + 1));
         when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of(stale));
         when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, AUTH_HEADER);
+        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER);
 
         assertEquals(GAME_ID, session.gameId());
     }
@@ -394,7 +411,7 @@ class EntitlementServiceTest {
         when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of());
         when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StartedSessionResponse session = onDec20.startSession(US_USER, GAME_ID, AUTH_HEADER);
+        StartedSessionResponse session = onDec20.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER);
 
         assertEquals(GAME_ID, session.gameId());
         assertEquals(dec20, session.startedAt());
@@ -413,7 +430,7 @@ class EntitlementServiceTest {
         givenCurrentSubscription(canceledEndingAt(Instant.parse("2026-12-31T00:00:00Z")));
 
         PlayDeniedException denial = assertThrows(PlayDeniedException.class,
-                () -> onJan1.startSession(US_USER, GAME_ID, AUTH_HEADER));
+                () -> onJan1.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER));
 
         assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
         assertEquals("Subscribe to play this game.", denial.getMessage());
@@ -517,5 +534,435 @@ class EntitlementServiceTest {
         assertFalse(entitlementService.grantsAccess(activeNoEnd, NOW));
         assertFalse(entitlementService.grantsAccess(canceledNoEnd, NOW));
         assertFalse(entitlementService.grantsAccess(graceNoStart, NOW));
+    }
+
+    // ------------------------------------------- run 18: start needs a profile, records device
+
+    /**
+     * Run 18, AC-2 (idea.md "Done when" 5). Rule (SPEC-R2 7.6): a start without profileId in the
+     * token is refused before Catalog is asked.
+     * Sends: startSession for a US user whose token has no profileId.
+     * Expects: ApiException 409 "Choose a profile first"; Catalog never called; nothing saved.
+     */
+    @Test
+    void start_withoutProfile_is409_andCatalogIsNeverCalled() {
+        CurrentUser noProfile = new CurrentUser(42L, "USER", "US");
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.startSession(noProfile, GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("Choose a profile first", error.getMessage());
+        verifyNoInteractions(catalogClient);
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 18, AC-2. Rule (SPEC-R2 7.6, REQ-CAT-008): the session stores the profile and device,
+     * the answer carries heartbeatIntervalSeconds 60, and play history is recorded after the save.
+     * Sends: a Premium user with profile 7 starts game 5 from "Chrome on macOS"; no open sessions.
+     * Expects: the saved session has profileId 7 and device "Chrome on macOS"; the response has
+     * heartbeatIntervalSeconds 60; catalogClient.recordPlay(5, header) is called after the save.
+     */
+    @Test
+    void start_storesProfileAndDevice_andRecordsPlayAfterTheSave() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(2));
+        givenActiveSubscription(premium());
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of());
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER);
+
+        ArgumentCaptor<PlaySession> saved = ArgumentCaptor.forClass(PlaySession.class);
+        InOrder order = inOrder(playSessionRepository, catalogClient);
+        order.verify(playSessionRepository).save(saved.capture());
+        order.verify(catalogClient).recordPlay(GAME_ID, AUTH_HEADER);
+        assertEquals(PROFILE_ID, saved.getValue().getProfileId());
+        assertEquals(DEVICE, saved.getValue().getDevice());
+        assertEquals(60, session.heartbeatIntervalSeconds());
+    }
+
+    /**
+     * Run 18, AC-2 (idea.md "Done when" 3). EDGE CASE. Rule (SPEC-R2 7.6): a play-history failure
+     * is logged and does not fail the grant.
+     * Sends: a granted start while catalogClient.recordPlay throws ApiException 503.
+     * Expects: no exception; the started session is returned (game 5, started NOW).
+     */
+    @Test
+    void start_whenPlayHistoryFails_stillReturnsTheSession() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(2));
+        givenActiveSubscription(premium());
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of());
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doThrow(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog down"))
+                .when(catalogClient).recordPlay(GAME_ID, AUTH_HEADER);
+
+        StartedSessionResponse session = entitlementService.startSession(US_USER, GAME_ID, DEVICE, AUTH_HEADER);
+
+        assertEquals(GAME_ID, session.gameId());
+        assertEquals(NOW, session.startedAt());
+    }
+
+    // ------------------------------------------------------------- run 18: heartbeat (AC-1)
+
+    /**
+     * Run 18, AC-1. Rule (contract): an unknown session is 404.
+     * Sends: heartbeat for session 7, which the repository does not find.
+     * Expects: ApiException 404 "Session not found"; Catalog never called.
+     */
+    @Test
+    void heartbeat_unknownSession_is404() {
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.empty());
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        assertEquals("Session not found", error.getMessage());
+        verifyNoInteractions(catalogClient);
+    }
+
+    /**
+     * Run 18, AC-1. SECURITY. Rule (SPEC-R2 7.6, owner only): another user's session is 403.
+     * Sends: heartbeat by user 42 for an open session of user 99.
+     * Expects: ApiException 403 "You can only end your own sessions"; Catalog never called;
+     * nothing saved.
+     */
+    @Test
+    void heartbeat_anotherUsersSession_is403() {
+        PlaySession othersSession = openSession(99L, NOW.minusSeconds(60));
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(othersSession));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+        assertEquals("You can only end your own sessions", error.getMessage());
+        verifyNoInteractions(catalogClient);
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 18, AC-1. Rule (SPEC-R2 7.6): an ended session answers 409.
+     * Sends: heartbeat for the user's own session, ended 30 seconds ago (USER_ENDED).
+     * Expects: ApiException 409 "This session has ended"; Catalog never called; nothing saved.
+     */
+    @Test
+    void heartbeat_endedSession_is409() {
+        PlaySession ended = openSession(42L, NOW.minusSeconds(60));
+        ended.end(NOW.minusSeconds(30), "USER_ENDED");
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(ended));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("This session has ended", error.getMessage());
+        verifyNoInteractions(catalogClient);
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 18, AC-1. EDGE CASE. Rule (SPEC-R2 7.6; D-21 stale window 180 s): a stale session
+     * answers 409 even though it was never ended.
+     * Sends: heartbeat for the user's open session last seen 181 seconds ago.
+     * Expects: ApiException 409 "This session has ended"; Catalog never called.
+     */
+    @Test
+    void heartbeat_staleSession_is409() {
+        PlaySession stale = openSession(42L, NOW.minusSeconds(STALE_SECONDS + 1));
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(stale));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("This session has ended", error.getMessage());
+        verifyNoInteractions(catalogClient);
+    }
+
+    /**
+     * Run 18, AC-1 (idea.md example). Rule (SPEC-R2 7.6, condition 1 again): the subscription
+     * became PAST_DUE, so the heartbeat ends the session with NO_SUBSCRIPTION.
+     * Sends: heartbeat for the user's session (seen 60 s ago); the current subscription is PAST_DUE.
+     * Expects: PlayDeniedException NO_SUBSCRIPTION "Subscribe to play this game."; the session
+     * has endedAt NOW and endReason "NO_SUBSCRIPTION" and is saved.
+     */
+    @Test
+    void heartbeat_subscriptionPastDue_endsSession_noSubscription() {
+        PlaySession session = givenOwnOpenSession();
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        Subscription pastDue = subscriptionTo(premium());
+        pastDue.activate(NOW.plus(Duration.ofDays(30)));
+        ReflectionTestUtils.setField(pastDue, "status", SubscriptionStatus.PAST_DUE);
+        givenCurrentSubscription(pastDue);
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
+        assertEquals("Subscribe to play this game.", denial.getMessage());
+        assertEndedWith(session, "NO_SUBSCRIPTION");
+    }
+
+    /**
+     * Run 18, AC-1. Rule (SPEC-R2 7.6, condition 2 again): the plan no longer covers the game's
+     * tier, so the heartbeat ends the session with TIER_TOO_LOW.
+     * Sends: heartbeat while the user has Essential (tier 1) and the game is tier 3.
+     * Expects: PlayDeniedException TIER_TOO_LOW with the start's message; the session ended NOW
+     * with endReason "TIER_TOO_LOW" and saved.
+     */
+    @Test
+    void heartbeat_tierTooLow_endsSession() {
+        PlaySession session = givenOwnOpenSession();
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(3));
+        givenActiveSubscription(essential());
+        when(planRepository.findFirstByTierRankGreaterThanEqualOrderByTierRankAsc(3)).thenReturn(Optional.of(ultimate()));
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.TIER_TOO_LOW, denial.getReasonCode());
+        assertEquals("This game is included with Ultimate. Upgrade to play.", denial.getMessage());
+        assertEndedWith(session, "TIER_TOO_LOW");
+    }
+
+    /**
+     * Run 18, AC-1. Rule (SPEC-R2 7.6, condition 3 again): the game's license has ended, so the
+     * heartbeat ends the session with LICENSE_EXPIRED.
+     * Sends: heartbeat with an Ultimate plan; the game's licenseEnd was yesterday.
+     * Expects: PlayDeniedException LICENSE_EXPIRED "This game has left the GameFlix catalog.";
+     * the session ended NOW with endReason "LICENSE_EXPIRED" and saved.
+     */
+    @Test
+    void heartbeat_licenseExpired_endsSession() {
+        PlaySession session = givenOwnOpenSession();
+        CatalogAccessRules expired = new CatalogAccessRules(GAME_ID, "Test Game", 1,
+                NOW.minus(Duration.ofDays(365)), NOW.minus(Duration.ofDays(1)), List.of("US", "EU", "UK"));
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(expired);
+        givenActiveSubscription(ultimate());
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.LICENSE_EXPIRED, denial.getReasonCode());
+        assertEquals("This game has left the GameFlix catalog.", denial.getMessage());
+        assertEndedWith(session, "LICENSE_EXPIRED");
+    }
+
+    /**
+     * Run 18, AC-1. Rule (SPEC-R2 7.6, condition 4 again): the token's region is not permitted,
+     * so the heartbeat ends the session with REGION_BLOCKED.
+     * Sends: heartbeat from user 42 with region EU (profile 7); the game permits only US.
+     * Expects: PlayDeniedException REGION_BLOCKED "This game isn't available in your region.";
+     * the session ended NOW with endReason "REGION_BLOCKED" and saved.
+     */
+    @Test
+    void heartbeat_regionBlocked_endsSession() {
+        CurrentUser euUser = new CurrentUser(42L, "USER", "EU", PROFILE_ID);
+        PlaySession session = givenOwnOpenSession();
+        CatalogAccessRules usOnly = new CatalogAccessRules(GAME_ID, "Test Game", 1,
+                NOW.minus(Duration.ofDays(365)), NOW.plus(Duration.ofDays(365)), List.of("US"));
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(usOnly);
+        givenActiveSubscription(ultimate());
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.heartbeat(euUser, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.REGION_BLOCKED, denial.getReasonCode());
+        assertEquals("This game isn't available in your region.", denial.getMessage());
+        assertEndedWith(session, "REGION_BLOCKED");
+    }
+
+    /**
+     * Run 18, AC-1. Rule (SPEC-R2 7.6; E-6): all four conditions pass → only lastSeenAt moves to
+     * now. The session limit is not checked again: an Essential plan (1 session) whose open
+     * sessions include this one and another still passes.
+     * Sends: heartbeat for the user's session seen 60 s ago; Essential plan, tier-1 game in the US;
+     * the open-sessions query (if asked) returns this session and one more active one.
+     * Expects: HeartbeatResponse(7, NOW); lastSeenAt NOW; endedAt still null; the session saved.
+     */
+    @Test
+    void heartbeat_allPass_updatesLastSeenOnly() {
+        PlaySession session = givenOwnOpenSession();
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        givenActiveSubscription(essential());
+        // lenient: the heartbeat should not ask; if it did, the limit would be reached.
+        lenient().when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L))
+                .thenReturn(List.of(session, openSession(42L, NOW.minusSeconds(30))));
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        HeartbeatResponse response = entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER);
+
+        assertEquals(SESSION_ID, response.sessionId());
+        assertEquals(NOW, response.lastSeenAt());
+        assertEquals(NOW, session.getLastSeenAt());
+        assertNull(session.getEndedAt());
+        assertNull(session.getEndReason());
+        verify(playSessionRepository).save(session);
+    }
+
+    /**
+     * Run 18, AC-1. EDGE CASE. Rule (SPEC-R2 7.6): Catalog unreachable → 503 and the session is
+     * left exactly as it was.
+     * Sends: heartbeat for the user's session seen 60 s ago while getAccessRules throws 503.
+     * Expects: ApiException 503 propagates; lastSeenAt still NOW - 60 s; not ended; not saved.
+     */
+    @Test
+    void heartbeat_catalogDown_is503_andSessionUnchanged() {
+        PlaySession session = givenOwnOpenSession();
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenThrow(
+                new ApiException(HttpStatus.SERVICE_UNAVAILABLE, CatalogClient.CATALOG_UNAVAILABLE_MESSAGE));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
+        assertEquals(NOW.minusSeconds(60), session.getLastSeenAt());
+        assertNull(session.getEndedAt());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    // ------------------------------------------- run 18: closeStale, end reasons, end all (AC-3)
+
+    /**
+     * Run 18, AC-3 (idea.md "Done when" 4). Rule (SPEC-R2 7.6, REQ-ENT-018): closeStale ends,
+     * with STALE, the open sessions last seen before now - 180 s; one idle 179 s is left alone.
+     * Sends: closeStale(NOW); the query for "open and last seen before NOW - 180 s" returns the
+     * session idle 181 s (the one idle 179 s does not match it).
+     * Expects: the query is asked with exactly NOW - 180 s; the 181 s session has endedAt NOW,
+     * endReason "STALE" and is saved; the 179 s session is not ended and not saved.
+     */
+    @Test
+    void closeStale_endsIdle181_leavesIdle179() {
+        PlaySession idle181 = openSession(42L, NOW.minusSeconds(181));
+        PlaySession idle179 = openSession(43L, NOW.minusSeconds(179));
+        when(playSessionRepository.findByEndedAtIsNullAndLastSeenAtBefore(any(Instant.class)))
+                .thenReturn(List.of(idle181));
+
+        entitlementService.closeStale(NOW);
+
+        ArgumentCaptor<Instant> moment = ArgumentCaptor.forClass(Instant.class);
+        verify(playSessionRepository).findByEndedAtIsNullAndLastSeenAtBefore(moment.capture());
+        assertEquals(NOW.minusSeconds(STALE_SECONDS), moment.getValue());
+        assertEquals(NOW, idle181.getEndedAt());
+        assertEquals("STALE", idle181.getEndReason());
+        verify(playSessionRepository).save(idle181);
+        assertNull(idle179.getEndedAt());
+        verify(playSessionRepository, never()).save(idle179);
+    }
+
+    /**
+     * Run 18, AC-3. EDGE CASE. Rule (contract: each in its own try/catch): one session failing to
+     * save does not stop the next one from closing.
+     * Sends: closeStale(NOW) with two stale sessions; saving the first throws.
+     * Expects: no exception; the second is ended with STALE and saved.
+     */
+    @Test
+    void closeStale_oneFailure_doesNotStopTheNext() {
+        PlaySession first = openSession(42L, NOW.minusSeconds(300));
+        PlaySession second = openSession(43L, NOW.minusSeconds(400));
+        when(playSessionRepository.findByEndedAtIsNullAndLastSeenAtBefore(NOW.minusSeconds(STALE_SECONDS)))
+                .thenReturn(List.of(first, second));
+        // One answer for every save (strict stubs): the first session fails, others are returned.
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> {
+            if (invocation.getArgument(0) == first) {
+                throw new RuntimeException("simulated database failure");
+            }
+            return invocation.getArgument(0);
+        });
+
+        assertDoesNotThrow(() -> entitlementService.closeStale(NOW));
+
+        assertEquals(NOW, second.getEndedAt());
+        assertEquals("STALE", second.getEndReason());
+        verify(playSessionRepository).save(second);
+    }
+
+    /**
+     * Run 18, AC-3. Rule (SPEC-R2 7.6 end reasons): ending a session by id sets USER_ENDED.
+     * Sends: endSession(user 42, 7) for the user's open session.
+     * Expects: endedAt NOW; endReason "USER_ENDED"; saved.
+     */
+    @Test
+    void endSession_setsUserEnded() {
+        PlaySession session = givenOwnOpenSession();
+
+        entitlementService.endSession(US_USER, SESSION_ID);
+
+        assertEquals(NOW, session.getEndedAt());
+        assertEquals("USER_ENDED", session.getEndReason());
+        verify(playSessionRepository).save(session);
+    }
+
+    /**
+     * Run 18, AC-3. Rule (SPEC-R2 7.6: DELETE /api/v1/sessions ends all of the caller's sessions).
+     * Sends: endAllSessions(user 42) with two open sessions (seen 60 s and 10 s ago).
+     * Expects: both have endedAt NOW and endReason "USER_ENDED" and are saved.
+     */
+    @Test
+    void endAllSessions_endsEveryOpenSessionWithUserEnded() {
+        PlaySession one = openSession(42L, NOW.minusSeconds(60));
+        PlaySession two = openSession(42L, NOW.minusSeconds(10));
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of(two, one));
+
+        entitlementService.endAllSessions(US_USER);
+
+        assertEquals(NOW, one.getEndedAt());
+        assertEquals("USER_ENDED", one.getEndReason());
+        assertEquals(NOW, two.getEndedAt());
+        assertEquals("USER_ENDED", two.getEndReason());
+        verify(playSessionRepository).save(one);
+        verify(playSessionRepository).save(two);
+    }
+
+    /**
+     * Run 18, AC-3 (idea.md: a session with a heartbeat every 60 s is still active after 10
+     * minutes). Rule E-6: only lastSeenAt decides.
+     * Sends: listActiveSessions for a session started 10 minutes ago whose last heartbeat was 60 s
+     * ago (seen(NOW - 60 s)).
+     * Expects: one active session, with profileId 7, device "Chrome on macOS" and lastSeenAt
+     * NOW - 60 s.
+     */
+    @Test
+    void sessionWithHeartbeats_isStillActiveAfterTenMinutes() {
+        PlaySession session = openSession(42L, NOW.minusSeconds(600));
+        session.seen(NOW.minusSeconds(60));
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(42L)).thenReturn(List.of(session));
+
+        List<ActiveSessionResponse> active = entitlementService.listActiveSessions(US_USER);
+
+        assertEquals(1, active.size());
+        assertEquals(PROFILE_ID, active.get(0).profileId());
+        assertEquals(DEVICE, active.get(0).device());
+        assertEquals(NOW.minusSeconds(60), active.get(0).lastSeenAt());
+        assertEquals(NOW.minusSeconds(600), active.get(0).startedAt());
+    }
+
+    // ------------------------------------------------------------------ run 18 helpers
+
+    /**
+     * @param userId    the owner
+     * @param startedAt the start (and so the last-seen moment)
+     * @return an open session of game 5 with profile 7 and device "Chrome on macOS", id 7
+     */
+    private static PlaySession openSession(Long userId, Instant startedAt) {
+        PlaySession session = new PlaySession(userId, PROFILE_ID, GAME_ID, "Test Game", DEVICE, startedAt);
+        ReflectionTestUtils.setField(session, "id", SESSION_ID);
+        return session;
+    }
+
+    /** @return user 42's open session 7, seen 60 seconds ago, which findById(7) returns */
+    private PlaySession givenOwnOpenSession() {
+        PlaySession session = openSession(42L, NOW.minusSeconds(60));
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
+        return session;
+    }
+
+    /** Checks that the heartbeat ended the session NOW with this reason and saved it. */
+    private void assertEndedWith(PlaySession session, String reason) {
+        assertEquals(NOW, session.getEndedAt());
+        assertEquals(reason, session.getEndReason());
+        verify(playSessionRepository).save(session);
     }
 }

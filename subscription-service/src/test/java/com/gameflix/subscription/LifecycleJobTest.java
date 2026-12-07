@@ -31,6 +31,10 @@ class LifecycleJobTest {
     @Mock
     private SubscriptionService subscriptionService;
 
+    // Run 18 fixture change: the job now also closes stale sessions through EntitlementService.
+    @Mock
+    private EntitlementService entitlementService;
+
     /**
      * Run 16. Rule (idea.md Constraints: "The job class only calls the service method with
      * clock.instant()").
@@ -39,7 +43,7 @@ class LifecycleJobTest {
      */
     @Test
     void run_callsProcessDueWithTheClocksInstant() {
-        LifecycleJob job = new LifecycleJob(subscriptionService, Clock.fixed(NOW, ZoneOffset.UTC));
+        LifecycleJob job = new LifecycleJob(subscriptionService, entitlementService, Clock.fixed(NOW, ZoneOffset.UTC));
 
         job.run();
 
@@ -55,8 +59,40 @@ class LifecycleJobTest {
     @Test
     void run_whenProcessDueThrows_doesNotThrow() {
         doThrow(new RuntimeException("simulated database failure")).when(subscriptionService).processDue(any());
-        LifecycleJob job = new LifecycleJob(subscriptionService, Clock.fixed(NOW, ZoneOffset.UTC));
+        LifecycleJob job = new LifecycleJob(subscriptionService, entitlementService, Clock.fixed(NOW, ZoneOffset.UTC));
 
         assertDoesNotThrow(job::run);
+    }
+
+    /**
+     * Run 18, AC-3. Rule (SPEC-R2 7.6; contract LifecycleJob): each run also closes stale sessions
+     * with the same moment.
+     * Sends: run() with a clock fixed at 2026-12-08T12:00:00Z.
+     * Expects: processDue(NOW) and closeStale(NOW) are both called once.
+     */
+    @Test
+    void run_callsProcessDueAndCloseStaleWithTheClocksInstant() {
+        LifecycleJob job = new LifecycleJob(subscriptionService, entitlementService, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        job.run();
+
+        verify(subscriptionService).processDue(NOW);
+        verify(entitlementService).closeStale(NOW);
+    }
+
+    /**
+     * Run 18. EDGE CASE. Rule (contract: each call in its own try/catch): a failing processDue
+     * does not stop stale sessions from being closed.
+     * Sends: run() while processDue throws a RuntimeException.
+     * Expects: run() does not throw; closeStale(NOW) is still called.
+     */
+    @Test
+    void run_whenProcessDueThrows_closeStaleStillRuns() {
+        doThrow(new RuntimeException("simulated database failure")).when(subscriptionService).processDue(any());
+        LifecycleJob job = new LifecycleJob(subscriptionService, entitlementService, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertDoesNotThrow(job::run);
+
+        verify(entitlementService).closeStale(NOW);
     }
 }

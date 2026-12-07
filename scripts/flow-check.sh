@@ -280,6 +280,21 @@ check_play() {
   expect_text "region blocked message" "$html" "This game isn't available in your region."
 }
 
+# Run 18: a heartbeat for a running session goes through the frontend and is answered with the
+# new last-seen time; the play was recorded, so the game is on the profile's /history.
+check_heartbeat_and_history() {
+  local html session_id body
+  # check_play left two sessions running (Premium's limit), so start from none.
+  end_all_sessions
+  html="$(page -X POST "$BASE/play/$EMBER_ID")"
+  expect_text "playing page loads the heartbeat script" "$html" "/js/heartbeat.js"
+  session_id="$(printf '%s' "$html" | grep -o 'data-session-id="[0-9]*"' | head -1 | grep -o '[0-9]*')"
+  body="$(curl -s --max-time 20 -b "$JAR" -c "$JAR" -X POST "$BASE/play/sessions/$session_id/heartbeat")"
+  expect_text "heartbeat answered" "$body" "lastSeenAt"
+  html="$(page "$BASE/history" | text_of)"
+  expect_text "played game on the history page" "$html" "Ember Wastes Run"
+}
+
 # 9. End a session from the account page's table.
 check_end_session() {
   local html end_path result
@@ -538,6 +553,7 @@ check_sign_in
 check_subscribe
 check_game_by_plan
 check_play
+check_heartbeat_and_history
 check_end_session
 check_favorites
 check_history_and_popular
