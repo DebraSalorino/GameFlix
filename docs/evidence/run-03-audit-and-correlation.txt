@@ -1,0 +1,54 @@
+Run 03-audit-and-correlation evidence. 2026-12-07 11:44 EST.
+
+$ SELECT version, description, success FROM auth.flyway_schema_history
+version	description	success
+1	init	1
+2	audit log	1
+$ SELECT version, description, success FROM catalog.flyway_schema_history
+version	description	success
+1	init	1
+2	audit log	1
+$ SELECT version, description, success FROM subscription.flyway_schema_history
+version	description	success
+1	init	1
+2	audit log	1
+
+$ curl -s -o /dev/null -D - -H 'X-Correlation-Id: evidence-1' http://localhost:8082/api/v1/genres | grep -i correlation
+X-Correlation-Id: evidence-1
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8082/api/v1/admin/audit   (no token)
+401
+
+Commas-only X-Forwarded-For after the fix:
+X-Forwarded-For ',' -> localhost:8082/api/v1/genres: 200
+X-Forwarded-For ',' -> localhost:8083/api/v1/plans: 200
+X-Forwarded-For ',' -> localhost:8080/actuator/health: 200
+
+$ work/active/03-audit-and-correlation/acceptance.sh
+PASS AC-7 auth-service has V2__audit_log.sql
+PASS AC-7 catalog-service has V2__audit_log.sql
+PASS AC-7 subscription-service has V2__audit_log.sql
+PASS AC-7 auth: flyway version 2 applied
+PASS AC-7 auth: audit_log table exists
+PASS AC-7 catalog: flyway version 2 applied
+PASS AC-7 catalog: audit_log table exists
+PASS AC-7 subscription: flyway version 2 applied
+PASS AC-7 subscription: audit_log table exists
+PASS AC-8 flow-check.sh mentions X-Correlation-Id
+PASS AC-8 flow-check.sh mentions AUTH_BASE_URL
+PASS AC-8 flow-check.sh mentions CATALOG_BASE_URL
+PASS AC-8 flow-check.sh mentions SUBSCRIPTION_BASE_URL
+PASS AC-8 http://localhost:8082/api/v1/genres echoes X-Correlation-Id
+PASS AC-8 http://localhost:8083/api/v1/plans echoes X-Correlation-Id
+PASS AC-8 http://localhost:8080/actuator/health echoes X-Correlation-Id
+PASS AC-9 no new dependency in any pom.xml
+PASS AC-9 no caller of record(...) outside the Audit* classes
+TOTAL: 18 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 55 passed, 0 failed
+VERIFY FULL: PASS
+Tests: tests 0 failures 0 errors 0 skipped 0 {}

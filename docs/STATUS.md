@@ -27,6 +27,7 @@ scripts/demo-reset.sh
 |---|---|---|
 | 01-safety-net | done: tag `v1.0-demo` on `8556170`; `scripts/flow-check.sh` (46 checks) run by `scripts/verify.sh`; Fallback section above | `work/done/01-safety-net/result.md`, `docs/evidence/run-01-safety-net.txt` |
 | 02-flyway | done: Flyway V1 in all three services, Hibernate validates; release 1 volumes baseline unchanged (proved with the `v1.0-demo` build); TD-01 repaid; ADR-005 | `work/done/02-flyway/result.md`, `docs/evidence/run-02-flyway.txt` |
+| 03-audit-and-correlation | done: append-only `audit_log` (V2) and `GET /api/v1/admin/audit` in all three services; correlation id filter; frontend sends `X-Correlation-Id`/`X-Forwarded-For`; review blocker (commas-only header) fixed | `work/done/03-audit-and-correlation/result.md`, `docs/evidence/run-03-audit-and-correlation.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

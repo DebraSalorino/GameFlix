@@ -9,7 +9,7 @@ numbers below point into it.
 |---|---|---|---|---|---|
 | 01 | 01-safety-net | Tag the release 1 demo, add the re-runnable flow check, record the decisions | 10, 14 | | done |
 | 02 | 02-flyway | Flyway migrations in all three services; Hibernate only validates | 3.1 | 01 | done |
-| 03 | 03-audit-and-correlation | Correlation id, source address and an append-only audit log per service | 3.2 | 02 | active |
+| 03 | 03-audit-and-correlation | Correlation id, source address and an append-only audit log per service | 3.2 | 02 | done |
 | 04 | 04-key-ids-and-service-token | Signing-key ids, `profileId` in `CurrentUser`, the SERVICE role, the jobs switch | 3.3 to 3.6 | 01 | queued |
 | 05 | 05-lockout | Lock an account after ten failed logins | 4.2 | 02, 03 | queued |
 | 06 | 06-refresh-tokens | Rotating refresh tokens and the two sign-in cookies | 4.3, 8.1 | 02 | queued |
