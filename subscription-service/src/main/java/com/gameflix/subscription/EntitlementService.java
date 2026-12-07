@@ -52,6 +52,7 @@ public class EntitlementService {
     private final PlaySessionRepository playSessionRepository;
     private final Clock clock;
     private final long staleSeconds;
+    private final EntitlementOverrideRepository entitlementOverrideRepository;
 
     // A logger writes messages to the application log, tagged with this class's name.
     private static final Logger log = LoggerFactory.getLogger(EntitlementService.class);
@@ -64,6 +65,7 @@ public class EntitlementService {
      * @param clock                  tells the time; tests pass a fixed clock
      * @param staleSeconds           a session not seen for this many seconds no longer counts,
      *                               from {@code gameflix.session.stale-seconds} (default 180, D-21)
+     * @param entitlementOverrideRepository support overrides for one user and one game (run 19)
      */
     // @Value: copies a property from application.properties into the parameter.
     public EntitlementService(CatalogClient catalogClient,
@@ -71,13 +73,15 @@ public class EntitlementService {
                               PlanRepository planRepository,
                               PlaySessionRepository playSessionRepository,
                               Clock clock,
-                              @Value("${gameflix.session.stale-seconds}") long staleSeconds) {
+                              @Value("${gameflix.session.stale-seconds}") long staleSeconds,
+                              EntitlementOverrideRepository entitlementOverrideRepository) {
         this.catalogClient = catalogClient;
         this.subscriptionRepository = subscriptionRepository;
         this.planRepository = planRepository;
         this.playSessionRepository = playSessionRepository;
         this.clock = clock;
         this.staleSeconds = staleSeconds;
+        this.entitlementOverrideRepository = entitlementOverrideRepository;
     }
 
     /**
@@ -110,7 +114,7 @@ public class EntitlementService {
 
         // Condition 5: fewer active sessions than the plan allows (only when starting).
         if (!underSessionLimit(user, plan, now)) {
-            throw new PlayDeniedException(ReasonCode.SESSION_LIMIT, sessionLimitMessage(plan.getConcurrentSessions()));
+            throw new PlayDeniedException(ReasonCode.SESSION_LIMIT, sessionLimitMessage(sessionLimit(plan)));
         }
 
         // All five passed: record the session. Its title is copied so listing needs no Catalog call.
@@ -233,27 +237,37 @@ public class EntitlementService {
      * @param user  the caller
      * @param rules the game's access rules from Catalog
      * @param now   the current moment
-     * @return the user's plan (for the session limit)
+     * @return the user's plan (for the session limit), or null when the user plays through an
+     *         override without a plan that grants access (then the limit is 1)
      * @throws PlayDeniedException with the reason code of the first condition that fails
      */
     private Plan checkConditionsOneToFour(CurrentUser user, CatalogAccessRules rules, Instant now) {
-        // Condition 1: the user's current subscription grants access now (ACTIVE or CANCELED before
-        // the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1).
         Optional<Subscription> foundSubscription =
                 subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(user.userId(), CURRENT_STATUSES);
         Subscription subscription = null;
         if (foundSubscription.isPresent()) {
             subscription = foundSubscription.get();
         }
-        if (!grantsAccess(subscription, now)) {
-            throw new PlayDeniedException(ReasonCode.NO_SUBSCRIPTION, "Subscribe to play this game.");
+        // The plan counts for the session limit only while it gives access.
+        Plan plan = null;
+        if (grantsAccess(subscription, now)) {
+            plan = subscription.getPlan();
         }
-        Plan plan = subscription.getPlan();
 
-        // Condition 2: the plan's tier reaches the game's tier.
-        if (!tierCovers(plan, rules)) {
-            throw new PlayDeniedException(ReasonCode.TIER_TOO_LOW,
-                    "This game is included with " + requiredPlanName(rules) + ". Upgrade to play.");
+        // An unexpired support override for this game makes conditions 1 and 2 pass
+        // (docs/SPEC-R2.md section 7.8); the license and region below still apply.
+        if (!hasOverride(user, rules.gameId(), now)) {
+            // Condition 1: the user's current subscription grants access now (ACTIVE or CANCELED
+            // before the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1).
+            if (plan == null) {
+                throw new PlayDeniedException(ReasonCode.NO_SUBSCRIPTION, "Subscribe to play this game.");
+            }
+
+            // Condition 2: the plan's tier reaches the game's tier.
+            if (!tierCovers(plan, rules)) {
+                throw new PlayDeniedException(ReasonCode.TIER_TOO_LOW,
+                        "This game is included with " + requiredPlanName(rules) + ". Upgrade to play.");
+            }
         }
 
         // Condition 3: the game is inside its licensing window.
@@ -400,7 +414,32 @@ public class EntitlementService {
                 activeSessions = activeSessions + 1;
             }
         }
-        return activeSessions < plan.getConcurrentSessions();
+        return activeSessions < sessionLimit(plan);
+    }
+
+    /**
+     * @param plan the user's plan, or null when playing through an override without one
+     * @return how many sessions may run at once: the plan's number, or 1 without a plan
+     *         (docs/SPEC-R2.md section 7.8)
+     */
+    private static int sessionLimit(Plan plan) {
+        if (plan == null) {
+            return 1;
+        }
+        return plan.getConcurrentSessions();
+    }
+
+    /**
+     * The override check of rule E-3 (docs/SPEC-R2.md section 7.8; REQ-ADM-021): does an
+     * unexpired support override let this user play this game?
+     *
+     * @param user   the caller
+     * @param gameId the game
+     * @param now    the current moment (an override expiring exactly now no longer counts)
+     * @return true when one exists
+     */
+    private boolean hasOverride(CurrentUser user, Long gameId, Instant now) {
+        return entitlementOverrideRepository.existsByUserIdAndGameIdAndExpiresAtAfter(user.userId(), gameId, now);
     }
 
     // ------------------------------------------------------------------ helpers

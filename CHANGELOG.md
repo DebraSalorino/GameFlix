@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Play keeps working through a short Catalog outage (access rules cached for 60 seconds); support overrides can let one user play one game (run 19).
 - Play sessions belong to a profile and device; the playing page keeps the session alive with a heartbeat and stops when access ends; plays appear in History (run 18).
 - Upgrade a plan at once for a prorated (simulated) charge, or switch to a lower plan at renewal (run 17).
 - Plans renew at the end of the period; a failed (simulated) payment gives 7 days of grace with a banner, then access ends until the user pays on "Update payment"; demo time-travel script (run 16).
