@@ -8,6 +8,7 @@ import com.gameflix.web.dto.ProfileInfo;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -129,6 +130,22 @@ class FavoriteButtonsWebTest {
         String html = page(get("/").cookie(new Cookie("gf_token", "T")));
 
         assertFalse(html.contains("action=\"/favorites/"), "no favorite forms without a profile: " + html);
+    }
+
+    /**
+     * Run 13 review. Rule: if the favorites call fails (a 5xx or a timeout), the catalog still
+     * shows, just without favorite buttons.
+     * Sends: GET / signed in; listFavorites throws a ResourceAccessException.
+     * Expects: 200; no form action starting with "/favorites/".
+     */
+    @Test
+    void home_whenFavoritesFail_stillShowsTheCatalog() throws Exception {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(40L, 1));
+        when(catalogClient.listFavorites("T")).thenThrow(new ResourceAccessException("down"));
+
+        String html = page(get("/").cookie(new Cookie("gf_token", "T")));
+
+        assertFalse(html.contains("action=\"/favorites/"), "no favorite forms when the call fails: " + html);
     }
 
     /**

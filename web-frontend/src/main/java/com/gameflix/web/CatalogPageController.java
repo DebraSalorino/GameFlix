@@ -6,12 +6,15 @@ import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
 import com.gameflix.web.dto.PlanInfo;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.ZoneOffset;
@@ -45,6 +48,9 @@ public class CatalogPageController {
     // "Dec 17, 2026", in UTC (the time the schedule uses), with English month names.
     private static final DateTimeFormatter TIER_CHANGE_DATE =
             DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
+
+    // A logger writes messages to the application log, tagged with this class's name.
+    private static final Logger log = LoggerFactory.getLogger(CatalogPageController.class);
 
     private final CatalogClient catalogClient;
     private final SubscriptionClient subscriptionClient;
@@ -201,6 +207,10 @@ public class CatalogPageController {
                 showFavorites = true;
             } catch (HttpClientErrorException.Conflict noProfileSelected) {
                 // 409 "Choose a profile first": no buttons until a profile is chosen.
+            } catch (RestClientException favoritesUnavailable) {
+                // The buttons are extras: if the favorites call fails, browsing still works, just
+                // without them (run 13 review). The page's own calls report real errors.
+                log.warn("Favorites could not be loaded for the catalog page: {}", favoritesUnavailable.getMessage());
             }
         }
         model.addAttribute("showFavorites", showFavorites);

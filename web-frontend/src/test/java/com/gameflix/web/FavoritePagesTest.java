@@ -111,6 +111,19 @@ class FavoritePagesTest {
     }
 
     /**
+     * Run 13 review (SECURITY: no open redirect). Rule: a backslash, a control character or a
+     * "{" placeholder in returnTo is refused.
+     * Sends: POST /favorites/5 with returnTo "/\\evil.example", "/\t/evil.example", "/{gameId}x".
+     * Expects: "redirect:/favorites" each time.
+     */
+    @Test
+    void addFavorite_trickyReturnTo_goesToFavorites() {
+        assertEquals("redirect:/favorites", controller().addFavorite(5L, "/\\evil.example", signedInRequest()));
+        assertEquals("redirect:/favorites", controller().addFavorite(5L, "/\t/evil.example", signedInRequest()));
+        assertEquals("redirect:/favorites", controller().addFavorite(5L, "/{gameId}x", signedInRequest()));
+    }
+
+    /**
      * Rule AC-4 (SECURITY: no open redirect): a returnTo of another site is ignored.
      * Sends: POST /favorites/5 with returnTo "//evil.example" and gf_token=T.
      * Expects: "redirect:/favorites".

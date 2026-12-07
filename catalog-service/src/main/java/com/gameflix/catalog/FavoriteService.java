@@ -95,7 +95,8 @@ public class FavoriteService {
         try {
             favoriteRepository.save(new Favorite(user.profileId(), gameId, user.userId(), now));
         } catch (DataIntegrityViolationException addedAtTheSameMoment) {
-            // A parallel request added the same favorite first: the result is the same.
+            // Best effort: if a parallel request added the same favorite first, the primary key
+            // refuses the second row, and the result is the same.
         }
     }
 

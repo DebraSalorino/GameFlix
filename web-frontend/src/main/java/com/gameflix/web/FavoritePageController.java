@@ -78,6 +78,9 @@ public class FavoritePageController {
             catalogClient.addFavorite(token, gameId);
         } catch (HttpClientErrorException.Conflict noProfileSelected) {
             return "redirect:/profiles";
+        } catch (HttpClientErrorException.NotFound leftTheCatalog) {
+            // The game left the catalog after the page was shown: just go back (run 13 review).
+            return "redirect:" + safeReturnTo(returnTo);
         }
         return "redirect:" + safeReturnTo(returnTo);
     }
@@ -106,14 +109,23 @@ public class FavoritePageController {
 
     /**
      * SECURITY: only a path on this site may be a redirect target ("/..." but not "//...", which a
-     * browser reads as another site), so the form cannot be used to send users elsewhere.
+     * browser reads as another site), so the form cannot be used to send users elsewhere. A
+     * backslash or a control character (a browser may drop a tab and read "/\t/evil" as "//evil")
+     * is refused too, and so is "{", which Spring's "redirect:" would treat as a placeholder
+     * (run 13 review).
      *
      * @param returnTo the form's value, possibly missing
      * @return that path, or {@code /favorites}
      */
     private static String safeReturnTo(String returnTo) {
-        if (returnTo == null || !returnTo.startsWith("/") || returnTo.startsWith("//") || returnTo.contains("\\")) {
+        if (returnTo == null || !returnTo.startsWith("/") || returnTo.startsWith("//")) {
             return "/favorites";
+        }
+        for (int i = 0; i < returnTo.length(); i++) {
+            char c = returnTo.charAt(i);
+            if (c < 0x20 || c == 0x7f || c == '\\' || c == '{' || c == '}') {
+                return "/favorites";
+            }
         }
         return returnTo;
     }

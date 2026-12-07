@@ -199,6 +199,20 @@ class FavoriteServiceTest {
     }
 
     /**
+     * Run 13 review. Rule (SECURITY): remove deletes only a row of the caller's own account.
+     * Sends: remove(user 7, profile 40, game 3) where the row (40, 3) belongs to user 99.
+     * Expects: the row is still there.
+     */
+    @Test
+    void remove_leavesAnotherAccountsRow() {
+        rows.put(new Favorite.Key(PROFILE_ID, 3L), new Favorite(PROFILE_ID, 3L, 99L, NOW));
+
+        favoriteService.remove(CALLER, 3L);
+
+        assertTrue(rows.containsKey(new Favorite.Key(PROFILE_ID, 3L)), "another account's row must stay");
+    }
+
+    /**
      * Rule (spec.md contract, remove "204 either way"): removing a game that is not a favorite
      * does not fail.
      * Sends: remove(profile 40, game 3) with no rows at all.

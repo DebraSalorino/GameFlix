@@ -15,11 +15,11 @@
             <div class="mb-3" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
                 <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
                     <input type="hidden" name="returnTo" th:value="${returnTo}">
-                    <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites</button>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
                 </form>
                 <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
                     <input type="hidden" name="returnTo" th:value="${returnTo}">
-                    <button type="submit" class="btn btn-primary btn-sm">Remove from favorites</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
                 </form>
             </div>
             <p>
