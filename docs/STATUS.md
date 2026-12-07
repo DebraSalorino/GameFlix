@@ -29,6 +29,7 @@ scripts/demo-reset.sh
 | 02-flyway | done: Flyway V1 in all three services, Hibernate validates; release 1 volumes baseline unchanged (proved with the `v1.0-demo` build); TD-01 repaid; ADR-005 | `work/done/02-flyway/result.md`, `docs/evidence/run-02-flyway.txt` |
 | 03-audit-and-correlation | done: append-only `audit_log` (V2) and `GET /api/v1/admin/audit` in all three services; correlation id filter; frontend sends `X-Correlation-Id`/`X-Forwarded-For`; review blocker (commas-only header) fixed | `work/done/03-audit-and-correlation/result.md`, `docs/evidence/run-03-audit-and-correlation.txt` |
 | 04-key-ids-and-service-token | done: `kid` header and two-key `KeyIdJwtDecoder` (rotation in `docs/RUNBOOK.md`); 60-second SERVICE token, accepted only on `/api/v1/internal/**`; `CurrentUser.profileId`; jobs switch | `work/done/04-key-ids-and-service-token/result.md`, `docs/evidence/run-04-key-ids-and-service-token.txt` |
+| 05-lockout | done: 10 wrong passwords in 15 minutes lock an account for 30 minutes (generic 401 on both logins, one bcrypt check always); ACCOUNT_LOCKED audit row; optimistic locking stops parallel logins from losing counts | `work/done/05-lockout/result.md`, `docs/evidence/run-05-lockout.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

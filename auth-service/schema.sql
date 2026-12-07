@@ -18,6 +18,7 @@ CREATE TABLE `users` (
   `failed_login_count` int NOT NULL DEFAULT '0',
   `failed_login_window_start` datetime(6) DEFAULT NULL,
   `locked_until` datetime(6) DEFAULT NULL,
+  `version` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_username` (`username`),
   UNIQUE KEY `uk_users_email` (`email`)
