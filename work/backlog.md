@@ -20,7 +20,7 @@ numbers below point into it.
 | 11 | 11-tier-schedule | A game's tier comes from a schedule | 6.1 | 02 | done |
 | 12 | 12-search | Typo-tolerant, prefix search ordered by relevance | 6.4 | 01 | done |
 | 13 | 13-favorites | Favorites per profile | 6.2 | 04, 10 | done |
-| 14 | 14-play-history | Play history, popular titles, deleting a profile's library | 6.3, 6.5 | 13 | active |
+| 14 | 14-play-history | Play history, popular titles, deleting a profile's library | 6.3, 6.5 | 13 | done |
 | 15 | 15-subscription-states | New statuses, invoices, the current-subscription shape, cancellation | 7.1 to 7.3 | 02 | queued |
 | 16 | 16-renewal-and-grace | Renewal job, grace period, past due, recovery, the grace banner | 7.4, 10 | 04, 15 | queued |
 | 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | queued |

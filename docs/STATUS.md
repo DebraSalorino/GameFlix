@@ -38,6 +38,7 @@ scripts/demo-reset.sh
 | 11-tier-schedule | done: tiers from a schedule (v1.0-demo tiers kept), "Moves to {plan} on {date}" on the game page | `work/done/11-tier-schedule/result.md`, `docs/evidence/run-11-tier-schedule.txt` |
 | 12-search | done: typo-tolerant prefix search, best match first | `work/done/12-search/result.md`, `docs/evidence/run-12-search.txt` |
 | 13-favorites | done: per-profile favorites (API, buttons, Favorites page) | `work/done/13-favorites/result.md`, `docs/evidence/run-13-favorites.txt` |
+| 14-play-history | done: play history and History page, "Popular on GameFlix", profile delete also deletes its library in Catalog | `work/done/14-play-history/result.md`, `docs/evidence/run-14-play-history.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
