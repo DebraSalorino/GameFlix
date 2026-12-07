@@ -1,5 +1,6 @@
 package com.gameflix.catalog;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import com.gameflix.catalog.dto.GamePlayCount;
 import com.gameflix.catalog.dto.GameSummaryResponse;
 import com.gameflix.catalog.dto.PlayHistoryResponse;
@@ -159,6 +160,30 @@ class PlayHistoryServiceTest {
         assertEquals(2, row.getPlayCount());
         assertEquals(NOW, row.getLastPlayedAt());
         assertEquals(EARLIER, row.getFirstPlayedAt());
+    }
+
+    /**
+     * Run 14 review. Rule: two first plays at the same moment do not fail; the second counts as a
+     * repeat play.
+     * Sends: recordPlay where findById first finds nothing, the insert hits the primary key
+     * (DataIntegrityViolationException), and a second findById finds the row saved by the other
+     * request (count 1, first played EARLIER).
+     * Expects: no exception; the row is saved with play_count 2 and lastPlayedAt NOW.
+     */
+    @Test
+    void firstPlayRace_countsAsRepeat() {
+        stubGames(visibleGame(3L, "Ember Wastes Run"));
+        PlayHistory savedByTheOther = new PlayHistory(PROFILE_ID, 3L, USER_ID, EARLIER);
+        when(playHistoryRepository.findById(new PlayHistory.Key(PROFILE_ID, 3L)))
+                .thenReturn(Optional.empty(), Optional.of(savedByTheOther));
+        when(playHistoryRepository.save(any(PlayHistory.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"))
+                .thenAnswer(call -> call.getArgument(0));
+
+        playHistoryService.recordPlay(CALLER, 3L);
+
+        assertEquals(2, savedByTheOther.getPlayCount());
+        assertEquals(NOW, savedByTheOther.getLastPlayedAt());
     }
 
     /**

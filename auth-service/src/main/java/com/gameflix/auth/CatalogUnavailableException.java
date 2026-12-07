@@ -14,4 +14,13 @@ public class CatalogUnavailableException extends RuntimeException {
     public CatalogUnavailableException() {
         super("Profiles cannot be deleted right now. Please try again later.");
     }
+
+    /**
+     * Creates the exception with a fixed message and the failure that caused it (for the log).
+     *
+     * @param cause what went wrong when calling Catalog
+     */
+    public CatalogUnavailableException(Throwable cause) {
+        super("Profiles cannot be deleted right now. Please try again later.", cause);
+    }
 }

@@ -2,8 +2,9 @@
 
 1. **Recording a play needs an existing game**, visible or not (a session may have started just
    before a license ended); an unknown id → 404. (D-93)
-2. **Repeated plays update the row read-then-save**; two plays of the same game by the same
-   profile at the same instant could count once. Subscription records one play per session start
+2. **Repeated plays update the row read-then-save**; two repeat plays of the same game by the
+   same profile at the same instant could count once. Two simultaneous *first* plays would hit the
+   primary key: the second is caught and counted as a repeat (run 14 review). Subscription records one play per session start
    (run 18), so this is rare. (D-93; TECH_DEBT)
 3. **Popular** counts never-played games as 0 and breaks ties by newest release, then id; hidden
    games are never shown. (D-93)

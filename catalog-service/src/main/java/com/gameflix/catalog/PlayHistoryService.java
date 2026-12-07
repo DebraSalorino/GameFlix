@@ -3,6 +3,7 @@ package com.gameflix.catalog;
 import com.gameflix.catalog.dto.GamePlayCount;
 import com.gameflix.catalog.dto.GameSummaryResponse;
 import com.gameflix.catalog.dto.PlayHistoryResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,17 +67,25 @@ public class PlayHistoryService {
         }
         Instant now = clock.instant();
 
-        Optional<PlayHistory> existing = playHistoryRepository.findById(new PlayHistory.Key(user.profileId(), gameId));
-        // SECURITY: the row must belong to this account; profile ids are signed by Auth, so this
-        // is a second check, not the only one.
+        PlayHistory.Key key = new PlayHistory.Key(user.profileId(), gameId);
+        Optional<PlayHistory> existing = playHistoryRepository.findById(key);
+        if (existing.isEmpty()) {
+            try {
+                playHistoryRepository.save(new PlayHistory(user.profileId(), gameId, user.userId(), now));
+                return;
+            } catch (DataIntegrityViolationException firstPlayAtTheSameMoment) {
+                // A parallel request saved the first play just before (run 14 review): count this
+                // one as a repeat instead of failing.
+                existing = playHistoryRepository.findById(key);
+            }
+        }
+        // SECURITY: only a row of this very account is counted. Profile ids are signed by Auth and
+        // never reused, so another account's row cannot really occur; if it did, this play would
+        // be dropped on purpose rather than added to someone else's history.
         if (existing.isPresent() && existing.get().getUserId().equals(user.userId())) {
             PlayHistory row = existing.get();
             row.recordPlay(now);
             playHistoryRepository.save(row);
-            return;
-        }
-        if (existing.isEmpty()) {
-            playHistoryRepository.save(new PlayHistory(user.profileId(), gameId, user.userId(), now));
         }
     }
 

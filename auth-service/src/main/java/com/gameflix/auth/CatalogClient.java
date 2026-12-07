@@ -1,12 +1,16 @@
 package com.gameflix.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -28,21 +32,40 @@ import java.time.Duration;
 @Component
 public class CatalogClient {
 
+    // A logger writes messages to the application log, tagged with this class's name.
+    private static final Logger log = LoggerFactory.getLogger(CatalogClient.class);
+
     private final RestClient restClient;
 
     /**
      * @param catalogBaseUrl for example http://localhost:8082, or http://catalog-service:8082 in Compose
      */
-    // @Value: copies a property from application.properties into the parameter.
+    // @Value: copies a property from application.properties into the parameter. @Autowired: with
+    // two constructors, this is the one Spring uses.
+    @Autowired
     public CatalogClient(@Value("${gameflix.catalog.base-url}") String catalogBaseUrl) {
-        // Short timeouts: a stuck Catalog makes the delete fail quickly with 503 instead of hanging.
+        this(catalogBaseUrl, RestClient.builder().requestFactory(timeouts()));
+    }
+
+    /**
+     * Builds the client from a prepared builder; tests pass one bound to a fake server.
+     *
+     * @param catalogBaseUrl the Catalog address
+     * @param builder        a RestClient builder (with its request factory already set)
+     */
+    CatalogClient(String catalogBaseUrl, RestClient.Builder builder) {
+        this.restClient = builder.baseUrl(catalogBaseUrl).build();
+    }
+
+    /**
+     * @return a request factory with short timeouts, so a stuck Catalog makes the delete fail
+     *         quickly with 503 instead of hanging
+     */
+    private static SimpleClientHttpRequestFactory timeouts() {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = RestClient.builder()
-                .baseUrl(catalogBaseUrl)
-                .requestFactory(requestFactory)
-                .build();
+        return requestFactory;
     }
 
     /**
@@ -74,8 +97,15 @@ public class CatalogClient {
             }
             call.retrieve().toBodilessEntity();
         } catch (RestClientException catalogProblem) {
-            // Unreachable, too slow, or an error answer: the profile must not be deleted.
-            throw new CatalogUnavailableException();
+            // Unreachable, too slow, or an error answer: the profile must not be deleted. The log
+            // line tells "Catalog is down" apart from, say, a 401 during a key rotation; it holds
+            // no token or body (run 14 review).
+            String what = catalogProblem.getClass().getSimpleName();
+            if (catalogProblem instanceof RestClientResponseException answered) {
+                what = "HTTP " + answered.getStatusCode().value();
+            }
+            log.warn("Catalog refused or did not answer the library delete for profile {}: {}", profileId, what);
+            throw new CatalogUnavailableException(catalogProblem);
         }
     }
 
