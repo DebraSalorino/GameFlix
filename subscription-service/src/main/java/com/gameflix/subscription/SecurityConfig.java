@@ -12,6 +12,7 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
@@ -36,7 +37,6 @@ import java.util.List;
 // @Configuration: this class declares beans (shared objects Spring creates and injects).
 @Configuration
 public class SecurityConfig {
-
 
     /**
      * Defines the security rules for every HTTP request.
@@ -68,7 +68,10 @@ public class SecurityConfig {
                         // SECURITY: the health check is public for Docker; only health is exposed.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // SECURITY: everything else (checkout, payment, sessions) needs a valid token.
-                        .anyRequest().authenticated())
+                        // SECURITY: every other path needs a USER or ADMIN token. A SERVICE token
+                        // (calls with no user, D-71) is accepted only on the internal paths above,
+                        // so it can never act as a user (run 04 review).
+                        .anyRequest().hasAnyRole("USER", "ADMIN"))
                 // SECURITY: read "Authorization: Bearer <jwt>", check it with the JwtDecoder bean,
                 // then turn the verified token into a CurrentUser with the converter below.
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(currentUserConverter())))
@@ -125,6 +128,12 @@ public class SecurityConfig {
                 throw new IllegalStateException(
                         "JWT_PREVIOUS_SECRET is set but JWT_PREVIOUS_KEY_ID is not. Set both or neither.");
             }
+            // SECURITY: the same id twice would send every old token to the new key, signing
+            // everybody out without a warning; stop instead (run 04 review).
+            if (previousKeyId.equals(keyId)) {
+                throw new IllegalStateException(
+                        "JWT_PREVIOUS_KEY_ID must differ from JWT_KEY_ID. Give the new key a new id.");
+            }
             previousKey = toHmacKey(previousSecret, "gameflix.jwt.previous-secret");
         }
         return new KeyIdJwtDecoder(jwtSecretKey, keyId, previousKey, previousKeyId);
@@ -167,7 +176,17 @@ public class SecurityConfig {
     private Converter<Jwt, AbstractAuthenticationToken> currentUserConverter() {
         // The lambda below runs once per request, after the signature, issuer and expiry passed.
         return jwt -> {
-            CurrentUser user = CurrentUser.from(jwt);
+            // SECURITY: a signed token with an unreadable sub or profileId, or no role, is refused
+            // with 401 (an AuthenticationException) instead of failing with 500 (run 04 review).
+            CurrentUser user;
+            try {
+                user = CurrentUser.from(jwt);
+            } catch (NumberFormatException badNumber) {
+                throw new InvalidBearerTokenException("The token's claims cannot be read");
+            }
+            if (user.role() == null) {
+                throw new InvalidBearerTokenException("The token has no role");
+            }
             List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.role()));
             // "Pre-authenticated": the Auth Service already checked the password; this service only
             // trusts its signed token. The token itself is kept as the credentials.

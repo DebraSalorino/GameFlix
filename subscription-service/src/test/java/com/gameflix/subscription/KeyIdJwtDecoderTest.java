@@ -112,7 +112,8 @@ class KeyIdJwtDecoderTest {
     @Test
     void previousKid_isRefusedWhenNotConfigured() {
         KeyIdJwtDecoder decoder = new KeyIdJwtDecoder(currentKey, "k1", null, null);
-        String token = sign(previousKey, "k0", "gameflix-auth", Instant.now().plusSeconds(900));
+        // Signed with the CURRENT key, so only the kid rule can refuse it (run 04 review).
+        String token = sign(currentKey, "k0", "gameflix-auth", Instant.now().plusSeconds(900));
 
         assertThrows(BadJwtException.class, () -> decoder.decode(token));
     }
@@ -227,5 +228,33 @@ class KeyIdJwtDecoderTest {
         NimbusJwtEncoder encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(
                 new OctetSequenceKey.Builder(key).keyID(kid).build())));
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    /**
+     * Rule AC-4 on the previous-key path (run 04 review): an expired token is refused even when
+     * its kid selects the previous key.
+     * Sends: a k0 token signed with the previous key, issued 1000 s ago and expired 100 s ago.
+     * Expects: a JwtException.
+     */
+    @Test
+    void expiredToken_isRefusedOnPreviousKeyToo() {
+        KeyIdJwtDecoder decoder = new KeyIdJwtDecoder(currentKey, "k1", previousKey, "k0");
+        String token = sign(previousKey, "k0", "gameflix-auth",
+                Instant.now().minusSeconds(1000), Instant.now().minusSeconds(100));
+
+        assertThrows(JwtException.class, () -> decoder.decode(token));
+    }
+
+    /**
+     * Rule AC-4 on the previous-key path: a wrong issuer is refused there too.
+     * Sends: a k0 token signed with the previous key but with iss "evil".
+     * Expects: a JwtException.
+     */
+    @Test
+    void wrongIssuer_isRefusedOnPreviousKeyToo() {
+        KeyIdJwtDecoder decoder = new KeyIdJwtDecoder(currentKey, "k1", previousKey, "k0");
+        String token = sign(previousKey, "k0", "evil", Instant.now().plusSeconds(900));
+
+        assertThrows(JwtException.class, () -> decoder.decode(token));
     }
 }

@@ -3,7 +3,7 @@ package com.gameflix.subscription;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Who is calling: the three facts this service needs from the verified token.
+ * Who is calling: the facts this service needs from the verified token.
  *
  * <p>Where it sits: after Spring Security has verified the token, the converter in
  * {@link SecurityConfig} calls {@link #from(Jwt)} once and stores the result as the request's
@@ -13,9 +13,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * <p>Satisfies docs/SPEC.md section 11, rule E-1 (claims read in exactly one place; adding
  * profiles later is one field and one line here) and section 4 (token claims).
  *
- * @param userId the user's id, from {@code sub}
- * @param role   "USER" or "ADMIN", from {@code role}
- * @param region    "US", "EU" or "UK", from {@code region} (null if a token ever lacks it)
+ * @param userId    the user's id, from {@code sub}
+ * @param role      "USER", "ADMIN" or "SERVICE", from {@code role}
+ * @param region    "US", "EU" or "UK", from {@code region} (null if a token lacks it, e.g. SERVICE)
  * @param profileId the selected profile, from {@code profileId}; null when no profile is selected
  *                  (docs/SPEC-R2.md section 3.4; no endpoint uses it before the profiles runs)
  */

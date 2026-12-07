@@ -25,6 +25,11 @@ NON_SECRET_DEFAULTS=(
 # Refuse to replace real secrets (and with them access to an existing database volume):
 # only append what is missing.
 if [ -f "$ENV_FILE" ]; then
+  # If the last line has no line break, add one first, so an appended key never sticks to the
+  # last value (run 04 review).
+  if [ -s "$ENV_FILE" ] && [ -n "$(tail -c1 "$ENV_FILE")" ]; then
+    echo >> "$ENV_FILE"
+  fi
   added=0
   for setting in "${NON_SECRET_DEFAULTS[@]}"; do
     key="${setting%%=*}"

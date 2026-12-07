@@ -32,9 +32,9 @@ would make Auth a single point of failure and add a network hop to every page.
 ## Update (2026-12-07, run 04, SPEC-R2 3.3 to 3.5)
 - Every token header now carries `kid` (`JWT_KEY_ID`, default `k1`). Catalog and Subscription
   check tokens with `KeyIdJwtDecoder`, which accepts the current key or, during a rotation, the
-  previous one (`JWT_PREVIOUS_SECRET`, `JWT_PREVIOUS_KEY_ID`); an unknown `kid` is 401. This
-  repays the "rotating the secret means restarting all three together" consequence above:
-  `docs/RUNBOOK.md` describes a rotation without signing anyone out of those services.
+  previous one (`JWT_PREVIOUS_SECRET`, `JWT_PREVIOUS_KEY_ID`); an unknown `kid` is 401. The
+  services are still restarted together, but users are no longer signed out of Catalog and
+  Subscription by a rotation (`docs/RUNBOOK.md`).
 - Auth can sign a 60-second SERVICE token for calls with no user (D-71); only
-  `/api/v1/internal/**` accepts it.
+  `/api/v1/internal/**` accepts it — every other authenticated path requires USER or ADMIN.
 

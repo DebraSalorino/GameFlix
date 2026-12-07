@@ -135,4 +135,16 @@ class InternalPathSecurityTest {
                 new OctetSequenceKey.Builder(jwtSecretKey).keyID("k1").build())));
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
+
+    /**
+     * Rule (D-71, run 04 review): a SERVICE token works only on /api/v1/internal/**; it can never
+     * act as a user on an ordinary signed-in endpoint.
+     * Sends: GET /api/v1/games/1/access-rules with a SERVICE token.
+     * Expects: 403.
+     */
+    @Test
+    void serviceToken_onUserEndpoint_returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/games/1/access-rules").header("Authorization", "Bearer " + signToken("SERVICE")))
+                .andExpect(status().isForbidden());
+    }
 }

@@ -94,7 +94,10 @@ public class SecurityConfig {
                         // (the audit log now; account administration later) need role ADMIN.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // SECURITY: everything else, including /api/users/me, needs a valid token.
-                        .anyRequest().authenticated())
+                        // SECURITY: every other path needs a USER or ADMIN token. A SERVICE token
+                        // (calls with no user, D-71) is accepted only on the internal paths above,
+                        // so it can never act as a user (run 04 review).
+                        .anyRequest().hasAnyRole("USER", "ADMIN"))
                 // SECURITY: read "Authorization: Bearer <jwt>" and check it with the JwtDecoder bean.
                 // The converter below turns the token's "role" claim into ROLE_USER or ROLE_ADMIN,
                 // which hasRole("ADMIN") checks (docs/SPEC-R2.md section 3.2).

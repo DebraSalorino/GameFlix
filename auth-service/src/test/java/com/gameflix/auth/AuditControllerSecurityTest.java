@@ -167,4 +167,15 @@ class AuditControllerSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid input"));
     }
+
+    /**
+     * Rule (D-71, run 04 review): a SERVICE token cannot act as a user in the Auth Service.
+     * Sends: GET /api/users/me with a SERVICE token.
+     * Expects: 403 (refused by security before any controller).
+     */
+    @Test
+    void serviceToken_onUserEndpoint_returns403() throws Exception {
+        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + signToken("SERVICE")))
+                .andExpect(status().isForbidden());
+    }
 }
