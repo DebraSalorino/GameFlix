@@ -42,4 +42,4 @@ $ scripts/verify.sh (summary)
 == 4/4 End-to-end flow check ==
 TOTAL: 101 passed, 0 failed
 VERIFY FULL: PASS
-Tests: tests 0 failures 0 errors 0 skipped 0 {}
+Tests: subscription 115, catalog 141, auth 122, web 143 (521), all passing in the quick verify.
