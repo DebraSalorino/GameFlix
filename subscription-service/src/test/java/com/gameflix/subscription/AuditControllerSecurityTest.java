@@ -1,5 +1,7 @@
 package com.gameflix.subscription;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.mockito.Mockito.verify;
 import com.gameflix.subscription.dto.AuditPageResponse;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.BeforeEach;
@@ -134,5 +136,31 @@ class AuditControllerSecurityTest {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         NimbusJwtEncoder encoder = new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    /**
+     * Rule (SPEC-R2 3.2): with no parameters the first page of 50 is asked for.
+     * Sends: GET /api/v1/admin/audit with an ADMIN token and no page or size.
+     * Expects: 200 and AuditService.listPage(0, 50).
+     */
+    @Test
+    void audit_withoutParameters_asksForFirstPageOf50() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/audit").header("Authorization", "Bearer " + signToken("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(auditService).listPage(0, 50);
+    }
+
+    /**
+     * EDGE CASE: a page size above 50 is refused.
+     * Sends: GET /api/v1/admin/audit?size=51 with an ADMIN token.
+     * Expects: 400 {"message":"Invalid input",...}.
+     */
+    @Test
+    void audit_withSizeAbove50_returns400() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/audit").param("size", "51")
+                        .header("Authorization", "Bearer " + signToken("ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid input"));
     }
 }

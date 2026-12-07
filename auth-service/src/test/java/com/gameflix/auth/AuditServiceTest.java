@@ -1,5 +1,11 @@
 package com.gameflix.auth;
 
+import static org.mockito.Mockito.when;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import com.gameflix.auth.dto.AuditPageResponse;
+import com.gameflix.auth.dto.AuditEntryResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -175,5 +181,66 @@ class AuditServiceTest {
         assertNull(saved.getSourceIp());
         assertNull(saved.getBeforeJson());
         assertNull(saved.getAfterJson());
+    }
+
+    /**
+     * Rule (review of run 03): secrets are refused at any depth, not only top-level keys.
+     * Sends: after = {"user": {"passwordHash": "x"}}.
+     * Expects: IllegalArgumentException and nothing saved.
+     */
+    @Test
+    void record_withNestedSecret_throwsAndSavesNothing() {
+        Map<String, Object> nested = new HashMap<>();
+        nested.put("user", Map.of("passwordHash", "x"));
+
+        assertThrows(IllegalArgumentException.class, () -> auditService.record(
+                new AuditActor(1L, "ADMIN"), "USER_UPDATED", "USER", "9", AuditOutcome.SUCCESS, null, nested));
+
+        verify(repository, never()).save(any());
+    }
+
+    /**
+     * Rule (review of run 03): every entry needs an actor.
+     * Sends: record(...) with a null actor.
+     * Expects: IllegalArgumentException and nothing saved.
+     */
+    @Test
+    void record_withoutActor_throwsAndSavesNothing() {
+        assertThrows(IllegalArgumentException.class, () -> auditService.record(
+                null, "GAME_UPDATED", "GAME", "7", AuditOutcome.SUCCESS, null, null));
+
+        verify(repository, never()).save(any());
+    }
+
+    /**
+     * Rule (SPEC-R2 3.2): the admin page lists entries newest first, copying every column.
+     * Sends: listPage(1, 2) with the repository returning one entry on page 1 of a 3-entry log.
+     * Expects: the repository asked for page 1 of size 2 newest first, and every field copied.
+     */
+    @Test
+    void listPage_asksNewestFirstAndCopiesEveryField() {
+        AuditLogEntry entry = new AuditLogEntry(FIXED_NOW, 1L, "ADMIN", "GAME_UPDATED", "GAME", "7",
+                AuditOutcome.DENIED, "203.0.113.7", "corr-123", "{\"a\":1}", "{\"a\":2}");
+        when(repository.findAllByOrderByOccurredAtDescIdDesc(PageRequest.of(1, 2)))
+                .thenReturn(new PageImpl<>(List.of(entry), PageRequest.of(1, 2), 3));
+
+        AuditPageResponse page = auditService.listPage(1, 2);
+
+        assertEquals(1, page.page());
+        assertEquals(2, page.size());
+        assertEquals(3, page.totalElements());
+        assertEquals(2, page.totalPages());
+        AuditEntryResponse row = page.content().get(0);
+        assertEquals(FIXED_NOW, row.occurredAt());
+        assertEquals(1L, row.actorUserId());
+        assertEquals("ADMIN", row.actorRole());
+        assertEquals("GAME_UPDATED", row.action());
+        assertEquals("GAME", row.resourceType());
+        assertEquals("7", row.resourceId());
+        assertEquals("DENIED", row.outcome());
+        assertEquals("203.0.113.7", row.sourceIp());
+        assertEquals("corr-123", row.correlationId());
+        assertEquals("{\"a\":1}", row.beforeJson());
+        assertEquals("{\"a\":2}", row.afterJson());
     }
 }

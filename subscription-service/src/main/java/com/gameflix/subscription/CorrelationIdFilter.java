@@ -47,6 +47,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
     private static final Pattern IPV6 = Pattern.compile("[0-9A-Fa-f:]{2,45}");
 
+    // The audit_log.source_ip column holds at most 45 characters (the longest IPv6 text).
+    private static final int MAX_SOURCE_IP_LENGTH = 45;
+
     /**
      * Stores the correlation id and source address on the request, then lets it continue.
      *
@@ -67,8 +70,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         String sourceIp = request.getRemoteAddr();
         String forwardedFor = request.getHeader(FORWARDED_FOR_HEADER);
         if (forwardedFor != null) {
-            // "browser, proxy1, proxy2": the first entry is the original client.
-            String firstEntry = forwardedFor.split(",")[0].trim();
+            // "browser, proxy1, proxy2": the first entry is the original client. The limit -1
+            // keeps empty entries, so a header of only commas gives "" here instead of failing.
+            String firstEntry = forwardedFor.split(",", -1)[0].trim();
             if (looksLikeIpAddress(firstEntry)) {
                 // SECURITY: anyone who can reach this service directly can send this header, so
                 // the address is a record, not a proof (docs/TECH_DEBT.md).
@@ -76,6 +80,13 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
             }
         }
 
+        // Never store more than the column holds (an IPv6 address with a zone id can be longer).
+        if (sourceIp != null && sourceIp.length() > MAX_SOURCE_IP_LENGTH) {
+            sourceIp = sourceIp.substring(0, MAX_SOURCE_IP_LENGTH);
+        }
+
+        // Hand both values to the rest of this request (AuditService reads them), and tell the
+        // caller which id this request was logged under.
         request.setAttribute(CORRELATION_ID_ATTRIBUTE, correlationId);
         request.setAttribute(SOURCE_IP_ATTRIBUTE, sourceIp);
         response.setHeader(CORRELATION_ID_HEADER, correlationId);
@@ -84,6 +95,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     }
 
     /**
+     * Checks the shape of an address taken from a header, so only something that looks like an
+     * address reaches the audit log (docs/SPEC-R2.md section 3.2, D-81).
+     *
      * @param value a candidate address
      * @return true if it is shaped like an IPv4 or IPv6 address
      */

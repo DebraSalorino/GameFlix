@@ -110,6 +110,9 @@ public class AuditLogEntry {
         this.afterJson = afterJson;
     }
 
+    // The getters below are read by AuditService.listPage to build AuditEntryResponse
+    // (docs/SPEC-R2.md section 3.2); there are no setters, because a row never changes.
+
     /** @return the database id */
     public Long getId() {
         return id;

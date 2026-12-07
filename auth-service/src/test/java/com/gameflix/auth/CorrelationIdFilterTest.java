@@ -136,4 +136,21 @@ class CorrelationIdFilterTest {
 
         assertEquals("192.0.2.9", request.getAttribute(CorrelationIdFilter.SOURCE_IP_ATTRIBUTE));
     }
+
+    /**
+     * EDGE CASE (review of run 03): a header of only commas must not break the request.
+     * Sends: X-Forwarded-For "," with remote address 192.0.2.9.
+     * Expects: the request continues and the source address falls back to 192.0.2.9.
+     */
+    @Test
+    void commasOnlyForwardedFor_fallsBackToRemoteAddr() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("192.0.2.9");
+        request.addHeader("X-Forwarded-For", ",");
+
+        MockHttpServletResponse response = runFilter(request);
+
+        assertEquals("192.0.2.9", request.getAttribute(CorrelationIdFilter.SOURCE_IP_ATTRIBUTE));
+        assertNotNull(response.getHeader(HEADER));
+    }
 }

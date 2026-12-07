@@ -37,6 +37,7 @@ public class AuditController {
     // @Valid @ModelAttribute: build the record from the query parameters and check its rules.
     @GetMapping("/api/v1/admin/audit")
     public AuditPageResponse listAudit(@Valid @ModelAttribute AuditPageParams params) {
+        // Parameters that were not sent mean the first page of 50 (docs/SPEC-R2.md section 3.2).
         int page = 0;
         if (params.page() != null) {
             page = params.page();

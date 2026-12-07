@@ -11,6 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,11 +59,17 @@ public class AuditService {
      * @param outcome      SUCCESS or DENIED
      * @param before       the changed fields before the action, or null
      * @param after        the changed fields after the action, or null
-     * @throws IllegalArgumentException if before or after has a key naming a password, hash,
-     *                                  token or secret (nothing is saved)
+     * @throws IllegalArgumentException if the actor is missing, or before or after has a key (at
+     *                                  any depth, or a null key) naming a password, hash, token or
+     *                                  secret (nothing is saved)
      */
     public void record(AuditActor actor, String action, String resourceType, String resourceId,
                        AuditOutcome outcome, Map<String, Object> before, Map<String, Object> after) {
+        // Every entry needs an actor; a job passes AuditActor.system().
+        if (actor == null) {
+            throw new IllegalArgumentException("An audit entry needs an actor");
+        }
+
         // SECURITY: refuse secrets before anything is written.
         rejectSensitiveKeys(before);
         rejectSensitiveKeys(after);
@@ -76,6 +83,7 @@ public class AuditService {
             sourceIp = (String) request.getAttribute(CorrelationIdFilter.SOURCE_IP_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         }
 
+        // Build the row (time from the clock, maps as JSON text) and insert it.
         AuditLogEntry entry = new AuditLogEntry(clock.instant(), actor.userId(), actor.role(), action,
                 resourceType, resourceId, outcome, sourceIp, correlationId, toJson(before), toJson(after));
         repository.save(entry);
@@ -89,7 +97,9 @@ public class AuditService {
      * @return the page
      */
     public AuditPageResponse listPage(int page, int size) {
+        // Ask the repository for one page, newest first.
         Page<AuditLogEntry> entries = repository.findAllByOrderByOccurredAtDescIdDesc(PageRequest.of(page, size));
+        // Copy each entity into a response record (entities never leave the service).
         List<AuditEntryResponse> content = new ArrayList<>();
         for (AuditLogEntry entry : entries.getContent()) {
             content.add(new AuditEntryResponse(entry.getId(), entry.getOccurredAt(), entry.getActorUserId(),
@@ -101,24 +111,42 @@ public class AuditService {
     }
 
     /**
-     * @param fields the before or after fields, or null
-     * @throws IllegalArgumentException if a key names a password, hash, token or secret
+     * SECURITY: makes sure no password, hash, token or secret can reach the audit log
+     * (docs/SPEC-R2.md section 3.2, D-81). It looks at every key, including keys of maps nested
+     * inside the values and of maps inside lists.
+     *
+     * @param fields the before or after fields (or a nested value), or null
+     * @throws IllegalArgumentException if a key is null or names a password, hash, token or secret
      */
-    private void rejectSensitiveKeys(Map<String, Object> fields) {
-        if (fields == null) {
+    private void rejectSensitiveKeys(Object fields) {
+        // A nested map: check each key, then look inside each value.
+        if (fields instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> field : map.entrySet()) {
+                if (field.getKey() == null) {
+                    throw new IllegalArgumentException("Audit fields must have names");
+                }
+                String lowerKey = field.getKey().toString().toLowerCase(Locale.ROOT);
+                for (String forbidden : FORBIDDEN_KEY_PARTS) {
+                    if (lowerKey.contains(forbidden)) {
+                        throw new IllegalArgumentException("Audit fields must not contain secrets: " + field.getKey());
+                    }
+                }
+                rejectSensitiveKeys(field.getValue());
+            }
             return;
         }
-        for (String key : fields.keySet()) {
-            String lowerKey = key.toLowerCase(Locale.ROOT);
-            for (String forbidden : FORBIDDEN_KEY_PARTS) {
-                if (lowerKey.contains(forbidden)) {
-                    throw new IllegalArgumentException("Audit fields must not contain secrets: " + key);
-                }
+        // A list: look inside each element. Anything else (text, numbers, null) has no keys.
+        if (fields instanceof Collection<?> list) {
+            for (Object element : list) {
+                rejectSensitiveKeys(element);
             }
         }
     }
 
     /**
+     * Writes the before or after fields as JSON text with Spring Boot's mapper, for the
+     * {@code before_json} and {@code after_json} columns (docs/SPEC-R2.md section 3.2).
+     *
      * @param fields the fields to write, or null
      * @return them as a JSON object, or null
      */
