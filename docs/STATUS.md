@@ -45,6 +45,7 @@ scripts/demo-reset.sh
 | 18-sessions-and-heartbeat | done: sessions per profile and device, heartbeat re-checking access, stale sessions closed, plays recorded in History | `work/done/18-sessions-and-heartbeat/result.md`, `docs/evidence/run-18-sessions-and-heartbeat.txt` |
 | 19-cache-and-overrides | done: 60-second access-rules cache (play survives a short Catalog outage), entitlement overrides | `work/done/19-cache-and-overrides/result.md`, `docs/evidence/run-19-cache-and-overrides.txt` |
 | 20-admin-catalog | done: administrator catalog and tier-schedule pages, audited; flow-check cache step pauses Catalog (D-101) | `work/done/20-admin-catalog/result.md`, `docs/evidence/run-20-admin-catalog.txt` |
+| 21-admin-accounts | done: administrator account search, region, unlock, cancel, overrides; audited | `work/done/21-admin-accounts/result.md`, `docs/evidence/run-21-admin-accounts.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

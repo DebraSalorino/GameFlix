@@ -1,0 +1,67 @@
+Run 21-admin-accounts evidence. 2026-12-07 18:14 EST.
+
+$ scripts/verify.sh (full, after the review fixes)
+PASS game page signed out: found "This game needs the Premium plan or higher."
+PASS game page, no plan: found "You do not have a plan yet."
+PASS plans in region currency: found "14.99 EUR per month"
+PASS account plan: found "Premium (MONTHLY, EUR)"
+PASS plan covers tier: found "Included in your plan"
+PASS plan too low: found "Upgrade to Ultimate to play"
+PASS session limit message: found "Your plan allows 2 people playing at once. End another session to continue."
+PASS plans link: found "See the plans"
+PASS plans page marks the current plan: found "Current plan"
+PASS plan canceled: 302 -> http://localhost:8081/account?canceled
+PASS account shows the canceled plan: found "CANCELED"
+PASS user without a plan registers: 302 -> http://localhost:8081/login?registered
+PASS user without a plan signs in: 302 -> http://localhost:8081/
+PASS no plan, no override: tier-3 game refused: found "Subscribe to play this game."
+PASS administrator finds the user: matched /^/admin/accounts/[0-9]+$/
+PASS administrator creates an override: matched /overrideCreated/
+PASS override expiry shown as typed (UTC): found "2031-06-15T12:30"
+PASS user without a plan plays through the override: found "Now playing Starfall Cartographers"
+TOTAL: 130 passed, 0 failed
+VERIFY FULL: PASS
+
+$ module tests
+tests 761 failures 0 errors 0 skipped 0 {'subscription-service': 211, 'catalog-service': 182, 'auth-service': 146, 'web-frontend': 222}
+
+$ docker compose ps
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/21-admin-accounts/acceptance.sh
+PASS contract: auth-service/src/main/java/com/gameflix/auth/RequestRefusedException.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AdminAccountService.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AdminAccountController.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/AdminAccountResponse.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/RegionChangeRequest.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/AdminSubscriptionService.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/AdminSubscriptionController.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/OverrideRequest.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/OverrideResponse.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/AdminSubscriptionView.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/AdminAccountPageController.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AdminAccount.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AccountOverride.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AdminSubscriptionView.java exists
+PASS contract: web-frontend/src/main/resources/templates/admin/accounts.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/accounts.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/accounts.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/account.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/account.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/account.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/index.html links to /admin/accounts
+PASS AC-3: auth-service/src/main/java/com/gameflix/auth/SecurityConfig.java restricts /api/v1/admin/** to ADMIN
+PASS AC-3: subscription-service/src/main/java/com/gameflix/subscription/AdminSubscriptionController.java has the 405 message
+PASS AC-5: scripts/flow-check.sh has the admin/accounts override step
+PASS records: docs/walkthroughs/admin-accounts.md exists
+PASS records: DECISION_LOG.md has a new row for run 21
+PASS live: GET http://localhost:8080/api/v1/admin/accounts?query=ab without a token is 401
+PASS live: GET http://localhost:8083/api/v1/admin/overrides?userId=1 without a token is 401
+PASS live: register and sign in a throwaway USER
+PASS live: GET http://localhost:8080/api/v1/admin/accounts?query=ab with a USER token is 403
+PASS live: GET http://localhost:8083/api/v1/admin/overrides?userId=1 with a USER token is 403
+TOTAL: 31 passed, 0 failed, 0 skipped
