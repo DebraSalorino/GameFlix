@@ -40,8 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The 17 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
- * legacy-endpoint tests and one account-lockout test (run 05-lockout). Together they are the evidence for the
+ * The 20 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
+ * legacy-endpoint tests, one account-lockout test (run 05-lockout) and three refresh-token tests
+ * (run 06-refresh-tokens). Together they are the evidence for the
  * assignment's six required cases (successful registration, duplicate email, successful login,
  * wrong password, /me with a valid token, /me with a tampered token) plus the hashed-password,
  * expired-token and CORS checks. The final build adds the account region to several of them and
@@ -71,6 +72,7 @@ class AuthApiTests {
 
     private final MockMvc mockMvc;
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final JwtEncoder jwtEncoder;
     private final JwtDecoder jwtDecoder;
 
@@ -79,22 +81,29 @@ class AuthApiTests {
      *
      * @param mockMvc        sends fake HTTP requests to the app
      * @param userRepository used to clear the table and to read the stored hash directly
+     * @param refreshTokenRepository used to clear refresh tokens first (they reference users; run 06)
      * @param jwtEncoder     the app's own token signer (used to mint an already-expired token)
      * @param jwtDecoder     the app's own token checker (used to read a token's claims)
      */
     // @Autowired: in a test class, Spring needs this to know it should fill the constructor parameters.
     @Autowired
-    AuthApiTests(MockMvc mockMvc, UserRepository userRepository, JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+    AuthApiTests(MockMvc mockMvc, UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
+                 JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
         this.mockMvc = mockMvc;
         this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
     }
 
-    /** Empties the users table so every test starts from the same clean state. */
+    /**
+     * Empties the users table so every test starts from the same clean state. Since run
+     * 06-refresh-tokens the refresh_token rows go first, because each one points at a user.
+     */
     // @BeforeEach: JUnit runs this method before every single test.
     @BeforeEach
     void clearUsers() {
+        refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -539,6 +548,120 @@ class AuthApiTests {
                 .andExpect(content().string("{\"message\":\"Invalid username or password\"}"));
     }
 
+    // ------------------------------------------------------------------ refresh tokens (run 06)
+
+    /**
+     * Run 06-refresh-tokens AC-6 (with AC-1 to AC-3; SPEC-R2 section 4.3, REQ-SEC-003 to 005):
+     * login, refresh, then replay the first refresh token.
+     * Sends: register; login; POST /api/v1/auth/refresh with A; the same with A again; then with B.
+     * Expects: login keeps every old field and adds refreshToken (43 Base64URL characters) and
+     * refreshExpiresAt; the first refresh is 200 with a new access token and a different refresh
+     * token B; the replay of A is 401 with exactly {"message":"Please sign in again"}; B is then
+     * also 401 with the same body, because the replay revoked the whole family.
+     */
+    @Test
+    void refresh_rotates_replayRevokesFamily() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+
+        // Login: the graded fields plus the two new refresh fields.
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value(notNullValue()))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.refreshExpiresAt").value(notNullValue()))
+                .andReturn();
+        String loginBody = loginResult.getResponse().getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.accessToken");
+        String refreshA = JsonPath.read(loginBody, "$.refreshToken");
+        assertNotNull(accessToken);
+        assertTrue(refreshA.matches("^[A-Za-z0-9_-]{43}$"), "refreshToken must be 43 Base64URL characters");
+
+        // First refresh with A: a new pair. (No print(): the body holds tokens.)
+        MvcResult refreshResult = mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value(notNullValue()))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.refreshExpiresAt").value(notNullValue()))
+                .andReturn();
+        String refreshB = JsonPath.read(refreshResult.getResponse().getContentAsString(), "$.refreshToken");
+        assertTrue(refreshB.matches("^[A-Za-z0-9_-]{43}$"));
+        assertNotEquals(refreshA, refreshB);
+
+        // SECURITY: replaying A is treated as theft: 401 with the exact message.
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshA)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+
+        // SECURITY: the replay revoked the family, so B no longer works either.
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshB)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+    }
+
+    /**
+     * Run 06-refresh-tokens AC-4: an unknown refresh token gets the same 401.
+     * Sends: POST /api/v1/auth/refresh with a well-formed token that was never issued.
+     * Expects: 401 with exactly {"message":"Please sign in again"}.
+     */
+    @Test
+    void refresh_unknownToken_returns401() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+    }
+
+    /**
+     * Run 06-refresh-tokens AC-5: logout revokes the family; logout with an unknown token is 204.
+     * Sends: register; login; POST /api/v1/auth/logout with the login's refresh token; then
+     * POST /api/v1/auth/refresh with that token; then POST /api/v1/auth/logout with "unknown".
+     * Expects: 204; then 401 {"message":"Please sign in again"}; then 204.
+     */
+    @Test
+    void logout_revokesFamily_unknownTokenIs204() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String refreshToken = JsonPath.read(loginResult.getResponse().getContentAsString(), "$.refreshToken");
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshToken)))
+                .andDo(print())
+                .andExpect(status().isNoContent());
+
+        // The signed-out token no longer refreshes.
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshToken)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+
+        // SECURITY: an unknown token is also 204, so logout reveals nothing about which tokens exist.
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson("unknown")))
+                .andDo(print())
+                .andExpect(status().isNoContent());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**
@@ -579,6 +702,11 @@ class AuthApiTests {
     /** @return a legacy register or login body as JSON text */
     private String legacyJson(String username, String password) {
         return "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
+    }
+
+    /** @return a refresh or logout request body as JSON text (run 06-refresh-tokens) */
+    private String refreshJson(String refreshToken) {
+        return "{\"refreshToken\":\"" + refreshToken + "\"}";
     }
 
     /** @return a login request body as JSON text */

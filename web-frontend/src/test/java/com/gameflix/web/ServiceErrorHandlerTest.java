@@ -8,7 +8,10 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -24,9 +27,11 @@ class ServiceErrorHandlerTest {
     private final ServiceErrorHandler handler = new ServiceErrorHandler(tokenCookie);
 
     /**
-     * Rule: any 401 from a service clears the cookie and redirects to /login?expired.
+     * Rule: any 401 from a service clears the cookies and redirects to /login?expired.
      * Sends: the 401 handler a fresh response.
-     * Expects: "redirect:/login?expired" and a Set-Cookie header that deletes gf_token (Max-Age=0).
+     * Expects: "redirect:/login?expired", a first Set-Cookie header that deletes gf_token
+     * (Max-Age=0) and, since run 06-refresh-tokens (SPEC-R2 8.1, AC-8), a second one that deletes
+     * gf_refresh.
      */
     @Test
     void unauthorized_clearsCookie_andRedirectsToLogin() {
@@ -38,6 +43,12 @@ class ServiceErrorHandlerTest {
         String setCookie = response.getHeader(HttpHeaders.SET_COOKIE);
         assertTrue(setCookie.startsWith("gf_token=;"));
         assertTrue(setCookie.contains("Max-Age=0"));
+
+        // Run 06-refresh-tokens: the refresh cookie is deleted too.
+        List<String> setCookies = response.getHeaders(HttpHeaders.SET_COOKIE);
+        assertEquals(2, setCookies.size());
+        assertTrue(setCookies.get(1).startsWith("gf_refresh=;"));
+        assertTrue(setCookies.get(1).contains("Max-Age=0"));
     }
 
     /**
@@ -59,21 +70,55 @@ class ServiceErrorHandlerTest {
     }
 
     /**
-     * Rule: the sign-in cookie is HttpOnly, SameSite=Strict, Path=/, Max-Age 900.
-     * Sends: TokenCookie.write with a token.
-     * Expects: a Set-Cookie header with exactly those attributes.
+     * Rule (run 06-refresh-tokens AC-8; SPEC-R2 8.1; REQ-SEC-006 without Secure, D-49): both
+     * sign-in cookies are HttpOnly, SameSite=Strict, Path=/, with no Secure flag; gf_token lives
+     * 840 seconds and gf_refresh 604800 seconds (7 days).
+     * Note: gf_token's Max-Age was 900 until run 06. SPEC-R2 section 8.1 changes it to 840, one
+     * minute less than the access token's life, so the browser drops the cookie before the token
+     * expires and the refresh interceptor renews it.
+     * Sends: TokenCookie.write with an access token and a refresh token.
+     * Expects: two Set-Cookie headers with exactly those attributes.
      */
     @Test
     void tokenCookie_hasRequiredSecurityAttributes() {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        tokenCookie.write(response, "abc.def.ghi");
+        tokenCookie.write(response, "abc.def.ghi", "refresh-raw");
 
-        String setCookie = response.getHeader(HttpHeaders.SET_COOKIE);
-        assertTrue(setCookie.startsWith("gf_token=abc.def.ghi;"));
-        assertTrue(setCookie.contains("Path=/"));
-        assertTrue(setCookie.contains("Max-Age=900"));
-        assertTrue(setCookie.contains("HttpOnly"));
-        assertTrue(setCookie.contains("SameSite=Strict"));
+        List<String> setCookies = response.getHeaders(HttpHeaders.SET_COOKIE);
+        assertEquals(2, setCookies.size());
+        String accessCookie = findCookie(setCookies, "gf_token=");
+        String refreshCookie = findCookie(setCookies, "gf_refresh=");
+
+        assertTrue(accessCookie.startsWith("gf_token=abc.def.ghi;"));
+        assertTrue(accessCookie.contains("Path=/"));
+        assertTrue(accessCookie.contains("Max-Age=840"));
+        assertTrue(accessCookie.contains("HttpOnly"));
+        assertTrue(accessCookie.contains("SameSite=Strict"));
+        // SECURITY: no Secure flag while HTTPS is deferred (D-49).
+        assertFalse(accessCookie.contains("Secure"));
+
+        assertTrue(refreshCookie.startsWith("gf_refresh=refresh-raw;"));
+        assertTrue(refreshCookie.contains("Path=/"));
+        assertTrue(refreshCookie.contains("Max-Age=604800"));
+        assertTrue(refreshCookie.contains("HttpOnly"));
+        assertTrue(refreshCookie.contains("SameSite=Strict"));
+        assertFalse(refreshCookie.contains("Secure"));
+    }
+
+    /**
+     * Finds the Set-Cookie header for one cookie, failing the test if it is missing.
+     *
+     * @param setCookies all Set-Cookie headers of the response
+     * @param prefix     the cookie name followed by "="
+     * @return the matching header
+     */
+    private static String findCookie(List<String> setCookies, String prefix) {
+        for (String header : setCookies) {
+            if (header.startsWith(prefix)) {
+                return header;
+            }
+        }
+        throw new AssertionError("no Set-Cookie header for " + prefix + " in " + setCookies);
     }
 }

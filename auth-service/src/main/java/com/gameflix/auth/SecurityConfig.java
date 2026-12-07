@@ -87,6 +87,9 @@ public class SecurityConfig {
                         // SECURITY: the legacy course endpoints are public too (docs/SPEC.md
                         // section 5). They return no token, so they open nothing else.
                         .requestMatchers(HttpMethod.POST, "/register", "/login").permitAll()
+                        // SECURITY: refresh and logout carry their own credential, the refresh token
+                        // (docs/SPEC-R2.md section 4.3); the access token may already have expired.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         // SECURITY: the health check is public so Docker and CI can call it; only
                         // /actuator/health is exposed (application.properties), nothing else.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()

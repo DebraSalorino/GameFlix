@@ -1,5 +1,6 @@
 package com.gameflix.auth;
 
+import com.gameflix.auth.dto.TokenResponse;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.OctetSequenceKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -18,6 +19,12 @@ import java.time.Duration;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Proves the key id and the service token of {@link TokenService} (run 04-key-ids-and-service-token,
@@ -31,6 +38,12 @@ class TokenServiceTest {
 
     private TokenService tokenService;
     private NimbusJwtDecoder decoder;
+
+    /** A Mockito stand-in for the refresh token service (run 06: TokenService's fourth argument). */
+    private RefreshTokenService refreshTokenService;
+
+    /** What the stand-in hands out as the refresh token (run 06-refresh-tokens). */
+    private RefreshTokenService.IssuedRefreshToken issuedRefreshToken;
 
     /**
      * Builds a fresh random 32-byte key, the encoder that signs with it, the decoder that checks
@@ -50,7 +63,12 @@ class TokenServiceTest {
                 new OctetSequenceKey.Builder(key).keyID("k1").build())));
         decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
 
-        tokenService = new TokenService(encoder, 900, "k1");
+        // Run 06: the refresh token half of a login comes from RefreshTokenService (a mock here).
+        refreshTokenService = mock(RefreshTokenService.class);
+        issuedRefreshToken = new RefreshTokenService.IssuedRefreshToken("r", Instant.now());
+        when(refreshTokenService.issue(any(), any(), any())).thenReturn(issuedRefreshToken);
+
+        tokenService = new TokenService(encoder, 900, "k1", refreshTokenService);
     }
 
     /**
@@ -96,5 +114,29 @@ class TokenServiceTest {
         Instant issuedAt = jwt.getIssuedAt();
         Instant expiresAt = jwt.getExpiresAt();
         assertEquals(Duration.ofSeconds(60), Duration.between(issuedAt, expiresAt));
+    }
+
+    /**
+     * Rule (run 06-refresh-tokens AC-1, contract): createToken(user) returns the access token plus
+     * a refresh token in a NEW family, taken from RefreshTokenService.issue(userId, null, null).
+     * Sends: createToken for user id 7.
+     * Expects: refreshToken and refreshExpiresAt equal the stub's values; issue was called with
+     * (7, null, null); the access token fields are unchanged (Bearer, 900).
+     */
+    @Test
+    void createToken_addsRefreshTokenFromNewFamily() throws Exception {
+        User user = new User("debra_s", "debra@example.test", "hash", "EU", Role.USER);
+        Field idField = User.class.getDeclaredField("id");
+        idField.setAccessible(true);
+        idField.set(user, 7L);
+
+        TokenResponse response = tokenService.createToken(user);
+
+        assertEquals("r", response.refreshToken());
+        assertEquals(issuedRefreshToken.expiresAt(), response.refreshExpiresAt());
+        // A null family id means "start a new family"; no profile is selected at login.
+        verify(refreshTokenService).issue(eq(7L), isNull(), isNull());
+        assertEquals("Bearer", response.tokenType());
+        assertEquals(900, response.expiresIn());
     }
 }

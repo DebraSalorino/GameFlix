@@ -3,6 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.TokenResult;
 import com.gameflix.web.dto.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
@@ -104,9 +106,9 @@ public class AccountPageController {
     @PostMapping("/login")
     public String login(@RequestParam String email, @RequestParam String password,
                         HttpServletResponse response, Model model) {
-        String token;
+        TokenResult tokens;
         try {
-            token = authClient.login(email, password);
+            tokens = authClient.login(email, password);
         } catch (HttpClientErrorException.Unauthorized wrong) {
             // SECURITY: the generic message from Auth ("Invalid email or password"); this 401 is
             // handled here, so it does not trigger the "session expired" redirect.
@@ -123,18 +125,28 @@ public class AccountPageController {
             model.addAttribute("formError", "Enter your email and password.");
             return "login";
         }
-        // SECURITY: the token goes straight into the HttpOnly cookie; it is never put on a page.
-        tokenCookie.write(response, token);
+        // SECURITY: both tokens go straight into HttpOnly cookies; they are never put on a page.
+        tokenCookie.write(response, tokens.accessToken(), tokens.refreshToken());
         return "redirect:/";
     }
 
     /**
-     * Signs out by deleting the cookie.
+     * Signs out: revokes the refresh token on the Auth Service and deletes both cookies.
      *
      * @return a redirect to the home page
      */
     @PostMapping("/logout")
-    public String logout(HttpServletResponse response) {
+    public String logout(HttpServletRequest request, HttpServletResponse response) {
+        // End the sign-in on the Auth Service too (revokes the refresh token's family;
+        // docs/SPEC-R2.md section 8.1). If that fails, the cookies are still cleared below.
+        String refreshToken = tokenCookie.readRefresh(request);
+        if (refreshToken != null) {
+            try {
+                authClient.logout(refreshToken);
+            } catch (RestClientException authUnavailable) {
+                // Signing out of this browser must not depend on the Auth Service answering.
+            }
+        }
         tokenCookie.clear(response);
         return "redirect:/";
     }

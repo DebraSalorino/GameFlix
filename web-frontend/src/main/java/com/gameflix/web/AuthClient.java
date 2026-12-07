@@ -77,19 +77,51 @@ public class AuthClient {
      *
      * @param email    the email typed in the form
      * @param password the password typed in the form
-     * @return the access token
+     * @return the access token and the refresh token (docs/SPEC-R2.md section 4.3)
      * @throws org.springframework.web.client.HttpClientErrorException 401 for a wrong email or password
      */
-    public String login(String email, String password) {
+    public TokenResult login(String email, String password) {
         Map<String, String> body = new LinkedHashMap<>();
         body.put("email", email);
         body.put("password", password);
-        TokenResult result = restClient.post().uri("/api/auth/login")
+        return restClient.post().uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(TokenResult.class);
-        return result.accessToken();
+    }
+
+    /**
+     * Exchanges the refresh token for new tokens. {@code POST /api/v1/auth/refresh}.
+     *
+     * @param refreshToken the refresh token from the cookie
+     * @return a new access token and a new refresh token
+     * @throws org.springframework.web.client.HttpClientErrorException 401 when it cannot be used
+     */
+    public TokenResult refresh(String refreshToken) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("refreshToken", refreshToken);
+        return restClient.post().uri("/api/v1/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(TokenResult.class);
+    }
+
+    /**
+     * Signs out on the Auth Service by revoking the refresh token's family.
+     * {@code POST /api/v1/auth/logout} (always 204).
+     *
+     * @param refreshToken the refresh token from the cookie
+     */
+    public void logout(String refreshToken) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("refreshToken", refreshToken);
+        restClient.post().uri("/api/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

@@ -45,6 +45,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokenService;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -61,6 +62,7 @@ public class AuthService {
      * @param userRepository  reads and writes users
      * @param passwordEncoder the bcrypt encoder from {@link SecurityConfig}
      * @param tokenService    creates login tokens
+     * @param refreshTokenService uses and revokes refresh tokens (docs/SPEC-R2.md section 4.3)
      * @param auditService    records the ACCOUNT_LOCKED event (docs/SPEC-R2.md section 3.2)
      * @param clock           tells the time for the lockout window (fixed in tests)
      * @param maxFailures     failures that lock the account ({@code gameflix.lockout.max-failures}, 10)
@@ -69,13 +71,14 @@ public class AuthService {
      */
     // @Value: copies a property from application.properties into the parameter.
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService,
-                       AuditService auditService, Clock clock,
+                       RefreshTokenService refreshTokenService, AuditService auditService, Clock clock,
                        @Value("${gameflix.lockout.max-failures}") int maxFailures,
                        @Value("${gameflix.lockout.window-minutes}") int windowMinutes,
                        @Value("${gameflix.lockout.minutes}") int lockMinutes) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.refreshTokenService = refreshTokenService;
         this.auditService = auditService;
         this.clock = clock;
         this.maxFailures = maxFailures;
@@ -315,6 +318,38 @@ public class AuthService {
             }
             return;
         }
+    }
+
+    /**
+     * Exchanges a refresh token for a new access token and a new refresh token in the same family
+     * (docs/SPEC-R2.md section 4.3; REQ-SEC-003 to 005).
+     *
+     * @param rawRefreshToken the refresh token the client sent
+     * @return the new tokens
+     * @throws RefreshRejectedException if the token cannot be used (→ 401 "Please sign in again")
+     */
+    public TokenResponse refresh(String rawRefreshToken) {
+        // Use the token once (a reused token revokes its family inside consume).
+        RefreshToken used = refreshTokenService.consume(rawRefreshToken);
+
+        // The account must still exist.
+        Optional<User> foundUser = userRepository.findById(used.getUserId());
+        if (foundUser.isEmpty()) {
+            throw new RefreshRejectedException();
+        }
+
+        // New tokens in the same sign-in family, keeping the selected profile.
+        return tokenService.createToken(foundUser.get(), used.getFamilyId(), used.getSelectedProfileId());
+    }
+
+    /**
+     * Signs out: revokes the refresh token's whole family. An unknown token changes nothing
+     * (docs/SPEC-R2.md section 4.3).
+     *
+     * @param rawRefreshToken the refresh token the client sent, or null
+     */
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revokeFamily(rawRefreshToken);
     }
 
     /**

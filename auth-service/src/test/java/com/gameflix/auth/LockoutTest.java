@@ -85,6 +85,10 @@ class LockoutTest {
     @Mock
     private TokenService tokenService;
 
+    // A stand-in for the refresh-token store, which these tests do not use (run 06).
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @Mock
     private AuditService auditService;
 
@@ -138,7 +142,7 @@ class LockoutTest {
      */
     private AuthService service(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        return new AuthService(userRepository, passwordEncoder, tokenService, auditService, clock,
+        return new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService, clock,
                 MAX_FAILURES, WINDOW_MINUTES, LOCK_MINUTES);
     }
 

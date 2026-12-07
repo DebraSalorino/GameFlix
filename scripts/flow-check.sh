@@ -287,6 +287,21 @@ check_correlation() {
   done
 }
 
+# 13. Refresh (run 06, SPEC-R2 8.1): when the access cookie gf_token is gone but gf_refresh is
+#     still there, the next page gets new tokens and the user stays signed in.
+check_refresh() {
+  local html jar_without_access
+  expect_text "refresh cookie set at sign-in" "$(cat "$JAR")" "gf_refresh"
+  # Remove the access cookie from the jar, as if its 14 minutes had passed.
+  jar_without_access="$(mktemp)"
+  grep -v 'gf_token' "$JAR" > "$jar_without_access"
+  cp "$jar_without_access" "$JAR"
+  rm -f "$jar_without_access"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "account page after access cookie expired" "$html" "$USERNAME"
+  expect_text "new access cookie issued" "$(cat "$JAR")" "gf_token"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -316,6 +331,7 @@ check_subscribe
 check_game_by_plan
 check_play
 check_end_session
+check_refresh
 check_errors
 check_sign_out
 check_correlation

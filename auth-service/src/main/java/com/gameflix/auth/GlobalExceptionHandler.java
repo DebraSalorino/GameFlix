@@ -122,4 +122,17 @@ public class GlobalExceptionHandler {
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(clientMessage));
     }
+
+    /**
+     * A refresh token could not be used: unknown, expired, revoked or already used
+     * (docs/SPEC-R2.md section 4.3).
+     *
+     * @param ex the refusal (which reason is deliberately not told)
+     * @return 401 with {@code {"message":"Please sign in again"}}
+     */
+    @ExceptionHandler(RefreshRejectedException.class)
+    public ResponseEntity<ErrorResponse> handleRefreshRejected(RefreshRejectedException ex) {
+        // SECURITY: one message for every reason, so nobody can probe which tokens exist.
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("Please sign in again"));
+    }
 }

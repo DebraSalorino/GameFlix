@@ -32,29 +32,47 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final long ttlSeconds;
     private final String keyId;
+    private final RefreshTokenService refreshTokenService;
 
     /**
      * @param jwtEncoder the HS256 encoder built in {@link SecurityConfig}
      * @param ttlSeconds token lifetime in seconds, from {@code gameflix.jwt.ttl-seconds} (900)
      * @param keyId      the signing key's id, written as {@code kid} in every token header, from
      *                   {@code gameflix.jwt.key-id} (JWT_KEY_ID, default k1; SPEC-R2 3.3)
+     * @param refreshTokenService issues the refresh token that goes with each access token
      */
     // @Value: copies the value of a property from application.properties into this parameter.
     public TokenService(JwtEncoder jwtEncoder,
                         @Value("${gameflix.jwt.ttl-seconds}") long ttlSeconds,
-                        @Value("${gameflix.jwt.key-id}") String keyId) {
+                        @Value("${gameflix.jwt.key-id}") String keyId,
+                        RefreshTokenService refreshTokenService) {
         this.jwtEncoder = jwtEncoder;
         this.ttlSeconds = ttlSeconds;
         this.keyId = keyId;
+        this.refreshTokenService = refreshTokenService;
     }
 
     /**
-     * Builds and signs a token for a user who has just logged in.
+     * Builds and signs a token for a user who has just logged in, with a refresh token in a new
+     * sign-in family (docs/SPEC-R2.md section 4.3).
      *
      * @param user the authenticated user
-     * @return the token, the type "Bearer" and the lifetime in seconds
+     * @return the access token, "Bearer", its lifetime in seconds, the refresh token and its expiry
      */
     public TokenResponse createToken(User user) {
+        return createToken(user, null, null);
+    }
+
+    /**
+     * Builds and signs an access token and issues a refresh token in the given family; used at
+     * sign-in (no family yet) and on every refresh (the same family, the same selected profile).
+     *
+     * @param user              the user
+     * @param familyId          the sign-in family to continue, or null for a new sign-in
+     * @param selectedProfileId the profile chosen for this sign-in, or null (used from run 09)
+     * @return the access token, "Bearer", its lifetime, the refresh token and its expiry
+     */
+    public TokenResponse createToken(User user, String familyId, Long selectedProfileId) {
         // Use one "now" for both times, so exp is exactly iat + ttlSeconds.
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusSeconds(ttlSeconds);
@@ -74,7 +92,11 @@ public class TokenService {
                 .build();
 
         String tokenValue = sign(claims);
-        return new TokenResponse(tokenValue, "Bearer", ttlSeconds);
+
+        // The refresh token that lets the client get a new access token later (only its hash is kept).
+        RefreshTokenService.IssuedRefreshToken refresh =
+                refreshTokenService.issue(user.getId(), familyId, selectedProfileId);
+        return new TokenResponse(tokenValue, "Bearer", ttlSeconds, refresh.token(), refresh.expiresAt());
     }
 
     /**

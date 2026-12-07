@@ -63,6 +63,10 @@ class AuthServiceTest {
     private TokenService tokenService;
 
     // Run 05-lockout: AuthService now also records ACCOUNT_LOCKED audit rows.
+    // A stand-in for the refresh-token store, which these tests do not use (run 06).
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @Mock
     private AuditService auditService;
 
@@ -80,7 +84,7 @@ class AuthServiceTest {
         // Run 05-lockout: the constructor also takes the audit service, a clock fixed at one moment,
         // and the lockout settings (10 failures, 15-minute window, 30-minute lock).
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
-        authService = new AuthService(userRepository, passwordEncoder, tokenService, auditService,
+        authService = new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService,
                 fixedClock, 10, 15, 30);
     }
 
