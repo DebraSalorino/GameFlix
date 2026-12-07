@@ -124,6 +124,29 @@ game_id() {
     | grep -o "href=\"/games/[0-9]*\">$title<" | head -1 | sed -E 's/.*games\/([0-9]+).*/\1/'
 }
 
+# Polls a page until its text contains the words, for at most about 60 seconds (the scheduled
+# job runs every GAMEFLIX_JOBS_INTERVAL_SECONDS; make-env.sh sets 5 locally). Prints the last text.
+wait_for_text() {
+  local url="$1" needle="$2" text tries
+  for tries in $(seq 1 30); do
+    text="$(page "$url" | text_of)"
+    if printf '%s' "$text" | grep -qF -- "$needle"; then
+      break
+    fi
+    sleep 2
+  done
+  printf '%s' "$text"
+}
+
+# Ends every active session on the account page, so a later play is not refused by the plan's
+# session limit.
+end_all_sessions() {
+  local path
+  for path in $(page "$BASE/account" | grep -o '/account/sessions/[0-9]*/end'); do
+    status_of -X POST "$BASE$path" > /dev/null
+  done
+}
+
 # ------------------------------------------------------------------ checks
 
 # 1. Browse signed out: the grid, the "Leaving soon" badge, the game count.
@@ -428,6 +451,33 @@ check_history_and_popular() {
   expect_text "no results offer popular games" "$html" "Popular on GameFlix"
 }
 
+# Run 16: renewal with a failing (simulated) payment method → GRACE with a banner and play still
+# allowed; after the grace period → PAST_DUE and play denied; paying again → ACTIVE and play works.
+# scripts/demo-time-travel.sh moves the dates; the LifecycleJob applies them.
+check_renewal_and_grace() {
+  local html result
+  result="$(status_of -d "failing=true" "$BASE/account/payment-method")"
+  expect_status "payment method set to failing" "$result" "302" "/account?paymentMethodSaved"
+  "$(dirname "$0")/demo-time-travel.sh" "$USERNAME" renew-due > /dev/null
+  html="$(wait_for_text "$BASE/" "Your last payment failed")"
+  expect_text "grace banner" "$html" "Your last payment failed. Your access ends on"
+  end_all_sessions
+  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+  expect_text "still playing during grace" "$html" "Now playing Lantern Moth Puzzleworks"
+  "$(dirname "$0")/demo-time-travel.sh" "$USERNAME" grace-over > /dev/null
+  html="$(wait_for_text "$BASE/account" "PAST_DUE")"
+  expect_text "past due after grace" "$html" "PAST_DUE"
+  html="$(page -X POST "$BASE/play/$EMBER_ID" | text_of)"
+  expect_text "play denied when past due" "$html" "Subscribe to play this game."
+  html="$(page "$BASE/account/payment" | text_of)"
+  expect_text "update payment page" "$html" "Update payment"
+  result="$(status_of -d "outcome=PAID" "$BASE/account/payment")"
+  expect_exact_status "payment recovered" "$result" "302 -> $BASE/account?recovered"
+  end_all_sessions
+  html="$(page -X POST "$BASE/play/$EMBER_ID" | text_of)"
+  expect_text "playing again after paying" "$html" "Now playing Ember Wastes Run"
+}
+
 # Run 15: cancel at the end of the period. The confirmation names the date access ends; after
 # canceling, the plan is CANCELED but a game can still be played until then.
 check_cancel() {
@@ -474,6 +524,7 @@ check_play
 check_end_session
 check_favorites
 check_history_and_popular
+check_renewal_and_grace
 check_cancel
 check_refresh
 check_consent

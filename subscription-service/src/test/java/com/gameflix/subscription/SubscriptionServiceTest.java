@@ -20,9 +20,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -40,7 +43,9 @@ import static org.mockito.Mockito.when;
  * Unit tests for {@link SubscriptionService} (docs/SPEC.md section 7, "Tests"; M-04, M-09):
  * checkout without the acknowledgement is refused; PAID activates and sets the period end;
  * DECLINED deletes; a second checkout while ACTIVE is 409. Run 15 (subscription states): the
- * INITIAL invoice, the richer current subscription, cancellation and the invoice list.
+ * INITIAL invoice, the richer current subscription, cancellation and the invoice list. Run 16
+ * (renewal and grace): one test per transition of {@code processDue}, payment recovery and the
+ * simulated payment method (docs/SPEC-R2.md section 7.4).
  *
  * <p>The repositories are Mockito mocks and the clock is fixed; no MySQL is needed.
  */
@@ -477,5 +482,474 @@ class SubscriptionServiceTest {
         subscriptionService.checkout(USER, new CheckoutRequest(2L, BillingInterval.MONTHLY, true));
 
         verify(subscriptionRepository).save(any(Subscription.class));
+    }
+
+    // ------------------------------------------------ run 16: processDue (renewal job)
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md Behavior 1): a CANCELED subscription whose period
+     * has ended becomes EXPIRED; one whose period has not ended is left alone.
+     * Sends: processDue(NOW) with a CANCELED subscription that ended one day ago and another
+     * CANCELED one that ends 2026-12-31.
+     * Expects: the first is EXPIRED and saved; the second stays CANCELED and is not saved; no
+     * invoice is written.
+     */
+    @Test
+    void processDue_canceledPastEnd_becomesExpired() {
+        Subscription ended = activeSubscription(NOW.minus(Duration.ofDays(1)));
+        ended.cancel(NOW.minus(Duration.ofDays(20)));
+        Subscription notEnded = activeSubscription(DEC_31);
+        notEnded.cancel(NOW.minus(Duration.ofDays(1)));
+        givenStored(ended, notEnded);
+
+        subscriptionService.processDue(NOW);
+
+        assertEquals(SubscriptionStatus.EXPIRED, ended.getStatus());
+        verify(subscriptionRepository).save(ended);
+        assertEquals(SubscriptionStatus.CANCELED, notEnded.getStatus());
+        verify(subscriptionRepository, never()).save(notEnded);
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md Behavior 2, method OK): an ACTIVE subscription past
+     * its period end is renewed: one RENEWAL invoice PAID at the monthly price in the
+     * subscription's currency, and the period end moves one calendar month forward from its old
+     * value.
+     * Sends: processDue(NOW) with an ACTIVE Premium MONTHLY EUR subscription (method OK) whose
+     * period ended 2026-12-07T12:00:00Z.
+     * Expects: one invoice: RENEWAL, PAID, 14.99, EUR, user 42, created at NOW; status ACTIVE;
+     * period end 2027-01-07T12:00:00Z; the subscription is saved.
+     */
+    @Test
+    void processDue_activePastEnd_methodOk_renewsOneMonth() {
+        Subscription due = activeSubscription(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(due);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.processDue(NOW);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(due, invoice.getSubscription());
+        assertEquals(Long.valueOf(42L), invoice.getUserId());
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(0, new BigDecimal("14.99").compareTo(invoice.getAmount()), "amount " + invoice.getAmount());
+        assertEquals("EUR", invoice.getCurrencyCode());
+        assertEquals(NOW, invoice.getCreatedAt());
+        assertEquals(SubscriptionStatus.ACTIVE, due.getStatus());
+        assertEquals(Instant.parse("2027-01-07T12:00:00Z"), due.getPeriodEnd());
+        verify(subscriptionRepository).save(due);
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; contract "one interval = one calendar year (ANNUAL)"): an
+     * ANNUAL renewal charges the annual price and moves the period end one year forward.
+     * Sends: processDue(NOW) with an ACTIVE Premium ANNUAL EUR subscription whose period ended
+     * 2026-12-07T12:00:00Z.
+     * Expects: one RENEWAL invoice PAID of 149.99 EUR; status ACTIVE; period end 2027-12-07T12:00:00Z.
+     */
+    @Test
+    void processDue_activePastEnd_annual_renewsOneYear() {
+        Subscription due = new Subscription(42L, premium(), BillingInterval.ANNUAL, "EUR", NOW, "2026-12", NOW);
+        due.activate(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(due);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.processDue(NOW);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(0, new BigDecimal("149.99").compareTo(invoice.getAmount()), "amount " + invoice.getAmount());
+        assertEquals("EUR", invoice.getCurrencyCode());
+        assertEquals(SubscriptionStatus.ACTIVE, due.getStatus());
+        assertEquals(Instant.parse("2027-12-07T12:00:00Z"), due.getPeriodEnd());
+    }
+
+    /**
+     * Run 16, AC-1. EDGE CASE. Rule: an ACTIVE subscription whose period has not ended yet is not
+     * renewed early.
+     * Sends: processDue(NOW) with an ACTIVE subscription ending 2026-12-31.
+     * Expects: no invoice; period end and status unchanged; not saved.
+     */
+    @Test
+    void processDue_activeNotYetDue_isLeftAlone() {
+        Subscription notDue = activeSubscription(DEC_31);
+        givenStored(notDue);
+
+        subscriptionService.processDue(NOW);
+
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+        assertEquals(SubscriptionStatus.ACTIVE, notDue.getStatus());
+        assertEquals(DEC_31, notDue.getPeriodEnd());
+        verify(subscriptionRepository, never()).save(notDue);
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md Behavior 2, method FAILING): the renewal fails, a
+     * RENEWAL invoice FAILED is written and the 7-day grace period starts now.
+     * Sends: processDue(NOW) with an ACTIVE Premium MONTHLY EUR subscription whose payment method
+     * is FAILING and whose period ended 2026-12-07T12:00:00Z.
+     * Expects: one invoice RENEWAL FAILED; status GRACE; graceStartedAt NOW; period end unchanged;
+     * saved.
+     */
+    @Test
+    void processDue_activePastEnd_methodFailing_startsGrace() {
+        Instant oldEnd = Instant.parse("2026-12-07T12:00:00Z");
+        Subscription due = activeSubscription(oldEnd);
+        due.setPaymentMethodStatus("FAILING");
+        givenStored(due);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.processDue(NOW);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.FAILED, invoice.getOutcome());
+        assertEquals(due, invoice.getSubscription());
+        assertEquals(SubscriptionStatus.GRACE, due.getStatus());
+        assertEquals(NOW, due.getGraceStartedAt());
+        assertEquals(oldEnd, due.getPeriodEnd());
+        verify(subscriptionRepository).save(due);
+    }
+
+    /**
+     * Run 16, AC-1. EDGE CASE. Rule (SPEC-R2 7.4; idea.md Behavior 3): GRACE lasts 7 days; on day 6
+     * the subscription stays in GRACE. The GRACE query is asked for "grace started at or before
+     * now minus exactly 7 days".
+     * Sends: processDue(NOW) with a GRACE subscription whose grace started 6 days ago.
+     * Expects: the moment passed to findByStatusAndGraceStartedAtLessThanEqual(GRACE, ...) is
+     * 2026-12-01T12:00:00Z; the subscription stays GRACE and is not saved.
+     */
+    @Test
+    void processDue_graceSixDays_staysGrace() {
+        Subscription grace = graceSubscription(NOW.minus(Duration.ofDays(6)));
+        givenStored(grace);
+
+        subscriptionService.processDue(NOW);
+
+        ArgumentCaptor<Instant> moment = ArgumentCaptor.forClass(Instant.class);
+        verify(subscriptionRepository).findByStatusAndGraceStartedAtLessThanEqual(eq(SubscriptionStatus.GRACE),
+                moment.capture());
+        assertEquals(Instant.parse("2026-12-01T12:00:00Z"), moment.getValue());
+        assertEquals(SubscriptionStatus.GRACE, grace.getStatus());
+        verify(subscriptionRepository, never()).save(grace);
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md Behavior 3): after exactly 7 days of GRACE the
+     * subscription becomes PAST_DUE; only the subscription the query returned changes.
+     * Sends: processDue(NOW) with one GRACE subscription whose grace started exactly 7 days ago and
+     * another whose grace started 6 days ago.
+     * Expects: the first is PAST_DUE and saved; the second stays GRACE and is not saved; no invoice.
+     */
+    @Test
+    void processDue_graceSevenDays_becomesPastDue() {
+        Subscription over = graceSubscription(NOW.minus(Duration.ofDays(7)));
+        Subscription notOver = graceSubscription(NOW.minus(Duration.ofDays(6)));
+        givenStored(over, notOver);
+
+        subscriptionService.processDue(NOW);
+
+        assertEquals(SubscriptionStatus.PAST_DUE, over.getStatus());
+        verify(subscriptionRepository).save(over);
+        assertEquals(SubscriptionStatus.GRACE, notOver.getStatus());
+        verify(subscriptionRepository, never()).save(notOver);
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    /**
+     * Run 16, AC-2. Rule (idea.md Constraints; contract "each subscription in its own try/catch"):
+     * one subscription that throws does not stop the next one from being processed, and
+     * processDue itself does not throw.
+     * Sends: processDue(NOW) with two due ACTIVE subscriptions (method OK); saving the first one's
+     * invoice throws a RuntimeException, the second save works.
+     * Expects: no exception from processDue; the second is renewed (ACTIVE, period end
+     * 2027-01-07T12:00:00Z) and saved; two invoice saves were attempted.
+     */
+    @Test
+    void processDue_oneThrows_nextIsStillRenewed() {
+        Subscription first = activeSubscription(Instant.parse("2026-12-06T12:00:00Z"));
+        Subscription second = activeSubscription(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(first, second);
+        when(invoiceRepository.save(any(Invoice.class)))
+                .thenThrow(new RuntimeException("simulated database failure"))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertDoesNotThrow(() -> subscriptionService.processDue(NOW));
+
+        verify(invoiceRepository, times(2)).save(any(Invoice.class));
+        assertEquals(SubscriptionStatus.ACTIVE, second.getStatus());
+        assertEquals(Instant.parse("2027-01-07T12:00:00Z"), second.getPeriodEnd());
+        verify(subscriptionRepository).save(second);
+    }
+
+    // ------------------------------------------------------- run 16: payment recovery
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md "payment-recovery"): PAID from GRACE writes a
+     * RENEWAL invoice PAID, makes the subscription ACTIVE with method OK and no grace, and moves
+     * the period end one month after its old value (which is after now).
+     * Sends: recoverPayment(user 42, PAID); the current subscription is GRACE (method FAILING,
+     * period ended 2026-12-06T12:00:00Z, grace started then).
+     * Expects: one invoice RENEWAL PAID 14.99 EUR; status ACTIVE; method "OK"; graceStartedAt null;
+     * period end 2027-01-06T12:00:00Z; saved; the response says ACTIVE and hasAccess true.
+     */
+    @Test
+    void recoverPayment_paidFromGrace_becomesActive() {
+        Subscription grace = graceSubscription(Instant.parse("2026-12-06T12:00:00Z"));
+        givenCurrent(grace);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CurrentSubscriptionResponse response = subscriptionService.recoverPayment(USER, PaymentOutcome.PAID);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(0, new BigDecimal("14.99").compareTo(invoice.getAmount()), "amount " + invoice.getAmount());
+        assertEquals("EUR", invoice.getCurrencyCode());
+        assertEquals(SubscriptionStatus.ACTIVE, grace.getStatus());
+        assertEquals("OK", grace.getPaymentMethodStatus());
+        assertNull(grace.getGraceStartedAt());
+        assertEquals(Instant.parse("2027-01-06T12:00:00Z"), grace.getPeriodEnd());
+        verify(subscriptionRepository).save(grace);
+        assertEquals("ACTIVE", response.status());
+        assertTrue(response.hasAccess());
+        assertEquals("OK", response.paymentMethodStatus());
+    }
+
+    /**
+     * Run 16, AC-1. EDGE CASE. Rule (SPEC-R2 7.4; contract: "or now + one interval if that is not
+     * after now"): PAID from PAST_DUE whose old period end plus one month is still in the past
+     * starts a fresh month from now.
+     * Sends: recoverPayment(user 42, PAID); the current subscription is PAST_DUE with period end
+     * 2026-10-29T12:00:00Z (one month later, Nov 29, is before NOW).
+     * Expects: invoice RENEWAL PAID; status ACTIVE; period end 2027-01-08T12:00:00Z (NOW + 1 month);
+     * hasAccess true.
+     */
+    @Test
+    void recoverPayment_paidFromPastDue_longAgo_startsFromNow() {
+        Subscription pastDue = graceSubscription(Instant.parse("2026-10-29T12:00:00Z"));
+        pastDue.markPastDue();
+        givenCurrent(pastDue);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CurrentSubscriptionResponse response = subscriptionService.recoverPayment(USER, PaymentOutcome.PAID);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(SubscriptionStatus.ACTIVE, pastDue.getStatus());
+        assertEquals(Instant.parse("2027-01-08T12:00:00Z"), pastDue.getPeriodEnd());
+        assertNull(pastDue.getGraceStartedAt());
+        assertEquals("OK", pastDue.getPaymentMethodStatus());
+        assertTrue(response.hasAccess());
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4): PAID from PAST_DUE whose old period end plus one month is
+     * still ahead keeps the old billing date.
+     * Sends: recoverPayment(user 42, PAID); the current subscription is PAST_DUE with period end
+     * 2026-11-30T12:00:00Z (one month later, Dec 30, is after NOW).
+     * Expects: status ACTIVE; period end 2026-12-30T12:00:00Z.
+     */
+    @Test
+    void recoverPayment_paidFromPastDue_recent_keepsBillingDate() {
+        Subscription pastDue = graceSubscription(Instant.parse("2026-11-30T12:00:00Z"));
+        pastDue.markPastDue();
+        givenCurrent(pastDue);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.recoverPayment(USER, PaymentOutcome.PAID);
+
+        assertEquals(SubscriptionStatus.ACTIVE, pastDue.getStatus());
+        assertEquals(Instant.parse("2026-12-30T12:00:00Z"), pastDue.getPeriodEnd());
+    }
+
+    /**
+     * Run 16, AC-1. Rule (SPEC-R2 7.4; idea.md: "DECLINED → RENEWAL invoice FAILED, nothing else
+     * changes").
+     * Sends: recoverPayment(user 42, DECLINED); the current subscription is GRACE (method FAILING,
+     * period ended 2026-12-06T12:00:00Z, grace started then).
+     * Expects: one invoice RENEWAL FAILED; status GRACE, period end, graceStartedAt and method
+     * unchanged; the response still says GRACE.
+     */
+    @Test
+    void recoverPayment_declined_writesFailedInvoice_changesNothingElse() {
+        Instant oldEnd = Instant.parse("2026-12-06T12:00:00Z");
+        Subscription grace = graceSubscription(oldEnd);
+        givenCurrent(grace);
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CurrentSubscriptionResponse response = subscriptionService.recoverPayment(USER, PaymentOutcome.DECLINED);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.FAILED, invoice.getOutcome());
+        assertEquals(SubscriptionStatus.GRACE, grace.getStatus());
+        assertEquals(oldEnd, grace.getPeriodEnd());
+        assertEquals(oldEnd, grace.getGraceStartedAt());
+        assertEquals("FAILING", grace.getPaymentMethodStatus());
+        assertEquals("GRACE", response.status());
+    }
+
+    /**
+     * Run 16, AC-1. EDGE CASE. Rule (SPEC-R2 7.4): only GRACE or PAST_DUE have a payment to recover.
+     * Sends: recoverPayment(user 42, PAID) while the current subscription is ACTIVE until 2026-12-31.
+     * Expects: ApiException 409 "This subscription has no payment to recover"; no invoice; status
+     * and period end unchanged.
+     */
+    @Test
+    void recoverPayment_active_is409() {
+        Subscription active = activeSubscription(DEC_31);
+        givenCurrent(active);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> subscriptionService.recoverPayment(USER, PaymentOutcome.PAID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("This subscription has no payment to recover", error.getMessage());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+        assertEquals(SubscriptionStatus.ACTIVE, active.getStatus());
+        assertEquals(DEC_31, active.getPeriodEnd());
+    }
+
+    // ------------------------------------------------ run 16: simulated payment method
+
+    /**
+     * Run 16, AC-3. Rule (idea.md Behavior; D-68): the simulated payment method can be set to
+     * FAILING; it is saved and returned in the current subscription.
+     * Sends: setSimulatedPaymentMethod(user 42, "FAILING") with an ACTIVE subscription.
+     * Expects: the entity's paymentMethodStatus is "FAILING"; saved; response paymentMethodStatus
+     * "FAILING", status ACTIVE.
+     */
+    @Test
+    void setSimulatedPaymentMethod_failing_isSavedAndReturned() {
+        Subscription active = activeSubscription(DEC_31);
+        givenCurrent(active);
+
+        CurrentSubscriptionResponse response = subscriptionService.setSimulatedPaymentMethod(USER, "FAILING");
+
+        assertEquals("FAILING", active.getPaymentMethodStatus());
+        verify(subscriptionRepository).save(active);
+        assertEquals("FAILING", response.paymentMethodStatus());
+        assertEquals("ACTIVE", response.status());
+    }
+
+    /**
+     * Run 16, AC-3. Rule: setting it back to OK works too.
+     * Sends: setSimulatedPaymentMethod(user 42, "OK") with an ACTIVE subscription whose method is FAILING.
+     * Expects: paymentMethodStatus "OK" on the entity and in the response; saved.
+     */
+    @Test
+    void setSimulatedPaymentMethod_ok_isSaved() {
+        Subscription active = activeSubscription(DEC_31);
+        active.setPaymentMethodStatus("FAILING");
+        givenCurrent(active);
+
+        CurrentSubscriptionResponse response = subscriptionService.setSimulatedPaymentMethod(USER, "OK");
+
+        assertEquals("OK", active.getPaymentMethodStatus());
+        verify(subscriptionRepository).save(active);
+        assertEquals("OK", response.paymentMethodStatus());
+    }
+
+    /**
+     * Run 16, AC-3. EDGE CASE. Rule (contract): only "OK" or "FAILING" are accepted.
+     * Sends: setSimulatedPaymentMethod(user 42, "BROKEN") with an ACTIVE subscription.
+     * Expects: ApiException 400 "Choose OK or FAILING"; the method stays "OK"; nothing saved.
+     */
+    @Test
+    void setSimulatedPaymentMethod_unknownValue_is400() {
+        Subscription active = activeSubscription(DEC_31);
+        // lenient: the value may be checked before or after the current subscription is looked up.
+        lenient().when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.of(active));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> subscriptionService.setSimulatedPaymentMethod(USER, "BROKEN"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        assertEquals("Choose OK or FAILING", error.getMessage());
+        assertEquals("OK", active.getPaymentMethodStatus());
+        verify(subscriptionRepository, never()).save(any(Subscription.class));
+    }
+
+    /**
+     * Run 16, AC-3. EDGE CASE. Rule (contract): with no current subscription there is no payment
+     * method to set.
+     * Sends: setSimulatedPaymentMethod(user 42, "FAILING") while the current query finds nothing.
+     * Expects: ApiException 404 "No active subscription".
+     */
+    @Test
+    void setSimulatedPaymentMethod_noCurrent_is404() {
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.empty());
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> subscriptionService.setSimulatedPaymentMethod(USER, "FAILING"));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        assertEquals("No active subscription", error.getMessage());
+        verify(subscriptionRepository, never()).save(any(Subscription.class));
+    }
+
+    // ------------------------------------------------------------ run 16: helpers
+
+    /**
+     * A GRACE Premium MONTHLY EUR subscription of user 42 with method FAILING: its period ended at
+     * {@code graceStart}, when the renewal failed.
+     *
+     * @param graceStart when the period ended and grace started
+     * @return the subscription
+     */
+    private static Subscription graceSubscription(Instant graceStart) {
+        Subscription subscription = activeSubscription(graceStart);
+        subscription.setPaymentMethodStatus("FAILING");
+        subscription.startGrace(graceStart);
+        return subscription;
+    }
+
+    /**
+     * Makes the two job queries behave like the database for these stored subscriptions:
+     * {@code findByStatusAndPeriodEndBefore} returns those in the status whose period end is
+     * strictly before the moment, and {@code findByStatusAndGraceStartedAtLessThanEqual} those whose
+     * grace started at or before it (in the order given).
+     *
+     * @param stored the subscriptions "in the table"
+     */
+    private void givenStored(Subscription... stored) {
+        lenient().when(subscriptionRepository.findByStatusAndPeriodEndBefore(any(), any())).thenAnswer(invocation -> {
+            SubscriptionStatus status = invocation.getArgument(0);
+            Instant moment = invocation.getArgument(1);
+            List<Subscription> found = new ArrayList<>();
+            for (Subscription subscription : stored) {
+                if (subscription.getStatus() == status && subscription.getPeriodEnd() != null
+                        && subscription.getPeriodEnd().isBefore(moment)) {
+                    found.add(subscription);
+                }
+            }
+            return found;
+        });
+        lenient().when(subscriptionRepository.findByStatusAndGraceStartedAtLessThanEqual(any(), any())).thenAnswer(invocation -> {
+            SubscriptionStatus status = invocation.getArgument(0);
+            Instant moment = invocation.getArgument(1);
+            List<Subscription> found = new ArrayList<>();
+            for (Subscription subscription : stored) {
+                if (subscription.getStatus() == status && subscription.getGraceStartedAt() != null
+                        && !subscription.getGraceStartedAt().isAfter(moment)) {
+                    found.add(subscription);
+                }
+            }
+            return found;
+        });
+    }
+
+    /** @return the one invoice saved during the test (fails if there were none or several) */
+    private Invoice onlySavedInvoice() {
+        ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
+        verify(invoiceRepository, times(1)).save(saved.capture());
+        return saved.getValue();
     }
 }

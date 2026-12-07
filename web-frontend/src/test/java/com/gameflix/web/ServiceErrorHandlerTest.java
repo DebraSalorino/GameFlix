@@ -27,7 +27,9 @@ class ServiceErrorHandlerTest {
     private final TokenCookie tokenCookie = new TokenCookie();
     // Run 10-profiles-pages: the handler also needs the profile check (for currentProfile).
     private final ProfileCheck profileCheck = mock(ProfileCheck.class);
-    private final ServiceErrorHandler handler = new ServiceErrorHandler(tokenCookie, profileCheck);
+    // Run 16-renewal-and-grace: the handler also needs the subscription client (for graceEndsOn).
+    private final SubscriptionClient subscriptionClient = mock(SubscriptionClient.class);
+    private final ServiceErrorHandler handler = new ServiceErrorHandler(tokenCookie, profileCheck, subscriptionClient);
 
     /**
      * Rule: any 401 from a service clears the cookies and redirects to /login?expired.
