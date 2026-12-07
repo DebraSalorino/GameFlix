@@ -49,7 +49,14 @@ public class UserController {
         // The signature was already verified, so we can trust this value.
         Long userId = Long.parseLong(jwt.getSubject());
 
-        Optional<UserResponse> currentUser = authService.findUserById(userId);
+        // The selected profile, if the token carries one (a number claim; run 09).
+        Long selectedProfileId = null;
+        String profileIdText = jwt.getClaimAsString("profileId");
+        if (profileIdText != null) {
+            selectedProfileId = Long.parseLong(profileIdText);
+        }
+
+        Optional<UserResponse> currentUser = authService.findUserById(userId, selectedProfileId);
 
         // SECURITY: a valid token for a deleted account must not reveal anything; treat it as unauthenticated.
         if (currentUser.isEmpty()) {

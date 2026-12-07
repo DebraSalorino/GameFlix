@@ -1,6 +1,10 @@
 package com.gameflix.auth;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -37,4 +41,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return the matching user, or an empty Optional if no account has this username
      */
     Optional<User> findByUsername(String username);
+
+    /**
+     * Loads an account and locks its row until the transaction ends ("SELECT ... FOR UPDATE"), so
+     * profile changes for one account happen one after another (run 09: at most five, never the
+     * last one).
+     *
+     * @param id the account
+     * @return the account, or empty
+     */
+    // @Lock(PESSIMISTIC_WRITE): other transactions wait for this row. @Query: the JPQL written out.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
 }

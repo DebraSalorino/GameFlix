@@ -167,6 +167,52 @@ public class RefreshTokenService {
     }
 
     /**
+     * Stores the selected profile on a sign-in's current refresh token, so the next refresh keeps
+     * it (docs/SPEC-R2.md section 4.4).
+     *
+     * @param rawToken  the refresh token the client sent
+     * @param userId    the account that must own it
+     * @param profileId the selected profile
+     * @throws RefreshRejectedException if the token is unknown, another account's, used, revoked
+     *         or expired (→ 401 "Please sign in again")
+     */
+    public void selectProfile(String rawToken, Long userId, Long profileId) {
+        Instant now = clock.instant();
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new RefreshRejectedException();
+        }
+        Optional<RefreshToken> found = repository.findByTokenHash(hash(rawToken));
+        if (found.isEmpty()) {
+            throw new RefreshRejectedException();
+        }
+        RefreshToken token = found.get();
+
+        // SECURITY: only a live, unused token of this very account may carry the choice.
+        boolean otherAccount = !token.getUserId().equals(userId);
+        boolean notLive = token.getUsedAt() != null || token.getRevokedAt() != null || !token.getExpiresAt().isAfter(now);
+        if (otherAccount || notLive) {
+            throw new RefreshRejectedException();
+        }
+
+        token.selectProfile(profileId);
+        try {
+            repository.save(token);
+        } catch (OptimisticLockingFailureException usedMeanwhile) {
+            // The token was used or revoked at the same moment: treat it as no longer valid.
+            throw new RefreshRejectedException();
+        }
+    }
+
+    /**
+     * Forgets a deleted profile on every refresh token that selected it (run 09).
+     *
+     * @param profileId the deleted profile
+     */
+    public void clearSelectedProfile(Long profileId) {
+        repository.clearSelectedProfile(profileId);
+    }
+
+    /**
      * Signs an account out everywhere: revokes every refresh token of the user that is not revoked
      * yet (password change, docs/SPEC-R2.md section 4.3; later account deletion).
      *

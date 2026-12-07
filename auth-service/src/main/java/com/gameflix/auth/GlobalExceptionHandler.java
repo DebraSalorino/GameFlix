@@ -161,4 +161,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleCurrentPasswordIncorrect(CurrentPasswordIncorrectException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("Current password is incorrect"));
     }
+
+    /**
+     * A profile rule was broken (docs/SPEC-R2.md section 4.4): 400, 403, 404 or 409.
+     *
+     * @param ex the refusal, carrying its status and message
+     * @return that status with {@code {"message": ...}}
+     */
+    @ExceptionHandler(ProfileException.class)
+    public ResponseEntity<ErrorResponse> handleProfile(ProfileException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getMessage()));
+    }
 }

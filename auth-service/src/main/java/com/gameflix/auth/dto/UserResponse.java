@@ -20,19 +20,24 @@ import java.time.Instant;
  * @param role      the role name, "USER" or "ADMIN"
  * @param region    the region code, "US", "EU" or "UK" (docs/SPEC.md section 5, M-01)
  * @param marketingConsent whether the user currently agrees to marketing (docs/SPEC-R2.md 4.5)
+ * @param selectedProfileId the profile in the caller's token, or null (docs/SPEC-R2.md 4.4)
+ * @param profileCount how many profiles the account has (docs/SPEC-R2.md 4.4)
  * @param createdAt when the account was created (UTC), written as an ISO-8601 string
  */
 // SECURITY: there is deliberately no password field, so the hash can never be sent to a client.
 public record UserResponse(Long id, String username, String email, String role, String region,
-                           boolean marketingConsent, Instant createdAt) {
+                           boolean marketingConsent, Long selectedProfileId, long profileCount,
+                           Instant createdAt) {
 
     /**
      * Copies the safe fields of a {@link User} into a response.
      *
-     * @param user a saved user
+     * @param user              a saved user
+     * @param selectedProfileId the profile selected in the caller's token, or null (run 09)
+     * @param profileCount      how many profiles the account has (run 09)
      * @return the response record, without the password hash
      */
-    public static UserResponse from(User user) {
+    public static UserResponse from(User user, Long selectedProfileId, long profileCount) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
@@ -40,6 +45,8 @@ public record UserResponse(Long id, String username, String email, String role, 
                 user.getRole().name(),
                 user.getRegion(),
                 user.hasMarketingConsent(),
+                selectedProfileId,
+                profileCount,
                 user.getCreatedAt());
     }
 }

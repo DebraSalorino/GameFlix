@@ -75,6 +75,7 @@ class AuthApiTests {
     private final MockMvc mockMvc;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final ProfileRepository profileRepository;
     private final JwtEncoder jwtEncoder;
     private final JwtDecoder jwtDecoder;
 
@@ -84,16 +85,18 @@ class AuthApiTests {
      * @param mockMvc        sends fake HTTP requests to the app
      * @param userRepository used to clear the table and to read the stored hash directly
      * @param refreshTokenRepository used to clear refresh tokens first (they reference users; run 06)
+     * @param profileRepository used to clear profiles before users (they reference users; run 09)
      * @param jwtEncoder     the app's own token signer (used to mint an already-expired token)
      * @param jwtDecoder     the app's own token checker (used to read a token's claims)
      */
     // @Autowired: in a test class, Spring needs this to know it should fill the constructor parameters.
     @Autowired
     AuthApiTests(MockMvc mockMvc, UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                 JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+                 ProfileRepository profileRepository, JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
         this.mockMvc = mockMvc;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.profileRepository = profileRepository;
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
     }
@@ -106,6 +109,7 @@ class AuthApiTests {
     @BeforeEach
     void clearUsers() {
         refreshTokenRepository.deleteAll();
+        profileRepository.deleteAll();
         userRepository.deleteAll();
     }
 

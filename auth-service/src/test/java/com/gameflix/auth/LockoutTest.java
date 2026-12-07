@@ -92,6 +92,10 @@ class LockoutTest {
     @Mock
     private AuditService auditService;
 
+    // Run 09-profiles-api: AuthService now also creates the default profile at registration.
+    @Mock
+    private ProfileService profileService;
+
     /** The one test account; its lockout state carries over between the per-moment services. */
     private User user;
 
@@ -108,6 +112,9 @@ class LockoutTest {
     void setUp() throws Exception {
         user = new User(USERNAME, EMAIL, HASH, "US", Role.USER);
         setId(user, 7L);
+        // Run 09: a Mockito mock answers 0 (not null) for a Long, so say "no single profile"
+        // explicitly; login then issues createToken(user) exactly as before.
+        lenient().when(profileService.singleProfileId(any())).thenReturn(null);
         token = new TokenResponse("fake.jwt.value", "Bearer", 900);
 
         // AuthService's constructor hashes a random value once (the dummy hash for unknown accounts).
@@ -142,7 +149,7 @@ class LockoutTest {
      */
     private AuthService service(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        return new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService, clock,
+        return new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService, profileService, clock,
                 MAX_FAILURES, WINDOW_MINUTES, LOCK_MINUTES);
     }
 

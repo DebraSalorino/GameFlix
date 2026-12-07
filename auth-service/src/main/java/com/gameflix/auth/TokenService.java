@@ -73,30 +73,49 @@ public class TokenService {
      * @return the access token, "Bearer", its lifetime, the refresh token and its expiry
      */
     public TokenResponse createToken(User user, String familyId, Long selectedProfileId) {
-        // Use one "now" for both times, so exp is exactly iat + ttlSeconds.
-        Instant issuedAt = Instant.now();
-        Instant expiresAt = issuedAt.plusSeconds(ttlSeconds);
-
-        // SECURITY: only these six claims (docs/SPEC.md section 4). The payload is Base64URL-encoded,
-        // not encrypted, so anyone holding the token can read it: no email, username or password
-        // goes in here. "region" lets Catalog and Subscription apply regional rules on their own.
-        // builder() starts an empty claim set, each line below adds one claim, and build()
-        // finishes it. (Spring Security's API requires this "builder" style for claims.)
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("gameflix-auth")
-                .subject(String.valueOf(user.getId()))
-                .claim("role", user.getRole().name())
-                .claim("region", user.getRegion())
-                .issuedAt(issuedAt)
-                .expiresAt(expiresAt)
-                .build();
-
-        String tokenValue = sign(claims);
+        String tokenValue = createAccessToken(user, selectedProfileId);
 
         // The refresh token that lets the client get a new access token later (only its hash is kept).
         RefreshTokenService.IssuedRefreshToken refresh =
                 refreshTokenService.issue(user.getId(), familyId, selectedProfileId);
         return new TokenResponse(tokenValue, "Bearer", ttlSeconds, refresh.token(), refresh.expiresAt());
+    }
+
+    /**
+     * Builds and signs only an access token; used directly when a profile is selected
+     * (docs/SPEC-R2.md section 4.4), where the sign-in keeps its refresh token.
+     *
+     * @param user      the user
+     * @param profileId the selected profile, or null for none
+     * @return the signed access token
+     */
+    public String createAccessToken(User user, Long profileId) {
+        // Use one "now" for both times, so exp is exactly iat + ttlSeconds.
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plusSeconds(ttlSeconds);
+
+        // SECURITY: only these claims (docs/SPEC.md section 4, plus profileId from SPEC-R2 3.4). The payload is Base64URL-encoded,
+        // not encrypted, so anyone holding the token can read it: no email, username or password
+        // goes in here. "region" lets Catalog and Subscription apply regional rules on their own.
+        // builder() starts an empty claim set, each line below adds one claim, and build()
+        // finishes it. (Spring Security's API requires this "builder" style for claims.)
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
+                .issuer("gameflix-auth")
+                .subject(String.valueOf(user.getId()))
+                .claim("role", user.getRole().name())
+                .claim("region", user.getRegion())
+                .issuedAt(issuedAt)
+                .expiresAt(expiresAt);
+        // "profileId" (a number) only when a profile is selected (docs/SPEC-R2.md section 3.4).
+        if (profileId != null) {
+            builder.claim("profileId", profileId);
+        }
+        return sign(builder.build());
+    }
+
+    /** @return the access token's lifetime in seconds (900) */
+    public long getTtlSeconds() {
+        return ttlSeconds;
     }
 
     /**

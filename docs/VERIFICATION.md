@@ -43,3 +43,4 @@ consider when reviewing it.
 | `AccountSettingsService`, `AccountSettingsController`, consent on `User` and at registration, `V7__marketing_consent.sql` (run 07) | `AccountSettingsServiceTest`, `RefreshTokenServiceRevokeAllTest`, `AuthApiTests` (password change, consent) | Count wrong current passwords toward a lockout too. |
 | Frontend register checkbox, Security and Privacy sections (run 07) | `AccountSettingsPagesTest`; flow checks `check_consent`, `check_password_change` | Show the consent date and policy version on the account page. |
 | `RateLimiter`, `RateLimitInterceptor`, `TooManyAttemptsException`, 429 page (run 08) | `RateLimiterTest` (7), `RateLimitWebTest` (4) | Limit Auth's own `/api/auth/login` too (TD-17). |
+| `Profile`, `ProfileService`, `ProfileController`, select and `profileId` claim (run 09) | `ProfileServiceTest` (10), `ProfileApiTests` (8) | Show the profile name in the audit "after" of a rename too. |

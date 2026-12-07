@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -70,6 +71,10 @@ class AuthServiceTest {
     @Mock
     private AuditService auditService;
 
+    // Run 09-profiles-api: AuthService now also creates the default profile at registration.
+    @Mock
+    private ProfileService profileService;
+
     /** The real class under test, built by hand from the mocks, a fixed clock and the lockout settings. */
     private AuthService authService;
 
@@ -81,11 +86,14 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(anyString())).thenReturn(FAKE_HASH);
+        // Run 09: a Mockito mock answers 0 (not null) for a Long, so say "no single profile"
+        // explicitly; login then issues createToken(user) exactly as before.
+        lenient().when(profileService.singleProfileId(any())).thenReturn(null);
         // Run 05-lockout: the constructor also takes the audit service, a clock fixed at one moment,
         // and the lockout settings (10 failures, 15-minute window, 30-minute lock).
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
         authService = new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService,
-                fixedClock, 10, 15, 30);
+                profileService, fixedClock, 10, 15, 30);
     }
 
     /**
@@ -186,7 +194,7 @@ class AuthServiceTest {
     void findUserById_unknownId_returnsEmpty() {
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        Optional<UserResponse> result = authService.findUserById(999L);
+        Optional<UserResponse> result = authService.findUserById(999L, null);
 
         assertTrue(result.isEmpty());
     }

@@ -54,6 +54,10 @@ class RefreshEdgeCasesTest {
     @Mock
     private AuditService auditService;
 
+    // Run 09-profiles-api: AuthService now also creates the default profile at registration.
+    @Mock
+    private ProfileService profileService;
+
     /**
      * Rule (review finding 1): if a parallel request marked the same token used first, the save
      * is refused by optimistic locking and the whole family is revoked, as for any reuse.
@@ -112,7 +116,10 @@ class RefreshEdgeCasesTest {
     /** @return an AuthService over the mocks (the constructor hashes a dummy value once) */
     private AuthService authService() {
         lenient().when(passwordEncoder.encode(anyString())).thenReturn("{bcrypt}dummy");
+        // Run 09: a Mockito mock answers 0 (not null) for a Long, so say "no single profile"
+        // explicitly; login then issues createToken(user) exactly as before.
+        lenient().when(profileService.singleProfileId(any())).thenReturn(null);
         return new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService,
-                Clock.fixed(NOW, ZoneOffset.UTC), 10, 15, 30);
+                profileService, Clock.fixed(NOW, ZoneOffset.UTC), 10, 15, 30);
     }
 }

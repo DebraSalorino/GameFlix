@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -50,6 +51,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final RefreshTokenService refreshTokenService;
     private final AuditService auditService;
+    private final ProfileService profileService;
     private final Clock clock;
 
     // Lockout settings (docs/SPEC-R2.md section 4.2): this many failures inside a window of
@@ -67,6 +69,7 @@ public class AuthService {
      * @param tokenService    creates login tokens
      * @param refreshTokenService uses and revokes refresh tokens (docs/SPEC-R2.md section 4.3)
      * @param auditService    records the ACCOUNT_LOCKED event (docs/SPEC-R2.md section 3.2)
+     * @param profileService  creates the first profile and finds the only one at login (run 09)
      * @param clock           tells the time for the lockout window (fixed in tests)
      * @param maxFailures     failures that lock the account ({@code gameflix.lockout.max-failures}, 10)
      * @param windowMinutes   length of the counting window ({@code gameflix.lockout.window-minutes}, 15)
@@ -74,7 +77,8 @@ public class AuthService {
      */
     // @Value: copies a property from application.properties into the parameter.
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService,
-                       RefreshTokenService refreshTokenService, AuditService auditService, Clock clock,
+                       RefreshTokenService refreshTokenService, AuditService auditService,
+                       ProfileService profileService, Clock clock,
                        @Value("${gameflix.lockout.max-failures}") int maxFailures,
                        @Value("${gameflix.lockout.window-minutes}") int windowMinutes,
                        @Value("${gameflix.lockout.minutes}") int lockMinutes) {
@@ -83,6 +87,7 @@ public class AuthService {
         this.tokenService = tokenService;
         this.refreshTokenService = refreshTokenService;
         this.auditService = auditService;
+        this.profileService = profileService;
         this.clock = clock;
         this.maxFailures = maxFailures;
         this.windowMinutes = windowMinutes;
@@ -101,6 +106,8 @@ public class AuthService {
      * @throws org.springframework.dao.DataIntegrityViolationException if the email or username is
      *         already taken; {@link GlobalExceptionHandler} turns it into 409
      */
+    // @Transactional: the account and its first profile are saved together or not at all.
+    @Transactional
     public UserResponse register(RegisterRequest request) {
         // Store emails in one form so "Debra@Example.com " and "debra@example.com" are the same account.
         String normalizedEmail = normalizeEmail(request.email());
@@ -131,6 +138,9 @@ public class AuthService {
 
         User savedUser = userRepository.saveAndFlush(newUser);
 
+        // Every account starts with one profile, named after the username (SPEC-R2 4.4).
+        profileService.createDefault(savedUser);
+
         // Audit the consent once the account has its id (docs/SPEC-R2.md section 3.2).
         if (savedUser.hasMarketingConsent()) {
             auditService.record(new AuditActor(savedUser.getId(), savedUser.getRole().name()), "CONSENT_GRANTED",
@@ -138,7 +148,8 @@ public class AuthService {
                     Map.of("policyVersion", MARKETING_POLICY_VERSION));
         }
 
-        return UserResponse.from(savedUser);
+        // A new account has no profile selected yet and exactly one profile.
+        return UserResponse.from(savedUser, null, 1);
     }
 
     /**
@@ -169,6 +180,12 @@ public class AuthService {
         // a locked account, is the same exception (and so the same 401 message) as an unknown email.
         checkPasswordWithLockout(user, request.password());
 
+        // With exactly one profile there is nothing to choose: the token carries it (REQ-ACC-040).
+        // With several, the user picks one afterwards (POST .../profiles/{id}/select).
+        Long onlyProfileId = profileService.singleProfileId(user.getId());
+        if (onlyProfileId != null) {
+            return tokenService.createToken(user, null, onlyProfileId);
+        }
         return tokenService.createToken(user);
     }
 
@@ -182,6 +199,7 @@ public class AuthService {
      *         taken in any letter case; {@link GlobalExceptionHandler} turns it into
      *         409 "Username already exists"
      */
+    @Transactional
     public void legacyRegister(LegacyRegisterRequest request) {
         // SECURITY: store only the bcrypt hash, as the main registration does.
         String passwordHash = passwordEncoder.encode(request.password());
@@ -191,7 +209,10 @@ public class AuthService {
 
         // As in register(): no "does this username exist?" check first. The uk_users_username
         // constraint decides, and it ignores letter case because of the column's collation.
-        userRepository.saveAndFlush(newUser);
+        User savedUser = userRepository.saveAndFlush(newUser);
+
+        // The legacy contract also creates the first profile (SPEC-R2 4.4: "both contracts").
+        profileService.createDefault(savedUser);
     }
 
     /**
@@ -371,15 +392,17 @@ public class AuthService {
     /**
      * Loads the account whose id is in a verified token.
      *
-     * @param userId the id from the token's {@code sub} claim
+     * @param userId            the id from the token's {@code sub} claim
+     * @param selectedProfileId the token's {@code profileId} claim, or null (run 09)
      * @return the user, or an empty Optional if the account no longer exists
      */
-    public Optional<UserResponse> findUserById(Long userId) {
+    public Optional<UserResponse> findUserById(Long userId, Long selectedProfileId) {
         Optional<User> foundUser = userRepository.findById(userId);
         if (foundUser.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(UserResponse.from(foundUser.get()));
+        long profileCount = profileService.countProfiles(userId);
+        return Optional.of(UserResponse.from(foundUser.get(), selectedProfileId, profileCount));
     }
 
     /**

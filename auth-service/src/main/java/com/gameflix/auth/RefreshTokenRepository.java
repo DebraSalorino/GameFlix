@@ -55,4 +55,16 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Transactional
     @Query("UPDATE VERSIONED RefreshToken t SET t.revokedAt = :now WHERE t.userId = :userId AND t.revokedAt IS NULL")
     int revokeAllOfUser(@Param("userId") Long userId, @Param("now") Instant now);
+
+    /**
+     * Forgets a deleted profile on every refresh token that had selected it, so the next refresh
+     * gives a token without {@code profileId} (run 09).
+     *
+     * @param profileId the deleted profile
+     * @return how many tokens changed
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE VERSIONED RefreshToken t SET t.selectedProfileId = NULL WHERE t.selectedProfileId = :profileId")
+    int clearSelectedProfile(@Param("profileId") Long profileId);
 }

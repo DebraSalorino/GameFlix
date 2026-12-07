@@ -30,22 +30,26 @@ public class DataSeeder implements ApplicationRunner {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ProfileService profileService;
     private final String adminEmail;
     private final String adminPassword;
 
     /**
      * @param userRepository  reads and writes users
      * @param passwordEncoder the bcrypt encoder, so the admin password is hashed like any other
+     * @param profileService  gives the administrator a first profile, like every account (run 09)
      * @param adminEmail      from {@code gameflix.admin.email} (the ADMIN_EMAIL variable); blank if unset
      * @param adminPassword   from {@code gameflix.admin.password} (ADMIN_PASSWORD); blank if unset
      */
     // @Value: copies a property from application.properties into the parameter.
     public DataSeeder(UserRepository userRepository,
                       PasswordEncoder passwordEncoder,
+                      ProfileService profileService,
                       @Value("${gameflix.admin.email}") String adminEmail,
                       @Value("${gameflix.admin.password}") String adminPassword) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.profileService = profileService;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
     }
@@ -75,7 +79,9 @@ public class DataSeeder implements ApplicationRunner {
         // password nor the email is written to the log.
         String passwordHash = passwordEncoder.encode(adminPassword);
         User admin = new User("admin", normalizedEmail, passwordHash, "US", Role.ADMIN);
-        userRepository.saveAndFlush(admin);
+        User savedAdmin = userRepository.saveAndFlush(admin);
+        // Every account has at least one profile (docs/SPEC-R2.md section 4.4).
+        profileService.createDefault(savedAdmin);
         log.info("Administrator account created.");
     }
 }

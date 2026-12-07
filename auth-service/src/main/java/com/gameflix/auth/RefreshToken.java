@@ -44,8 +44,9 @@ public class RefreshToken {
     @Column(name = "token_hash", nullable = false, updatable = false, columnDefinition = "CHAR(64)")
     private String tokenHash;
 
-    // The profile chosen for this sign-in (run 09 uses it), copied into each rotated token.
-    @Column(name = "selected_profile_id", updatable = false)
+    // The profile chosen for this sign-in, copied into each rotated token. It changes when a
+    // profile is selected or deleted (run 09).
+    @Column(name = "selected_profile_id")
     private Long selectedProfileId;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -99,6 +100,15 @@ public class RefreshToken {
      */
     public void markUsed(Instant when) {
         this.usedAt = when;
+    }
+
+    /**
+     * Remembers the profile chosen for this sign-in (docs/SPEC-R2.md section 4.4).
+     *
+     * @param profileId the selected profile
+     */
+    public void selectProfile(Long profileId) {
+        this.selectedProfileId = profileId;
     }
 
     /**
