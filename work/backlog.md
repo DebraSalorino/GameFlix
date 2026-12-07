@@ -15,7 +15,7 @@ numbers below point into it.
 | 06 | 06-refresh-tokens | Rotating refresh tokens and the two sign-in cookies | 4.3, 8.1 | 02 | done |
 | 07 | 07-password-and-consent | Change password; marketing consent | 4.3, 4.5 | 03, 06 | done |
 | 08 | 08-rate-limiting | Login and registration limits in the frontend | 5 | 01 | done |
-| 09 | 09-profiles-api | Up to five profiles per account; `profileId` in the token | 4.4 | 03, 04, 06 | active |
+| 09 | 09-profiles-api | Up to five profiles per account; `profileId` in the token | 4.4 | 03, 04, 06 | done |
 | 10 | 10-profiles-pages | "Who's playing?" picker and profile management pages | 8.2 | 09 | queued |
 | 11 | 11-tier-schedule | A game's tier comes from a schedule | 6.1 | 02 | queued |
 | 12 | 12-search | Typo-tolerant, prefix search ordered by relevance | 6.4 | 01 | queued |

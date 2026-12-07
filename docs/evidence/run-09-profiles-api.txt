@@ -1,0 +1,27 @@
+Run 09-profiles-api evidence. 2026-12-07 13:19 EST.
+
+$ users without a profile (expected 0)
+users_without_profile
+0
+
+$ work/active/09-profiles-api/acceptance.sh
+PASS AC-1 auth-service/src/main/resources/db/migration/V8__profile.sql exists
+PASS AC-1 V8__profile.sql creates the profile table
+PASS AC-1 V8__profile.sql inserts a profile for existing users
+PASS live: register and login a fresh user
+PASS AC-6 live: the login token with one profile has a numeric profileId
+PASS AC-1 live: a new account lists one profile with avatar-1
+PASS AC-2 live: POST a second profile → 201
+PASS AC-6 live: with two profiles the login token has no profileId
+PASS AC-7 live: select → 200 with a token whose profileId is the selected profile
+PASS AC-5 live: another account's token → 403 with the message
+TOTAL: 10 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 69 passed, 0 failed
+VERIFY FULL: PASS
+Tests: subscription 53, catalog 51, auth 114, web 39 (257).

@@ -33,6 +33,7 @@ scripts/demo-reset.sh
 | 06-refresh-tokens | done: 7-day rotating refresh tokens (hash stored, reuse revokes the family), `/api/v1/auth/refresh` and `/logout`; frontend `gf_token` (840 s) + `gf_refresh` with a refresh interceptor | `work/done/06-refresh-tokens/result.md`, `docs/evidence/run-06-refresh-tokens.txt` |
 | 07-password-and-consent | done: password change (signs out every device), marketing consent at registration and on the account page, audited | `work/done/07-password-and-consent/result.md`, `docs/evidence/run-07-password-and-consent.txt` |
 | 08-rate-limiting | done: sign-in (15 per email, 30 per address per 15 min) and registration (3 per address per hour) limits with a 429 page; local .env raises them (D-87) | `work/done/08-rate-limiting/result.md`, `docs/evidence/run-08-rate-limiting.txt` |
+| 09-profiles-api | done: up to five profiles per account (API), select into the token, profileId at login with one profile | `work/done/09-profiles-api/result.md`, `docs/evidence/run-09-profiles-api.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
