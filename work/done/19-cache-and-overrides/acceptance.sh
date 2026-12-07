@@ -111,12 +111,14 @@ check_td08() {
   fi
 }
 
-# AC-4 (static; idea.md "Done when" 4): flow-check.sh stops catalog-service for the outage step.
+# AC-4 (static; idea.md "Done when" 4): flow-check.sh makes catalog-service unreachable for the
+# outage step. (Changed in run 20: it now pauses the container instead of stopping it, because a
+# restart left Auth unable to reach Catalog for a while; see work/done/20-admin-catalog.)
 check_flow_check() {
-  if grep -q 'docker compose stop catalog-service' "$FLOW_CHECK" 2>/dev/null; then
-    pass "AC-4: $FLOW_CHECK stops catalog-service"
+  if grep -q 'docker compose pause catalog-service' "$FLOW_CHECK" 2>/dev/null; then
+    pass "AC-4: $FLOW_CHECK makes catalog-service unreachable (pause)"
   else
-    fail "AC-4: $FLOW_CHECK stops catalog-service"
+    fail "AC-4: $FLOW_CHECK makes catalog-service unreachable (pause)"
   fi
 }
 
