@@ -15,9 +15,22 @@ import org.springframework.security.oauth2.jwt.Jwt;
  *
  * @param userId the user's id, from {@code sub}
  * @param role   "USER" or "ADMIN", from {@code role}
- * @param region "US", "EU" or "UK", from {@code region} (null if a token ever lacks it)
+ * @param region    "US", "EU" or "UK", from {@code region} (null if a token ever lacks it)
+ * @param profileId the selected profile, from {@code profileId}; null when no profile is selected
+ *                  (docs/SPEC-R2.md section 3.4; no endpoint uses it before the profiles runs)
  */
-public record CurrentUser(Long userId, String role, String region) {
+public record CurrentUser(Long userId, String role, String region, Long profileId) {
+
+    /**
+     * A caller with no profile selected (the shape every token had in release 1).
+     *
+     * @param userId the user's id
+     * @param role   "USER", "ADMIN" or "SERVICE"
+     * @param region "US", "EU" or "UK"
+     */
+    public CurrentUser(Long userId, String role, String region) {
+        this(userId, role, region, null);
+    }
 
     /**
      * Reads the claims of a token whose signature, issuer and expiry are already verified.
@@ -30,6 +43,13 @@ public record CurrentUser(Long userId, String role, String region) {
         Long userId = Long.parseLong(jwt.getSubject());
         String role = jwt.getClaimAsString("role");
         String region = jwt.getClaimAsString("region");
-        return new CurrentUser(userId, role, region);
+
+        // "profileId" is a number, present only when a profile is selected (SPEC-R2 3.4).
+        Long profileId = null;
+        String profileIdText = jwt.getClaimAsString("profileId");
+        if (profileIdText != null) {
+            profileId = Long.parseLong(profileIdText);
+        }
+        return new CurrentUser(userId, role, region, profileId);
     }
 }

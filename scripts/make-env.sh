@@ -1,6 +1,8 @@
 #!/bin/bash
 # =====================================================================
 # Creates .env with a fresh random value for every secret (README step 2).
+# If .env already exists, it only appends settings that later runs added
+# and that are missing from it (never secrets, never printed).
 # Each password and the JWT secret is the output of "openssl rand -base64 32"
 # (32 random bytes written as Base64, which is also what the JWT secret needs).
 # Nothing is printed. .env is git-ignored. An existing .env is never overwritten.
@@ -12,9 +14,26 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="$ROOT/.env"
 
-# Refuse to replace real secrets (and with them access to an existing database volume).
+# Non-secret settings added by release 2 runs, with their defaults. An existing .env gains any
+# that it lacks; a new .env gets them all below.
+NON_SECRET_DEFAULTS=(
+  "JWT_KEY_ID=k1"
+  "JWT_PREVIOUS_SECRET="
+  "JWT_PREVIOUS_KEY_ID="
+)
+
+# Refuse to replace real secrets (and with them access to an existing database volume):
+# only append what is missing.
 if [ -f "$ENV_FILE" ]; then
-  echo ".env already exists; nothing changed."
+  added=0
+  for setting in "${NON_SECRET_DEFAULTS[@]}"; do
+    key="${setting%%=*}"
+    if ! grep -q "^${key}=" "$ENV_FILE"; then
+      echo "$setting" >> "$ENV_FILE"
+      added=$((added + 1))
+    fi
+  done
+  echo ".env already exists; added $added missing setting(s), changed nothing else."
   exit 0
 fi
 
@@ -36,6 +55,9 @@ secret() {
   echo "WEB_HOST_PORT=8081"
   echo "CATALOG_HOST_PORT=8082"
   echo "SUBSCRIPTION_HOST_PORT=8083"
+  for setting in "${NON_SECRET_DEFAULTS[@]}"; do
+    echo "$setting"
+  done
 } > "$ENV_FILE"
 
 # SECURITY: only the file's owner may read it.

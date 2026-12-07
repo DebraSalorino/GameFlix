@@ -26,17 +26,26 @@ import java.time.Instant;
 @Service
 public class TokenService {
 
+    // A service token lives 60 seconds: long enough for one call between services (SPEC-R2 3.5).
+    private static final long SERVICE_TOKEN_SECONDS = 60;
+
     private final JwtEncoder jwtEncoder;
     private final long ttlSeconds;
+    private final String keyId;
 
     /**
      * @param jwtEncoder the HS256 encoder built in {@link SecurityConfig}
      * @param ttlSeconds token lifetime in seconds, from {@code gameflix.jwt.ttl-seconds} (900)
+     * @param keyId      the signing key's id, written as {@code kid} in every token header, from
+     *                   {@code gameflix.jwt.key-id} (JWT_KEY_ID, default k1; SPEC-R2 3.3)
      */
     // @Value: copies the value of a property from application.properties into this parameter.
-    public TokenService(JwtEncoder jwtEncoder, @Value("${gameflix.jwt.ttl-seconds}") long ttlSeconds) {
+    public TokenService(JwtEncoder jwtEncoder,
+                        @Value("${gameflix.jwt.ttl-seconds}") long ttlSeconds,
+                        @Value("${gameflix.jwt.key-id}") String keyId) {
         this.jwtEncoder = jwtEncoder;
         this.ttlSeconds = ttlSeconds;
+        this.keyId = keyId;
     }
 
     /**
@@ -64,13 +73,46 @@ public class TokenService {
                 .expiresAt(expiresAt)
                 .build();
 
-        // Name HS256 explicitly. Without this header Nimbus would assume RS256 (a public/private
-        // key algorithm) and fail, because we only have a shared secret key.
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        String tokenValue = sign(claims);
+        return new TokenResponse(tokenValue, "Bearer", ttlSeconds);
+    }
+
+    /**
+     * Signs a short-lived token for a call between services when no user is signed in, for
+     * example the job that anonymizes deleted accounts (docs/SPEC-R2.md section 3.5, D-71).
+     * Catalog and Subscription accept role SERVICE only on {@code /api/v1/internal/**}.
+     *
+     * @param userId the user the call is about (becomes {@code sub})
+     * @return the signed token, valid for 60 seconds
+     */
+    public String issueServiceToken(Long userId) {
+        Instant issuedAt = Instant.now();
+
+        // SECURITY: anyone holding the shared secret can mint this token; that is the trust model
+        // ADR-001 already accepts. The short lifetime limits what a leaked token can do.
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("gameflix-auth")
+                .subject(String.valueOf(userId))
+                .claim("role", "SERVICE")
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plusSeconds(SERVICE_TOKEN_SECONDS))
+                .build();
+        return sign(claims);
+    }
+
+    /**
+     * Signs claims with the HS256 key and names the key in the header.
+     *
+     * @param claims the finished claim set
+     * @return the compact "header.payload.signature" token
+     */
+    private String sign(JwtClaimsSet claims) {
+        // Name HS256 explicitly (without it Nimbus would assume RS256, a public/private key
+        // algorithm, and fail). keyId adds "kid": the verifying services use it to pick the key,
+        // so the secret can be rotated (docs/SPEC-R2.md section 3.3, docs/RUNBOOK.md).
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).keyId(keyId).build();
 
         // Sign the header + claims with the secret key and get the compact "xxx.yyy.zzz" string.
-        String tokenValue = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-
-        return new TokenResponse(tokenValue, "Bearer", ttlSeconds);
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 }

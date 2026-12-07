@@ -6,17 +6,19 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Security settings of the Catalog Service: which paths are public, and how tokens are checked.
@@ -33,8 +35,6 @@ import java.util.Base64;
 @Configuration
 public class SecurityConfig {
 
-    // The value every token's "iss" (issuer) claim must have: tokens come from the Auth Service.
-    private static final String TOKEN_ISSUER = "gameflix-auth";
 
     /**
      * Defines the security rules for every HTTP request.
@@ -55,6 +55,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // SECURITY: rule E-7. Administrator paths need role ADMIN. No admin
                         // endpoints exist yet; future ones drop into an already protected path.
+                        // SECURITY: service-only endpoints (docs/SPEC-R2.md section 3.5, D-71): only a
+                        // token with role SERVICE, which Auth signs for calls with no user, gets in.
+                        // USER and ADMIN tokens get 403.
+                        .requestMatchers("/api/v1/internal/**").hasRole("SERVICE")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // SECURITY: browsing the catalog is public (docs/SPEC.md section 6).
                         // "{gameId}" matches one path segment only, so .../access-rules is NOT public.
@@ -64,8 +68,8 @@ public class SecurityConfig {
                         // SECURITY: everything else, including /access-rules, needs a valid token.
                         .anyRequest().authenticated())
                 // SECURITY: read "Authorization: Bearer <jwt>", check it with the JwtDecoder bean,
-                // and turn its "role" claim into a Spring Security role with the converter below.
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
+                // and turn it into a CurrentUser (with its role) with the converter below.
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(currentUserConverter())))
                 // SECURITY: no HTML login page and no username:password header; only JWTs.
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable());
@@ -74,7 +78,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Builds the secret key that checks tokens, from {@code gameflix.jwt.secret}.
+     * Builds the current secret key that checks tokens, from {@code gameflix.jwt.secret}.
      *
      * @param base64Secret the Base64 secret from the JWT_SECRET environment variable (no default)
      * @return an HMAC-SHA256 key
@@ -89,56 +93,83 @@ public class SecurityConfig {
             throw new IllegalStateException(
                     "gameflix.jwt.secret is missing. Set JWT_SECRET (the same value the Auth Service uses).");
         }
+        return toHmacKey(base64Secret, "gameflix.jwt.secret");
+    }
 
+    /**
+     * The token checker Spring Security uses on every request that carries a token. It picks the
+     * current key or, during a rotation, the previous key by the token's {@code kid}
+     * (docs/SPEC-R2.md section 3.3, docs/RUNBOOK.md).
+     *
+     * @param jwtSecretKey   the current key (JWT_SECRET)
+     * @param keyId          the current key's id (JWT_KEY_ID, default k1)
+     * @param previousSecret the previous secret (JWT_PREVIOUS_SECRET), blank when none
+     * @param previousKeyId  the previous key's id (JWT_PREVIOUS_KEY_ID), blank when none
+     * @return a decoder that rejects an unknown key id, a bad signature, an expired token or a
+     *         wrong issuer (→ 401)
+     * @throws IllegalStateException at startup if a previous secret is given without an id, or is
+     *         not a valid 32-byte Base64 key
+     */
+    @Bean
+    public JwtDecoder jwtDecoder(SecretKey jwtSecretKey,
+                                 @Value("${gameflix.jwt.key-id}") String keyId,
+                                 @Value("${gameflix.jwt.previous-secret}") String previousSecret,
+                                 @Value("${gameflix.jwt.previous-key-id}") String previousKeyId) {
+        // No previous key unless a previous secret is configured.
+        SecretKey previousKey = null;
+        if (previousSecret != null && !previousSecret.isBlank()) {
+            // SECURITY: a previous key without an id could never be selected; stop instead.
+            if (previousKeyId == null || previousKeyId.isBlank()) {
+                throw new IllegalStateException(
+                        "JWT_PREVIOUS_SECRET is set but JWT_PREVIOUS_KEY_ID is not. Set both or neither.");
+            }
+            previousKey = toHmacKey(previousSecret, "gameflix.jwt.previous-secret");
+        }
+        return new KeyIdJwtDecoder(jwtSecretKey, keyId, previousKey, previousKeyId);
+    }
+
+    /**
+     * Turns a Base64 secret into an HMAC-SHA256 key, refusing anything too weak.
+     *
+     * @param base64Secret the secret as Base64 text
+     * @param propertyName the property it came from, for the error message
+     * @return the key
+     * @throws IllegalStateException if the text is not Base64 or decodes to fewer than 32 bytes
+     */
+    private static SecretKey toHmacKey(String base64Secret, String propertyName) {
         // Turn the Base64 text back into raw bytes; report bad Base64 clearly.
         byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(base64Secret.trim());
         } catch (IllegalArgumentException notBase64) {
-            throw new IllegalStateException("gameflix.jwt.secret is not valid Base64.");
+            throw new IllegalStateException(propertyName + " is not valid Base64.");
         }
 
         // SECURITY: HS256 needs a key of at least 256 bits (32 bytes).
         if (keyBytes.length < 32) {
             throw new IllegalStateException(
-                    "gameflix.jwt.secret must decode to at least 32 bytes but decodes to " + keyBytes.length + ".");
+                    propertyName + " must decode to at least 32 bytes but decodes to " + keyBytes.length + ".");
         }
 
         return new SecretKeySpec(keyBytes, "HmacSHA256");
     }
 
     /**
-     * The token checker Spring Security uses on every request that carries a token.
-     *
-     * @param jwtSecretKey the shared HMAC key
-     * @return a decoder that rejects a bad signature, an expired token or a wrong issuer (→ 401)
-     */
-    @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
-        // SECURITY: accept only HS256 signatures made with the shared key.
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        // SECURITY: also check exp, nbf and iss = gameflix-auth.
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TOKEN_ISSUER));
-        return decoder;
-    }
-
-    /**
-     * Turns the token's {@code role} claim ("USER" or "ADMIN") into the Spring Security role
-     * {@code ROLE_USER} or {@code ROLE_ADMIN}, which {@code hasRole("ADMIN")} checks.
+     * Turns a verified token into the request's authentication: the principal is a
+     * {@link CurrentUser} (rule E-1: the only place claims are read; docs/SPEC-R2.md section 3.4,
+     * reverses D-39), and the token's role becomes the Spring Security role {@code ROLE_USER},
+     * {@code ROLE_ADMIN} or {@code ROLE_SERVICE}, which {@code hasRole} checks.
      *
      * @return the converter used by the resource server above
      */
-    private JwtAuthenticationConverter roleConverter() {
-        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        // Read the "role" claim instead of the default "scope" claim.
-        authoritiesConverter.setAuthoritiesClaimName("role");
-        // hasRole("ADMIN") looks for "ROLE_ADMIN", so add that prefix.
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
-
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
-        return converter;
+    private Converter<Jwt, AbstractAuthenticationToken> currentUserConverter() {
+        // The lambda below runs once per request, after the signature, issuer and expiry passed.
+        return jwt -> {
+            CurrentUser user = CurrentUser.from(jwt);
+            List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.role()));
+            // "Pre-authenticated": the Auth Service already checked the password; this service only
+            // trusts its signed token. The token itself is kept as the credentials.
+            return new PreAuthenticatedAuthenticationToken(user, jwt, authorities);
+        };
     }
 }

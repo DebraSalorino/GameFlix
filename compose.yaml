@@ -59,6 +59,8 @@ services:
       MYSQL_PASSWORD: ${AUTH_DB_PASSWORD}
       # SECURITY: the signing secret is passed in at start-up, never baked into the image.
       JWT_SECRET: ${JWT_SECRET}
+      # The key's id, written as "kid" in token headers (SPEC-R2 3.3, docs/RUNBOOK.md).
+      JWT_KEY_ID: ${JWT_KEY_ID:-k1}
       # The administrator account created at first start (SPEC section 5).
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
@@ -85,6 +87,10 @@ services:
       MYSQL_PASSWORD: ${CATALOG_DB_PASSWORD}
       # SECURITY: the same secret as Auth, used only to CHECK tokens.
       JWT_SECRET: ${JWT_SECRET}
+      # Key ids and, during a rotation only, the previous key (SPEC-R2 3.3, docs/RUNBOOK.md).
+      JWT_KEY_ID: ${JWT_KEY_ID:-k1}
+      JWT_PREVIOUS_SECRET: ${JWT_PREVIOUS_SECRET:-}
+      JWT_PREVIOUS_KEY_ID: ${JWT_PREVIOUS_KEY_ID:-}
     depends_on:
       mysql:
         condition: service_healthy
@@ -106,6 +112,10 @@ services:
       MYSQL_USER: gameflix_subscription
       MYSQL_PASSWORD: ${SUBSCRIPTION_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      # Key ids and, during a rotation only, the previous key (SPEC-R2 3.3, docs/RUNBOOK.md).
+      JWT_KEY_ID: ${JWT_KEY_ID:-k1}
+      JWT_PREVIOUS_SECRET: ${JWT_PREVIOUS_SECRET:-}
+      JWT_PREVIOUS_KEY_ID: ${JWT_PREVIOUS_KEY_ID:-}
       # Where Catalog is on the Compose network, for the access rules.
       CATALOG_BASE_URL: http://catalog-service:8082
       # Seconds before an un-ended play session stops counting (D-21). Raise it in .env for the demo.

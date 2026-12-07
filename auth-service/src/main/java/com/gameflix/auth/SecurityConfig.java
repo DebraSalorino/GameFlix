@@ -1,6 +1,8 @@
 package com.gameflix.auth;
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.OctetSequenceKey;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -160,14 +162,18 @@ public class SecurityConfig {
      * The token signer used by {@link TokenService}.
      *
      * @param jwtSecretKey the HMAC key from {@link #jwtSecretKey}
+     * @param keyId        the key's id ({@code gameflix.jwt.key-id}, JWT_KEY_ID, default k1)
      * @return a Nimbus-based encoder that signs with that key
      */
     @Bean
-    public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
+    public JwtEncoder jwtEncoder(SecretKey jwtSecretKey, @Value("${gameflix.jwt.key-id}") String keyId) {
         // Nimbus (the JWT library built into Spring Security) asks for a "key source": a place it
-        // can look up signing keys. ImmutableSecret is the simplest kind: it always returns our one
-        // secret key and can never change. The empty <> lets Java work out the type parameter itself.
-        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
+        // can look up signing keys. Here it is a set with our one secret key, labelled with its id.
+        // Nimbus picks the key whose id matches the "kid" TokenService writes in the header, so
+        // the label must be there (docs/SPEC-R2.md section 3.3). The empty <> lets Java work out
+        // the type parameter itself.
+        OctetSequenceKey key = new OctetSequenceKey.Builder(jwtSecretKey).keyID(keyId).build();
+        return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(key)));
     }
 
     /**
