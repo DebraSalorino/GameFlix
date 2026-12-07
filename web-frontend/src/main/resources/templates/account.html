@@ -80,14 +80,18 @@
     <h2 class="h4 mt-4">Active sessions</h2>
     <p th:if="${sessions.isEmpty()}">No active sessions.</p>
     <table class="table" th:unless="${sessions.isEmpty()}">
-        <caption>Sessions stop counting 180 seconds after they start, or when you end them.</caption>
+        <caption>A session stops counting 180 seconds after its last heartbeat, or when you end it.</caption>
         <thead>
-        <tr><th scope="col">Game</th><th scope="col">Started (UTC)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+        <tr><th scope="col">Game</th><th scope="col">Profile</th><th scope="col">Device</th><th scope="col">Started (UTC)</th><th scope="col">Last seen (UTC)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
         <tr th:each="s : ${sessions}">
             <td th:text="${s.gameTitle}">Game</td>
+            <!-- Profile and device (run 18); "—" for older sessions that have neither. -->
+            <td th:text="${profileNames[s.profileId] ?: '—'}">Kid</td>
+            <td th:text="${s.device ?: '—'}">Chrome on macOS</td>
             <td th:text="${#temporals.format(s.startedAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>
+            <td th:text="${#temporals.format(s.lastSeenAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>
             <td>
                 <form th:action="@{/account/sessions/{id}/end(id=${s.sessionId})}" method="post">
                     <button type="submit" class="btn btn-sm btn-outline-danger" th:aria-label="'End session for ' + ${s.gameTitle}">End</button>

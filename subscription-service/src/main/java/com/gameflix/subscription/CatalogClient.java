@@ -4,6 +4,7 @@ import com.gameflix.subscription.dto.CatalogAccessRules;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -11,6 +12,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Asks the Catalog Service for a game's access rules over HTTP.
@@ -85,5 +88,28 @@ public class CatalogClient {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, CATALOG_UNAVAILABLE_MESSAGE);
         }
         return rules;
+    }
+
+    /**
+     * Records one play in the profile's history in Catalog ({@code POST /api/v1/play-history};
+     * docs/SPEC-R2.md sections 6.3 and 7.6). Called after a session starts.
+     *
+     * @param gameId              the game that was started
+     * @param authorizationHeader the player's own "Bearer ..." header (it carries the profile)
+     * @throws ApiException 503 if Catalog cannot record it (the caller logs this and carries on)
+     */
+    public void recordPlay(Long gameId, String authorizationHeader) {
+        Map<String, Long> body = new LinkedHashMap<>();
+        body.put("gameId", gameId);
+        try {
+            restClient.post().uri("/api/v1/play-history")
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException failure) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, CATALOG_UNAVAILABLE_MESSAGE);
+        }
     }
 }

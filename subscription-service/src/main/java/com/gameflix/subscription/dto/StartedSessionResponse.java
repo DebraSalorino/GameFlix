@@ -14,6 +14,8 @@ import java.time.Instant;
  * @param gameId    the game's id
  * @param gameTitle the game's title
  * @param startedAt when access was granted
+ * @param heartbeatIntervalSeconds how often the page should send a heartbeat (60; run 18)
  */
-public record StartedSessionResponse(Long sessionId, Long gameId, String gameTitle, Instant startedAt) {
+public record StartedSessionResponse(Long sessionId, Long gameId, String gameTitle, Instant startedAt,
+                                     int heartbeatIntervalSeconds) {
 }

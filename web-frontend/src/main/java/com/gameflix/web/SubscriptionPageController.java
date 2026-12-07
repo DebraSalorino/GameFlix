@@ -7,6 +7,10 @@ import com.gameflix.web.dto.PlanInfo;
 import com.gameflix.web.dto.StartedSession;
 import com.gameflix.web.dto.UpgradeResult;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -40,6 +45,9 @@ public class SubscriptionPageController {
     // "Dec 31, 2026": English month names, in UTC.
     private static final DateTimeFormatter PLAN_CHANGE_DATE =
             DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
+
+    // What the heartbeat route answers when the sign-in has run out.
+    private static final String SIGN_IN_AGAIN = "Please sign in again";
 
     private final SubscriptionClient subscriptionClient;
     private final TokenCookie tokenCookie;
@@ -265,8 +273,13 @@ public class SubscriptionPageController {
             return "redirect:/login";
         }
         try {
-            StartedSession session = subscriptionClient.startSession(token, gameId);
+            // The browser's description goes with the session (account page; run 18).
+            String device = deviceFrom(request.getHeader(HttpHeaders.USER_AGENT));
+            StartedSession session = subscriptionClient.startSession(token, gameId, device);
             model.addAttribute("playSession", session);
+        } catch (HttpClientErrorException.Conflict noProfileSelected) {
+            // 409 "Choose a profile first": playing needs a profile (docs/SPEC-R2.md section 8.4).
+            return "redirect:/profiles";
         } catch (HttpClientErrorException.Forbidden denied) {
             // 403 {"reasonCode","message"}: show the message and the link that helps.
             ApiError error = denied.getResponseBodyAs(ApiError.class);
@@ -338,5 +351,88 @@ public class SubscriptionPageController {
             return "Something went wrong. Please try again.";
         }
         return error.message();
+    }
+
+    /**
+     * The playing page's heartbeat (docs/SPEC-R2.md section 8.5): heartbeat.js posts here every
+     * 60 seconds; this forwards to Subscription with the cookie's token and passes the answer back
+     * as JSON, so the script can tell "keep going" (200) from "access lost" (403) and "ended" (409).
+     *
+     * @param sessionId the session (from the path)
+     * @return the status and JSON body for the script
+     */
+    // @PostMapping: handles POST. @ResponseBody is not needed: a ResponseEntity is written as is.
+    @PostMapping("/play/sessions/{sessionId}/heartbeat")
+    public ResponseEntity<String> heartbeat(@PathVariable Long sessionId, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return json(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN);
+        }
+        try {
+            String body = subscriptionClient.heartbeat(token, sessionId);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+        } catch (HttpClientErrorException.Unauthorized expired) {
+            return json(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN);
+        } catch (HttpClientErrorException clientError) {
+            // 403 {"reasonCode","message"} and 409 {"message"}: Subscription's own words.
+            return ResponseEntity.status(clientError.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
+                    .body(clientError.getResponseBodyAsString());
+        } catch (RestClientException serviceDown) {
+            // 5xx or unreachable: the script simply tries again next time.
+            return json(HttpStatus.SERVICE_UNAVAILABLE, "GameFlix cannot reach one of its services. Please try again.");
+        }
+    }
+
+    /**
+     * A short description of the browser from its User-Agent header, for example "Chrome on
+     * macOS" (docs/SPEC-R2.md section 8.2). The order of the checks matters: Edge also says
+     * "Chrome", Chrome also says "Safari", an iPhone also says "Mac OS X", Android also says "Linux".
+     *
+     * @param userAgent the header's value, possibly missing
+     * @return "{Browser} on {system}", at most 200 characters, or "Unknown device"
+     */
+    static String deviceFrom(String userAgent) {
+        if (userAgent == null || userAgent.isBlank()) {
+            return "Unknown device";
+        }
+        String browser = "Browser";
+        if (userAgent.contains("Edg/")) {
+            browser = "Edge";
+        } else if (userAgent.contains("Firefox/")) {
+            browser = "Firefox";
+        } else if (userAgent.contains("Chrome/") || userAgent.contains("CriOS/")) {
+            browser = "Chrome";
+        } else if (userAgent.contains("Safari/")) {
+            browser = "Safari";
+        }
+        String system = "unknown system";
+        if (userAgent.contains("iPhone") || userAgent.contains("iPad")) {
+            system = "iOS";
+        } else if (userAgent.contains("Android")) {
+            system = "Android";
+        } else if (userAgent.contains("Windows")) {
+            system = "Windows";
+        } else if (userAgent.contains("Mac OS X") || userAgent.contains("Macintosh")) {
+            system = "macOS";
+        } else if (userAgent.contains("Linux")) {
+            system = "Linux";
+        }
+        String device = browser + " on " + system;
+        // The column holds 200 characters; this text is always shorter, but never trust that.
+        if (device.length() > 200) {
+            device = device.substring(0, 200);
+        }
+        return device;
+    }
+
+    /**
+     * @param status  the HTTP status
+     * @param message the message for the script
+     * @return a JSON answer {@code {"message": ...}}
+     */
+    private static ResponseEntity<String> json(HttpStatus status, String message) {
+        // The messages are fixed texts without quotes, so plain concatenation is safe JSON.
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"message\":\"" + message + "\"}");
     }
 }

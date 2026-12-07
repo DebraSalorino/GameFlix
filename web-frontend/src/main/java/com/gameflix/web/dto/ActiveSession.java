@@ -16,7 +16,10 @@ import java.time.Instant;
  * @param gameTitle  the game's title
  * @param startedAt  when it started
  * @param lastSeenAt when it was last seen
+ * @param profileId  the profile playing, or null (run 18)
+ * @param device     the device description, or null
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record ActiveSession(Long sessionId, Long gameId, String gameTitle, Instant startedAt, Instant lastSeenAt) {
+public record ActiveSession(Long sessionId, Long gameId, String gameTitle, Instant startedAt, Instant lastSeenAt,
+                            Long profileId, String device) {
 }

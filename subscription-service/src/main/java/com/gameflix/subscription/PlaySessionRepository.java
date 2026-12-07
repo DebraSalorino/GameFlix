@@ -2,6 +2,7 @@ package com.gameflix.subscription;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -22,4 +23,13 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
      * @return open sessions, possibly stale
      */
     List<PlaySession> findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(Long userId);
+
+    /**
+     * Open sessions last seen before a moment; the lifecycle job closes them as STALE
+     * (docs/SPEC-R2.md section 7.6; REQ-ENT-018).
+     *
+     * @param moment now minus the stale time
+     * @return the stale open sessions
+     */
+    List<PlaySession> findByEndedAtIsNullAndLastSeenAtBefore(Instant moment);
 }

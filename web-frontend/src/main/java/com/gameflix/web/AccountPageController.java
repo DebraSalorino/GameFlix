@@ -4,6 +4,7 @@ import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.Invoice;
+import com.gameflix.web.dto.ProfileInfo;
 import com.gameflix.web.dto.TokenResult;
 import com.gameflix.web.dto.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +20,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -195,7 +197,16 @@ public class AccountPageController {
         model.addAttribute("user", user);
         // orElse(null): the template shows "No plan yet" when there is no subscription.
         model.addAttribute("subscription", subscription.orElse(null));
+        // Profile names for the sessions table (run 18): id → name of this account's profiles.
+        Map<Long, String> profileNames = new HashMap<>();
+        if (user != null) {
+            for (ProfileInfo profile : authClient.listProfiles(token, user.id())) {
+                profileNames.put(profile.profileId(), profile.name());
+            }
+        }
+
         model.addAttribute("sessions", sessions);
+        model.addAttribute("profileNames", profileNames);
         model.addAttribute("invoices", invoices);
         return "account";
     }

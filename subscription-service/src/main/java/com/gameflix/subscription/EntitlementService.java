@@ -2,7 +2,10 @@ package com.gameflix.subscription;
 
 import com.gameflix.subscription.dto.ActiveSessionResponse;
 import com.gameflix.subscription.dto.CatalogAccessRules;
+import com.gameflix.subscription.dto.HeartbeatResponse;
 import com.gameflix.subscription.dto.StartedSessionResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,12 +43,18 @@ public class EntitlementService {
     /** How long a GRACE subscription keeps access after a failed renewal (REQ-SUB-021). */
     public static final Duration GRACE_PERIOD = Duration.ofDays(7);
 
+    /** How often the playing page sends a heartbeat (docs/SPEC-R2.md sections 7.6 and 8.5). */
+    public static final int HEARTBEAT_INTERVAL_SECONDS = 60;
+
     private final CatalogClient catalogClient;
     private final SubscriptionRepository subscriptionRepository;
     private final PlanRepository planRepository;
     private final PlaySessionRepository playSessionRepository;
     private final Clock clock;
     private final long staleSeconds;
+
+    // A logger writes messages to the application log, tagged with this class's name.
+    private static final Logger log = LoggerFactory.getLogger(EntitlementService.class);
 
     /**
      * @param catalogClient          fetches a game's access rules from Catalog
@@ -72,22 +81,147 @@ public class EntitlementService {
     }
 
     /**
-     * Runs the access decision and, if every condition passes, starts a play session.
+     * Runs the access decision and, if every condition passes, starts a play session for the
+     * selected profile, then records the play in Catalog's history (docs/SPEC-R2.md section 7.6).
      *
-     * @param user                the caller, from the verified token
+     * @param user                the caller, from the verified token (it must carry a profile)
      * @param gameId              the game to play
+     * @param device              a short device description, or null
      * @param authorizationHeader the caller's "Bearer ..." header, forwarded to Catalog
      * @return the new session (the controller answers 201)
-     * @throws ApiException        404 if Catalog has no such game; 503 if Catalog cannot answer
+     * @throws ApiException        409 without a profile; 404 if Catalog has no such game; 503 if
+     *                             Catalog cannot answer
      * @throws PlayDeniedException 403 with the reason code of the first failed condition
      */
-    public StartedSessionResponse startSession(CurrentUser user, Long gameId, String authorizationHeader) {
+    public StartedSessionResponse startSession(CurrentUser user, Long gameId, String device, String authorizationHeader) {
         Instant now = clock.instant();
+
+        // A session belongs to a profile (REQ-ACC-039): choose one first.
+        if (user.profileId() == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Choose a profile first");
+        }
 
         // Step 0: the game's rules. If Catalog is down this throws 503 and nothing below runs, so
         // nothing is ever granted without the rules.
         CatalogAccessRules rules = catalogClient.getAccessRules(gameId, authorizationHeader);
 
+        // Conditions 1 to 4 (subscription, tier, license, region); the same check as a heartbeat.
+        Plan plan = checkConditionsOneToFour(user, rules, now);
+
+        // Condition 5: fewer active sessions than the plan allows (only when starting).
+        if (!underSessionLimit(user, plan, now)) {
+            throw new PlayDeniedException(ReasonCode.SESSION_LIMIT, sessionLimitMessage(plan.getConcurrentSessions()));
+        }
+
+        // All five passed: record the session. Its title is copied so listing needs no Catalog call.
+        PlaySession session = playSessionRepository.save(
+                new PlaySession(user.userId(), user.profileId(), gameId, rules.title(), device, now));
+
+        // Add the play to the profile's history in Catalog (REQ-CAT-008). Playing must not depend
+        // on it: a failure is only logged.
+        try {
+            catalogClient.recordPlay(gameId, authorizationHeader);
+        } catch (RuntimeException historyFailed) {
+            log.warn("Play history could not be recorded for session {}: {}", session.getId(),
+                    historyFailed.getClass().getSimpleName());
+        }
+        return new StartedSessionResponse(session.getId(), session.getGameId(), session.getGameTitle(),
+                session.getStartedAt(), HEARTBEAT_INTERVAL_SECONDS);
+    }
+
+    /**
+     * A heartbeat from the playing page (docs/SPEC-R2.md section 7.6; REQ-ENT-015 to 017): the
+     * session must still be open and active, and conditions 1 to 4 are checked again, so a
+     * subscription that ran out or a game that left the catalog ends the session. The only change
+     * a successful heartbeat makes is {@code lastSeenAt} (rule E-6).
+     *
+     * @param user                the caller
+     * @param sessionId           the session
+     * @param authorizationHeader the caller's "Bearer ..." header, forwarded to Catalog
+     * @return the session id and the new last-seen time
+     * @throws ApiException        404 unknown; 403 not the owner; 409 "This session has ended";
+     *                             503 Catalog cannot answer (the session is left as it is)
+     * @throws PlayDeniedException 403: the session is ended with that reason code
+     */
+    public HeartbeatResponse heartbeat(CurrentUser user, Long sessionId, String authorizationHeader) {
+        Instant now = clock.instant();
+        Optional<PlaySession> found = playSessionRepository.findById(sessionId);
+        if (found.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Session not found");
+        }
+        PlaySession session = found.get();
+
+        // SECURITY: owner only.
+        if (!session.getUserId().equals(user.userId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You can only end your own sessions");
+        }
+        // An ended or stale session cannot be revived by a heartbeat.
+        if (!isActive(session, now)) {
+            throw new ApiException(HttpStatus.CONFLICT, "This session has ended");
+        }
+
+        // The rules again; a 503 here leaves the session untouched.
+        CatalogAccessRules rules = catalogClient.getAccessRules(session.getGameId(), authorizationHeader);
+        try {
+            checkConditionsOneToFour(user, rules, now);
+        } catch (PlayDeniedException denied) {
+            // Access was lost while playing: end the session with that reason, then answer 403.
+            session.end(now, denied.getReasonCode().name());
+            playSessionRepository.save(session);
+            throw denied;
+        }
+
+        session.seen(now);
+        playSessionRepository.save(session);
+        return new HeartbeatResponse(session.getId(), session.getLastSeenAt());
+    }
+
+    /**
+     * Closes every open session not seen for the stale time (docs/SPEC-R2.md section 7.6;
+     * REQ-ENT-018), with {@code end_reason} STALE. Counting active sessions still uses the
+     * read-time rule ({@link #isActive}; D-08), so this only tidies the table. Called by
+     * {@link LifecycleJob}.
+     *
+     * @param now the current moment
+     */
+    public void closeStale(Instant now) {
+        for (PlaySession session : playSessionRepository.findByEndedAtIsNullAndLastSeenAtBefore(now.minusSeconds(staleSeconds))) {
+            // Each on its own: one failure does not stop the rest.
+            try {
+                session.end(now, "STALE");
+                playSessionRepository.save(session);
+            } catch (RuntimeException failure) {
+                log.error("Closing stale session {} failed: {}", session.getId(), failure.getClass().getSimpleName());
+            }
+        }
+    }
+
+    /**
+     * Ends every open session of the caller ({@code DELETE /api/v1/sessions}; docs/SPEC-R2.md
+     * section 7.6; used later by account deletion).
+     *
+     * @param user the caller
+     */
+    public void endAllSessions(CurrentUser user) {
+        Instant now = clock.instant();
+        for (PlaySession session : playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(user.userId())) {
+            session.end(now, "USER_ENDED");
+            playSessionRepository.save(session);
+        }
+    }
+
+    /**
+     * Conditions 1 to 4 of the access decision (rule E-3): a current subscription that grants
+     * access, a plan tier that reaches the game, the game inside its licensing window, and the
+     * token's region allowed. Shared by starting a session and by each heartbeat.
+     *
+     * @param user  the caller
+     * @param rules the game's access rules from Catalog
+     * @param now   the current moment
+     * @return the user's plan (for the session limit)
+     * @throws PlayDeniedException with the reason code of the first condition that fails
+     */
+    private Plan checkConditionsOneToFour(CurrentUser user, CatalogAccessRules rules, Instant now) {
         // Condition 1: the user's current subscription grants access now (ACTIVE or CANCELED before
         // the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1).
         Optional<Subscription> foundSubscription =
@@ -116,15 +250,7 @@ public class EntitlementService {
         if (!regionPermitted(user, rules)) {
             throw new PlayDeniedException(ReasonCode.REGION_BLOCKED, "This game isn't available in your region.");
         }
-
-        // Condition 5: fewer active sessions than the plan allows.
-        if (!underSessionLimit(user, plan, now)) {
-            throw new PlayDeniedException(ReasonCode.SESSION_LIMIT, sessionLimitMessage(plan.getConcurrentSessions()));
-        }
-
-        // All five passed: record the session. Its title is copied so listing needs no Catalog call.
-        PlaySession session = playSessionRepository.save(new PlaySession(user.userId(), gameId, rules.title(), now));
-        return new StartedSessionResponse(session.getId(), session.getGameId(), session.getGameTitle(), session.getStartedAt());
+        return plan;
     }
 
     /**
@@ -140,7 +266,7 @@ public class EntitlementService {
         for (PlaySession session : playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(user.userId())) {
             if (isActive(session, now)) {
                 result.add(new ActiveSessionResponse(session.getId(), session.getGameId(), session.getGameTitle(),
-                        session.getStartedAt(), session.getLastSeenAt()));
+                        session.getStartedAt(), session.getLastSeenAt(), session.getProfileId(), session.getDevice()));
             }
         }
         return result;
@@ -167,7 +293,7 @@ public class EntitlementService {
 
         // Keep the first end time if the session was already ended.
         if (session.getEndedAt() == null) {
-            session.end(clock.instant());
+            session.end(clock.instant(), "USER_ENDED");
             playSessionRepository.save(session);
         }
     }

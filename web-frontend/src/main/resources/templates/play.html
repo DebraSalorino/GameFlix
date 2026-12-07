@@ -13,6 +13,11 @@
         <form th:action="@{/account/sessions/{id}/end(id=${playSession.sessionId})}" method="post">
             <button type="submit" class="btn btn-outline-danger">End session</button>
         </form>
+        <!-- Messages from the heartbeat (for example "This session has ended.") appear here. -->
+        <p class="mt-3" id="heartbeat-status" role="status"></p>
+        <!-- The only JavaScript in GameFlix (docs/SPEC-R2.md section 8.5): every 60 seconds it tells
+             Subscription the session is still in use, and stops when access is lost. -->
+        <script src="/js/heartbeat.js" defer th:attr="data-session-id=${playSession.sessionId},data-interval-seconds=${playSession.heartbeatIntervalSeconds}"></script>
     </section>
     <section th:if="${deniedMessage}" aria-live="polite">
         <h1 class="h3">You cannot play this game right now</h1>

@@ -1,6 +1,7 @@
 package com.gameflix.subscription;
 
 import com.gameflix.subscription.dto.ActiveSessionResponse;
+import com.gameflix.subscription.dto.HeartbeatResponse;
 import com.gameflix.subscription.dto.StartSessionRequest;
 import com.gameflix.subscription.dto.StartedSessionResponse;
 import jakarta.validation.Valid;
@@ -53,7 +54,8 @@ public class SessionController {
     public ResponseEntity<StartedSessionResponse> startSession(@AuthenticationPrincipal CurrentUser user,
                                                                @RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader,
                                                                @Valid @RequestBody StartSessionRequest request) {
-        StartedSessionResponse session = entitlementService.startSession(user, request.gameId(), authorizationHeader);
+        StartedSessionResponse session = entitlementService.startSession(user, request.gameId(), request.device(),
+                authorizationHeader);
         return ResponseEntity.status(HttpStatus.CREATED).body(session);
     }
 
@@ -66,6 +68,34 @@ public class SessionController {
     @GetMapping
     public List<ActiveSessionResponse> listSessions(@AuthenticationPrincipal CurrentUser user) {
         return entitlementService.listActiveSessions(user);
+    }
+
+    /**
+     * A heartbeat from the playing page (docs/SPEC-R2.md section 7.6): re-checks access and keeps
+     * the session counted.
+     *
+     * @param user                the caller
+     * @param authorizationHeader the caller's header, forwarded to Catalog
+     * @param sessionId           the session
+     * @return 200 {@code {"sessionId","lastSeenAt"}}; 403 with a reason code; 404; 409; 503
+     */
+    @PostMapping("/{sessionId}/heartbeat")
+    public HeartbeatResponse heartbeat(@AuthenticationPrincipal CurrentUser user,
+                                       @RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader,
+                                       @PathVariable Long sessionId) {
+        return entitlementService.heartbeat(user, sessionId, authorizationHeader);
+    }
+
+    /**
+     * Ends all of the caller's open sessions (docs/SPEC-R2.md section 7.6).
+     *
+     * @param user the caller
+     * @return 204
+     */
+    @DeleteMapping
+    public ResponseEntity<Void> endAllSessions(@AuthenticationPrincipal CurrentUser user) {
+        entitlementService.endAllSessions(user);
+        return ResponseEntity.noContent().build();
     }
 
     /**

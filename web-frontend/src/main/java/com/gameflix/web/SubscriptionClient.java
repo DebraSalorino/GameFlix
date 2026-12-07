@@ -141,15 +141,33 @@ public class SubscriptionClient {
      * @return the new session (201)
      * @throws HttpClientErrorException 403 with a reason code, or 404 for an unknown game
      */
-    public StartedSession startSession(String token, Long gameId) {
-        Map<String, Long> body = new LinkedHashMap<>();
+    public StartedSession startSession(String token, Long gameId, String device) {
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("gameId", gameId);
+        // A short description of the browser, shown on the account page (run 18).
+        body.put("device", device);
         return restClient.post().uri("/api/v1/sessions")
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(StartedSession.class);
+    }
+
+    /**
+     * A heartbeat for a running session. {@code POST /api/v1/sessions/{sessionId}/heartbeat}
+     * (docs/SPEC-R2.md section 7.6).
+     *
+     * @param token     the access token
+     * @param sessionId the session
+     * @return the JSON body of the 200 answer ({@code {"sessionId","lastSeenAt"}})
+     * @throws HttpClientErrorException 403 (access lost), 409 (session ended), 401, 404
+     */
+    public String heartbeat(String token, Long sessionId) {
+        return restClient.post().uri("/api/v1/sessions/{sessionId}/heartbeat", sessionId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(String.class);
     }
 
     /**

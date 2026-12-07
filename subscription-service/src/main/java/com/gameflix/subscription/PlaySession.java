@@ -44,9 +44,21 @@ public class PlaySession {
     @Column(name = "last_seen_at", nullable = false)
     private Instant lastSeenAt;
 
-    // Null while the session is open; set when the user ends it.
+    // Null while the session is open; set when it ends.
     @Column(name = "ended_at")
     private Instant endedAt;
+
+    // The profile playing (from the token's profileId; run 18). Null for older sessions.
+    @Column(name = "profile_id")
+    private Long profileId;
+
+    // A short description such as "Chrome on macOS", shown on the account page.
+    @Column(name = "device", length = 200)
+    private String device;
+
+    // Why it ended: USER_ENDED, STALE, ADMIN, or a reason code of the access decision.
+    @Column(name = "end_reason", length = 30)
+    private String endReason;
 
     /** Empty constructor that JPA needs to build the object when it loads a row. */
     protected PlaySession() {
@@ -56,25 +68,42 @@ public class PlaySession {
      * Starts a new session. {@code lastSeenAt} starts equal to {@code startedAt} (rule E-6).
      *
      * @param userId    the player's user id
+     * @param profileId the profile playing
      * @param gameId    the game's id in Catalog
      * @param gameTitle the game's title
+     * @param device    a short device description, or null
      * @param startedAt the moment access was granted
      */
-    public PlaySession(Long userId, Long gameId, String gameTitle, Instant startedAt) {
+    public PlaySession(Long userId, Long profileId, Long gameId, String gameTitle, String device, Instant startedAt) {
         this.userId = userId;
+        this.profileId = profileId;
         this.gameId = gameId;
         this.gameTitle = gameTitle;
+        this.device = device;
         this.startedAt = startedAt;
         this.lastSeenAt = startedAt;
     }
 
     /**
-     * Ends the session.
+     * Ends the session, keeping the first end if it had already ended.
      *
-     * @param when the moment the user ended it
+     * @param when   the moment it ended
+     * @param reason USER_ENDED, STALE, ADMIN, or a reason code
      */
-    public void end(Instant when) {
-        this.endedAt = when;
+    public void end(Instant when, String reason) {
+        if (this.endedAt == null) {
+            this.endedAt = when;
+            this.endReason = reason;
+        }
+    }
+
+    /**
+     * A heartbeat: the only change a heartbeat makes is {@code lastSeenAt} (rule E-6).
+     *
+     * @param when the moment of the heartbeat
+     */
+    public void seen(Instant when) {
+        this.lastSeenAt = when;
     }
 
     /** @return the database id */
@@ -110,5 +139,20 @@ public class PlaySession {
     /** @return when the session was ended, or null while open */
     public Instant getEndedAt() {
         return endedAt;
+    }
+
+    /** @return the profile playing, or null for older sessions */
+    public Long getProfileId() {
+        return profileId;
+    }
+
+    /** @return the device description, or null */
+    public String getDevice() {
+        return device;
+    }
+
+    /** @return why it ended, or null while open */
+    public String getEndReason() {
+        return endReason;
     }
 }
