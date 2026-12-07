@@ -26,7 +26,7 @@ numbers below point into it.
 | 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | done |
 | 18 | 18-sessions-and-heartbeat | Profile on sessions, heartbeat, stale-session job | 7.6, 8.5 | 10, 14, 16 | done |
 | 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | done |
-| 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | queued |
+| 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | active |
 | 21 | 21-admin-accounts | Administrator account lookup, region, unlock, cancel, overrides | 4.7, 7.9, 8.3 | 05, 09, 15, 19 | queued |
 | 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | queued |
 | 23 | 23-data-export | One-time download of an account's data from all three services | 4.6 | 03, 09, 14, 15 | queued |

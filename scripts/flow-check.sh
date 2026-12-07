@@ -37,13 +37,15 @@ EMAIL="flow_${STAMP}@example.com"
 # 12 characters, the minimum password length.
 PASSWORD="flowcheck123"
 JAR="$(mktemp)"
+# A second cookie jar for the administrator's own sign-in (run 20).
+ADMIN_JAR="$(mktemp)"
 PASSED=0
 FAILED=0
 # Set while check_rules_cache has stopped catalog-service, so the exit trap starts it again even
 # if the script is interrupted at that moment (run 19 review).
 CATALOG_STOPPED=0
 on_exit() {
-  rm -f "$JAR"
+  rm -f "$JAR" "$ADMIN_JAR"
   if [ "$CATALOG_STOPPED" = "1" ]; then
     (cd "$(dirname "$0")/.." && docker compose start catalog-service) > /dev/null 2>&1
   fi
@@ -573,6 +575,48 @@ check_cancel() {
   expect_text "still playing after canceling" "$html" "Now playing Lantern Moth Puzzleworks"
 }
 
+# Run 20: the administrator creates a game (DRAFT), publishes it, finds it in the public catalog,
+# then archives it. The administrator's email and password come from the environment or from .env
+# (read here, never printed).
+check_admin_catalog() {
+  local admin_email admin_password result game_path title slug html
+  admin_email="${ADMIN_EMAIL:-$(grep '^ADMIN_EMAIL=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
+  admin_password="${ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
+  title="Flow Game $STAMP"
+  slug="flow-game-$STAMP"
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
+    --data-urlencode "email=$admin_email" --data-urlencode "password=$admin_password" "$BASE/login")"
+  expect_status "administrator signs in" "$result" "302" "$BASE/"
+  # Create: the answer redirects to the new game's admin page, whose path carries its id.
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
+    --data-urlencode "title=$title" -d "slug=$slug" --data-urlencode "shortDescription=A game made by the flow check." \
+    --data-urlencode "longDescription=A game made by the flow check, archived again at once." \
+    --data-urlencode "publisher=Flow Check" --data-urlencode "developer=Flow Check" -d "releaseDate=2026-12-01" \
+    --data-urlencode "coverImage=https://placehold.co/400x225?text=Flow" -d "genres=Puzzle" -d "permittedRegions=US" \
+    -d "permittedRegions=EU" -d "permittedRegions=UK" -d "licenseStart=2026-01-01T00:00" -d "licenseEnd=2030-01-01T00:00" \
+    -d "initialTier=1" "$BASE/admin/games")"
+  game_path="$(printf '%s' "$result" | grep -o '/admin/games/[0-9]*')"
+  expect_match "administrator creates a game" "$game_path" '^/admin/games/[0-9]+$'
+  html="$(page "$BASE/?q=$(printf '%s' "$slug" | sed 's/-/+/g')" | text_of)"
+  if printf '%s' "$html" | grep -qF -- "$title"; then
+    fail "a new game is DRAFT, not public"
+  else
+    pass "a new game is DRAFT, not public"
+  fi
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" -d "status=PUBLISHED" "$BASE$game_path/status")"
+  expect_exact_status "administrator publishes the game" "$result" "302"
+  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')" | text_of)"
+  expect_text "published game in the public catalog" "$html" "$title"
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" -d "status=ARCHIVED" "$BASE$game_path/status")"
+  expect_exact_status "administrator archives the game" "$result" "302"
+  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')" | text_of)"
+  if printf '%s' "$html" | grep -qF -- "$title"; then
+    fail "archived game gone from the public catalog"
+  else
+    pass "archived game gone from the public catalog"
+  fi
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -616,6 +660,7 @@ check_profiles
 check_errors
 check_sign_out
 check_correlation
+check_admin_catalog
 
 echo "TOTAL: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then

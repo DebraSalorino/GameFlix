@@ -127,4 +127,57 @@ class ProfileCheckTest {
         assertNull(new ProfileCheck(authClient).selectedProfile(null));
         verifyNoInteractions(authClient);
     }
+
+    // ------------------------------------------------------------------ run 20: isAdmin
+
+    /**
+     * Rule (run 20-admin-catalog spec.md contract; SPEC-R2 8.3): an account whose role is ADMIN
+     * is an administrator, so the navigation shows "Admin".
+     * Sends: isAdmin("T") where me("T") has role ADMIN.
+     * Expects: true.
+     */
+    @Test
+    void isAdmin_isTrue_forAdminRole() {
+        when(authClient.me("T")).thenReturn(new com.gameflix.web.dto.UserProfile(1L, "admin",
+                "admin@gameflix.test", "ADMIN", "US", false, null, 0));
+
+        assertTrue(new ProfileCheck(authClient).isAdmin("T"));
+    }
+
+    /**
+     * Rule (run 20 contract): an ordinary user is not an administrator.
+     * Sends: isAdmin("T") where me("T") has role USER.
+     * Expects: false.
+     */
+    @Test
+    void isAdmin_isFalse_forUserRole() {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(40L, 1));
+
+        assertFalse(new ProfileCheck(authClient).isAdmin("T"));
+    }
+
+    /**
+     * Rule (run 20 contract): a visitor who is not signed in is not an administrator, and Auth is
+     * not asked.
+     * Sends: isAdmin(null).
+     * Expects: false; AuthClient never called.
+     */
+    @Test
+    void isAdmin_isFalse_forNullToken_withoutCallingAuth() {
+        assertFalse(new ProfileCheck(authClient).isAdmin(null));
+        verifyNoInteractions(authClient);
+    }
+
+    /**
+     * Rule (run 20 contract): the navigation must never break a page; Auth being down means "not
+     * an administrator".
+     * Sends: isAdmin("T") where me("T") throws ResourceAccessException.
+     * Expects: false.
+     */
+    @Test
+    void isAdmin_isFalse_whenAuthIsDown() {
+        when(authClient.me("T")).thenThrow(new ResourceAccessException("down"));
+
+        assertFalse(new ProfileCheck(authClient).isAdmin("T"));
+    }
 }
