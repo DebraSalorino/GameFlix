@@ -4,8 +4,11 @@ import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.CheckoutResult;
 import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.Invoice;
+import com.gameflix.web.dto.PendingChange;
 import com.gameflix.web.dto.PlanInfo;
 import com.gameflix.web.dto.StartedSession;
+import com.gameflix.web.dto.UpgradeQuote;
+import com.gameflix.web.dto.UpgradeResult;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -225,6 +228,74 @@ public class SubscriptionClient {
                 .body(body)
                 .retrieve()
                 .body(CurrentSubscription.class);
+    }
+
+    /**
+     * What an upgrade costs now. {@code GET /api/v1/subscriptions/current/upgrade-quote?planId=}.
+     *
+     * @param token  the access token
+     * @param planId the higher plan
+     * @return the quote
+     * @throws HttpClientErrorException 400 (not higher), 404, 409 (not ACTIVE)
+     */
+    public UpgradeQuote upgradeQuote(String token, Long planId) {
+        return restClient.get().uri("/api/v1/subscriptions/current/upgrade-quote?planId={planId}", planId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(UpgradeQuote.class);
+    }
+
+    /**
+     * Upgrades now with a simulated payment. {@code POST /api/v1/subscriptions/current/upgrade}.
+     *
+     * @param token   the access token
+     * @param planId  the higher plan
+     * @param outcome PAID or DECLINED
+     * @return "DECLINED" with a message, or the subscription's new status
+     * @throws HttpClientErrorException 400, 404, 409
+     */
+    public UpgradeResult upgrade(String token, Long planId, String outcome) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("planId", planId);
+        body.put("outcome", outcome);
+        return restClient.post().uri("/api/v1/subscriptions/current/upgrade")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(UpgradeResult.class);
+    }
+
+    /**
+     * Schedules a downgrade for the end of the period. {@code PUT /api/v1/subscriptions/current/pending-change}.
+     *
+     * @param token  the access token
+     * @param planId the lower plan
+     * @return the plan and when it takes effect
+     * @throws HttpClientErrorException 400, 404, 409
+     */
+    public PendingChange schedulePendingChange(String token, Long planId) {
+        Map<String, Long> body = new LinkedHashMap<>();
+        body.put("planId", planId);
+        return restClient.put().uri("/api/v1/subscriptions/current/pending-change")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(PendingChange.class);
+    }
+
+    /**
+     * Removes the scheduled downgrade. {@code DELETE /api/v1/subscriptions/current/pending-change}.
+     *
+     * @param token the access token
+     * @throws HttpClientErrorException 404 when there is none
+     */
+    public void cancelPendingChange(String token) {
+        restClient.delete().uri("/api/v1/subscriptions/current/pending-change")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

@@ -6,6 +6,9 @@ import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
+import com.gameflix.subscription.dto.PendingChangeResponse;
+import com.gameflix.subscription.dto.UpgradeDeclinedResponse;
+import com.gameflix.subscription.dto.UpgradeQuoteResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -13,7 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -52,6 +57,7 @@ public class SubscriptionService {
     private final Clock clock;
     private final InvoiceRepository invoiceRepository;
     private final EntitlementService entitlementService;
+    private final PendingPlanChangeRepository pendingPlanChangeRepository;
 
     /**
      * @param planRepository           reads plans
@@ -60,19 +66,22 @@ public class SubscriptionService {
      * @param clock                    tells the time; tests pass a fixed clock
      * @param invoiceRepository        writes and lists invoices (run 15)
      * @param entitlementService       the one place that decides access (rule E-3), for {@code hasAccess}
+     * @param pendingPlanChangeRepository downgrades scheduled for the period end (run 17)
      */
     public SubscriptionService(PlanRepository planRepository,
                                RegionCurrencyRepository regionCurrencyRepository,
                                SubscriptionRepository subscriptionRepository,
                                Clock clock,
                                InvoiceRepository invoiceRepository,
-                               EntitlementService entitlementService) {
+                               EntitlementService entitlementService,
+                               PendingPlanChangeRepository pendingPlanChangeRepository) {
         this.planRepository = planRepository;
         this.regionCurrencyRepository = regionCurrencyRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.clock = clock;
         this.invoiceRepository = invoiceRepository;
         this.entitlementService = entitlementService;
+        this.pendingPlanChangeRepository = pendingPlanChangeRepository;
     }
 
     /**
@@ -237,6 +246,8 @@ public class SubscriptionService {
         Subscription subscription = current.get();
         subscription.cancel(now);
         subscriptionRepository.save(subscription);
+        // A canceled plan does not renew, so a scheduled downgrade no longer applies (SPEC-R2 7.3).
+        removePendingChange(subscription);
         return toCurrentResponse(subscription);
     }
 
@@ -317,6 +328,13 @@ public class SubscriptionService {
      * @param now          the current moment
      */
     private void renewOrStartGrace(Subscription subscription, Instant now) {
+        // A downgrade scheduled for this moment happens first, so the renewal is charged at the
+        // new plan's price (docs/SPEC-R2.md sections 7.4 and 7.5).
+        Optional<PendingPlanChange> pending = pendingPlanChangeRepository.findById(subscription.getId());
+        if (pending.isPresent()) {
+            subscription.changePlan(pending.get().getNewPlan());
+            pendingPlanChangeRepository.delete(pending.get());
+        }
         boolean paymentWorks = "OK".equals(subscription.getPaymentMethodStatus());
         Invoice.Outcome outcome = Invoice.Outcome.FAILED;
         if (paymentWorks) {
@@ -408,6 +426,177 @@ public class SubscriptionService {
     }
 
     /**
+     * What an upgrade to a higher plan costs now (docs/SPEC-R2.md section 7.5; REQ-SUB-034).
+     *
+     * @param user   the caller
+     * @param planId the higher plan
+     * @return the plan, the prorated amount and the currency
+     * @throws ApiException 404 unknown plan; 409 not ACTIVE; 400 not a higher plan
+     */
+    public UpgradeQuoteResponse upgradeQuote(CurrentUser user, Long planId) {
+        Instant now = clock.instant();
+        Plan newPlan = findPlan(planId);
+        Subscription subscription = requireActive(user, now);
+        requireHigher(subscription, newPlan);
+        BigDecimal amount = prorate(priceFor(subscription), priceOf(newPlan, subscription.getBillingInterval()), now,
+                subscription.getPeriodEnd(), subscription.getBillingInterval());
+        return new UpgradeQuoteResponse(newPlan.getId(), newPlan.getName(), amount, subscription.getCurrencyCode());
+    }
+
+    /**
+     * Upgrades now (docs/SPEC-R2.md section 7.5; REQ-SUB-034, 035). PAID: an UPGRADE invoice PAID
+     * for the prorated amount, the new plan from this moment, the same period end, and any
+     * scheduled downgrade removed. DECLINED: an UPGRADE invoice FAILED and nothing else changes.
+     *
+     * @param user    the caller
+     * @param planId  the higher plan
+     * @param outcome PAID or DECLINED (simulated)
+     * @return the subscription afterwards (PAID), or an {@link UpgradeDeclinedResponse}
+     * @throws ApiException 404 unknown plan; 409 not ACTIVE; 400 not a higher plan
+     */
+    // @Transactional: the invoice and the plan change commit together (and @Version on
+    // Subscription refuses a parallel change; run 16).
+    @Transactional
+    public Object upgrade(CurrentUser user, Long planId, PaymentOutcome outcome) {
+        Instant now = clock.instant();
+        Plan newPlan = findPlan(planId);
+        Subscription subscription = requireActive(user, now);
+        requireHigher(subscription, newPlan);
+        BigDecimal amount = prorate(priceFor(subscription), priceOf(newPlan, subscription.getBillingInterval()), now,
+                subscription.getPeriodEnd(), subscription.getBillingInterval());
+
+        if (outcome == PaymentOutcome.DECLINED) {
+            invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.UPGRADE, amount,
+                    subscription.getCurrencyCode(), Invoice.Outcome.FAILED, now));
+            return new UpgradeDeclinedResponse("DECLINED", "Your upgrade was not completed. Your plan has not changed.");
+        }
+
+        invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.UPGRADE, amount,
+                subscription.getCurrencyCode(), Invoice.Outcome.PAID, now));
+        subscription.changePlan(newPlan);
+        subscriptionRepository.save(subscription);
+        // An upgrade replaces any scheduled downgrade (SPEC-R2 7.5).
+        removePendingChange(subscription);
+        return toCurrentResponse(subscription);
+    }
+
+    /**
+     * Schedules a downgrade for the end of the period, replacing any earlier one
+     * (docs/SPEC-R2.md section 7.5; REQ-SUB-036, 037).
+     *
+     * @param user   the caller
+     * @param planId the lower plan
+     * @return the plan and the moment it takes effect
+     * @throws ApiException 404 unknown plan; 409 not ACTIVE; 400 not a lower plan
+     */
+    @Transactional
+    public PendingChangeResponse schedulePendingChange(CurrentUser user, Long planId) {
+        Instant now = clock.instant();
+        Plan newPlan = findPlan(planId);
+        Subscription subscription = requireActive(user, now);
+        if (newPlan.getTierRank() >= subscription.getPlan().getTierRank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Choose a lower plan to schedule a downgrade");
+        }
+        // The subscription's id is the row's key, so saving again replaces the earlier choice.
+        pendingPlanChangeRepository.save(new PendingPlanChange(subscription.getId(), newPlan,
+                subscription.getPeriodEnd(), now));
+        return new PendingChangeResponse(newPlan.getName(), subscription.getPeriodEnd());
+    }
+
+    /**
+     * "Keep my current plan": removes a scheduled downgrade (docs/SPEC-R2.md section 7.5).
+     *
+     * @param user the caller
+     * @throws ApiException 404 "No pending plan change"
+     */
+    @Transactional
+    public void cancelPendingChange(CurrentUser user) {
+        Optional<Subscription> current = findCurrent(user.userId(), clock.instant());
+        Optional<PendingPlanChange> pending = Optional.empty();
+        if (current.isPresent()) {
+            pending = pendingPlanChangeRepository.findById(current.get().getId());
+        }
+        if (pending.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No pending plan change");
+        }
+        pendingPlanChangeRepository.delete(pending.get());
+    }
+
+    /**
+     * The prorated price of an upgrade (docs/SPEC-R2.md section 7.5): the price difference times
+     * the share of the current period that is left, in seconds, rounded half-up to 2 decimals. The
+     * current period starts one interval before {@code periodEnd}.
+     * Example: 14.99 to 19.99 monthly, end Dec 31, now Dec 16: 5.00 x 15 days / 31 days = 2.42.
+     *
+     * @param oldPrice  the current plan's price for the interval
+     * @param newPrice  the new plan's price for the interval
+     * @param now       the current moment
+     * @param periodEnd the end of the paid period
+     * @param interval  MONTHLY or ANNUAL
+     * @return the amount to pay now (0.00 once the period has ended)
+     */
+    static BigDecimal prorate(BigDecimal oldPrice, BigDecimal newPrice, Instant now, Instant periodEnd,
+                              BillingInterval interval) {
+        Instant periodStart = minusOneInterval(periodEnd, interval);
+        long periodSeconds = Duration.between(periodStart, periodEnd).getSeconds();
+        // Seconds left in the period; none once it has ended.
+        long secondsLeft = Math.max(0, Duration.between(now, periodEnd).getSeconds());
+        BigDecimal difference = newPrice.subtract(oldPrice);
+        return difference.multiply(BigDecimal.valueOf(secondsLeft))
+                .divide(BigDecimal.valueOf(periodSeconds), 2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * @param user the caller
+     * @param now  the current moment
+     * @return the current subscription, which must be ACTIVE
+     * @throws ApiException 409 "Only an active subscription can change plan"
+     */
+    private Subscription requireActive(CurrentUser user, Instant now) {
+        Optional<Subscription> current = findCurrent(user.userId(), now);
+        if (current.isEmpty() || current.get().getStatus() != SubscriptionStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only an active subscription can change plan");
+        }
+        return current.get();
+    }
+
+    /**
+     * @param subscription the current subscription
+     * @param newPlan      the plan asked for
+     * @throws ApiException 400 "Choose a higher plan to upgrade" unless its tier is higher
+     */
+    private static void requireHigher(Subscription subscription, Plan newPlan) {
+        if (newPlan.getTierRank() <= subscription.getPlan().getTierRank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Choose a higher plan to upgrade");
+        }
+    }
+
+    /**
+     * @param planId a plan's id
+     * @return the plan
+     * @throws ApiException 404 "Plan not found"
+     */
+    private Plan findPlan(Long planId) {
+        Optional<Plan> found = planRepository.findById(planId);
+        if (found.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Plan not found");
+        }
+        return found.get();
+    }
+
+    /**
+     * Removes the subscription's scheduled downgrade, if there is one.
+     *
+     * @param subscription the subscription
+     */
+    private void removePendingChange(Subscription subscription) {
+        Optional<PendingPlanChange> pending = pendingPlanChangeRepository.findById(subscription.getId());
+        if (pending.isPresent()) {
+            pendingPlanChangeRepository.delete(pending.get());
+        }
+    }
+
+    /**
      * Builds the answer of {@code GET /current} (docs/SPEC-R2.md section 7.2).
      *
      * @param subscription a current subscription
@@ -421,11 +610,16 @@ public class SubscriptionService {
         if (subscription.getGraceStartedAt() != null) {
             graceEndsAt = subscription.getGraceStartedAt().plus(EntitlementService.GRACE_PERIOD);
         }
-        // A pending plan change comes with run 17; until then there is none.
+        // A downgrade scheduled for the period end, if any (run 17).
+        PendingChangeResponse pendingChange = null;
+        Optional<PendingPlanChange> pending = pendingPlanChangeRepository.findById(subscription.getId());
+        if (pending.isPresent()) {
+            pendingChange = new PendingChangeResponse(pending.get().getNewPlan().getName(), pending.get().getEffectiveAt());
+        }
         return new CurrentSubscriptionResponse(subscription.getId(), plan.getName(), plan.getTierRank(),
                 subscription.getStatus().name(), subscription.getBillingInterval().name(),
                 subscription.getCurrencyCode(), subscription.getPeriodEnd(), plan.getConcurrentSessions(),
-                hasAccess, subscription.getCanceledAt(), graceEndsAt, subscription.getPaymentMethodStatus(), null);
+                hasAccess, subscription.getCanceledAt(), graceEndsAt, subscription.getPaymentMethodStatus(), pendingChange);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -460,10 +654,34 @@ public class SubscriptionService {
      * @return its plan's price for its billing interval (monthly or annual)
      */
     private BigDecimal priceFor(Subscription subscription) {
-        if (subscription.getBillingInterval() == BillingInterval.ANNUAL) {
-            return subscription.getPlan().getAnnualPrice();
+        return priceOf(subscription.getPlan(), subscription.getBillingInterval());
+    }
+
+    /**
+     * @param plan     a plan
+     * @param interval MONTHLY or ANNUAL
+     * @return the plan's price for that interval
+     */
+    private static BigDecimal priceOf(Plan plan, BillingInterval interval) {
+        if (interval == BillingInterval.ANNUAL) {
+            return plan.getAnnualPrice();
         }
-        return subscription.getPlan().getMonthlyPrice();
+        return plan.getMonthlyPrice();
+    }
+
+    /**
+     * One billing interval before a moment, in UTC (the start of the period that ends then).
+     *
+     * @param to       the end
+     * @param interval MONTHLY or ANNUAL
+     * @return the moment one interval earlier
+     */
+    private static Instant minusOneInterval(Instant to, BillingInterval interval) {
+        ZonedDateTime toUtc = ZonedDateTime.ofInstant(to, ZoneOffset.UTC);
+        if (interval == BillingInterval.ANNUAL) {
+            return toUtc.minusYears(1).toInstant();
+        }
+        return toUtc.minusMonths(1).toInstant();
     }
 
     /**

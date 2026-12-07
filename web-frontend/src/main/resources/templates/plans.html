@@ -9,6 +9,18 @@
     <h1 class="h3 mb-3">Choose a plan</h1>
     <p class="alert alert-secondary" role="status" th:if="${param.declined}">Payment declined. No plan was started.</p>
     <p class="text-muted" th:unless="${signedIn}">Prices are shown in USD. Sign in to see them in your region's currency.</p>
+    <!-- Plan changes (run 17): notices after the actions below. -->
+    <p class="alert alert-secondary" role="status" th:if="${param.upgradeDeclined}">Your upgrade was not completed. Your plan has not changed.</p>
+    <p class="alert alert-success" role="status" th:if="${param.switchScheduled}">Your plan will switch at renewal.</p>
+    <p class="alert alert-success" role="status" th:if="${param.switchCanceled}">You keep your current plan.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.changeError}">That plan change is not possible right now.</p>
+    <!-- A downgrade scheduled for the end of the period, with a way to undo it. -->
+    <div class="alert alert-info" th:if="${current != null and current.pendingChange != null}">
+        <span th:text="'Switching to ' + ${current.pendingChange.planName} + ' on ' + ${pendingChangeOn} + '.'">Switching to Essential on Dec 31, 2026.</span>
+        <form th:action="@{/plans/pending-change/cancel}" method="post" class="d-inline ms-2">
+            <button type="submit" class="btn btn-sm btn-outline-primary">Keep my current plan</button>
+        </form>
+    </div>
 
     <div class="row row-cols-1 row-cols-md-3 g-4">
         <div class="col" th:each="plan : ${plans}">
@@ -18,8 +30,18 @@
                     <p class="mb-1" th:text="${plan.monthlyPrice} + ' ' + ${plan.currency} + ' per month'">14.99 USD per month</p>
                     <p class="mb-1" th:text="${plan.annualPrice} + ' ' + ${plan.currency} + ' per year'">149.99 USD per year</p>
                     <p class="text-muted" th:text="'Games up to tier ' + ${plan.tierRank} + ', ' + ${plan.concurrentSessions} + (${plan.concurrentSessions == 1} ? ' person' : ' people') + ' at once'">Tier 2</p>
+                    <!-- With a subscription: the user's plan, an upgrade (higher tier, now) or a switch at
+                         renewal (lower tier); no checkout (run 17). -->
+                    <div th:if="${current != null}">
+                        <p class="fw-bold mb-0" th:if="${plan.name == current.planName}">Current plan</p>
+                        <a class="btn btn-primary w-100" th:if="${plan.tierRank > current.tierRank}"
+                           th:href="@{/plans/{id}/upgrade(id=${plan.planId})}" th:text="'Upgrade to ' + ${plan.name}">Upgrade to Ultimate</a>
+                        <form th:if="${plan.tierRank < current.tierRank}" th:action="@{/plans/{id}/switch-at-renewal(id=${plan.planId})}" method="post">
+                            <button type="submit" class="btn btn-outline-secondary w-100">Switch at renewal<span class="visually-hidden" th:text="' to ' + ${plan.name}"> to Essential</span></button>
+                        </form>
+                    </div>
                     <!-- GET form to the checkout page with the plan and the chosen interval. -->
-                    <form th:action="@{/checkout}" method="get">
+                    <form th:if="${current == null}" th:action="@{/checkout}" method="get">
                         <input type="hidden" name="planId" th:value="${plan.planId}">
                         <label class="form-label" th:for="'interval-' + ${plan.planId}">Billing</label>
                         <select class="form-select mb-2" name="interval" th:id="'interval-' + ${plan.planId}">

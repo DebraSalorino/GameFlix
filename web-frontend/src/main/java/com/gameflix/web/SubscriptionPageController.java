@@ -2,8 +2,10 @@ package com.gameflix.web;
 
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.CheckoutResult;
+import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.PlanInfo;
 import com.gameflix.web.dto.StartedSession;
+import com.gameflix.web.dto.UpgradeResult;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,7 +15,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The plan, checkout, simulated payment and play pages.
@@ -30,6 +36,10 @@ public class SubscriptionPageController {
     // The acknowledgement text, exactly as docs/SPEC.md section 8 requires.
     static final String WITHDRAWAL_TEXT = "I request that GameFlix begin providing service immediately. "
             + "I understand that I lose my 14-day right of withdrawal once the service begins.";
+
+    // "Dec 31, 2026": English month names, in UTC.
+    private static final DateTimeFormatter PLAN_CHANGE_DATE =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
 
     private final SubscriptionClient subscriptionClient;
     private final TokenCookie tokenCookie;
@@ -52,7 +62,103 @@ public class SubscriptionPageController {
     public String plans(HttpServletRequest request, Model model) {
         String token = tokenCookie.read(request);
         model.addAttribute("plans", subscriptionClient.listPlans(token));
+        // With a current subscription the page offers plan changes instead of checkout (run 17).
+        if (token != null) {
+            Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
+            if (current.isPresent()) {
+                model.addAttribute("current", current.get());
+                if (current.get().pendingChange() != null) {
+                    model.addAttribute("pendingChangeOn", PLAN_CHANGE_DATE.format(current.get().pendingChange().effectiveAt()));
+                }
+            }
+        }
         return "plans";
+    }
+
+    /**
+     * The upgrade page: the prorated amount for the rest of the period with simulated Pay and
+     * Decline (docs/SPEC-R2.md sections 7.5 and 8.2).
+     *
+     * @param planId the higher plan
+     * @return the {@code upgrade} template, or a redirect
+     */
+    @GetMapping("/plans/{planId}/upgrade")
+    public String upgradePage(@PathVariable Long planId, HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            model.addAttribute("quote", subscriptionClient.upgradeQuote(token, planId));
+        } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict notPossible) {
+            // Not a higher plan (400) or no active subscription (409).
+            return "redirect:/plans?changeError";
+        }
+        return "upgrade";
+    }
+
+    /**
+     * Sends the simulated upgrade payment (docs/SPEC-R2.md section 7.5).
+     *
+     * @param planId  the higher plan
+     * @param outcome PAID or DECLINED (from the button pressed)
+     * @return a redirect with a notice
+     */
+    @PostMapping("/plans/{planId}/upgrade")
+    public String upgrade(@PathVariable Long planId, @RequestParam String outcome, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        UpgradeResult result;
+        try {
+            result = subscriptionClient.upgrade(token, planId, outcome);
+        } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict notPossible) {
+            return "redirect:/plans?changeError";
+        }
+        if (result != null && "DECLINED".equals(result.status())) {
+            return "redirect:/plans?upgradeDeclined";
+        }
+        return "redirect:/account?upgraded";
+    }
+
+    /**
+     * "Switch at renewal": schedules a downgrade for the end of the period.
+     *
+     * @param planId the lower plan
+     * @return a redirect with a notice
+     */
+    @PostMapping("/plans/{planId}/switch-at-renewal")
+    public String switchAtRenewal(@PathVariable Long planId, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            subscriptionClient.schedulePendingChange(token, planId);
+        } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict notPossible) {
+            return "redirect:/plans?changeError";
+        }
+        return "redirect:/plans?switchScheduled";
+    }
+
+    /**
+     * "Keep my current plan": removes the scheduled downgrade.
+     *
+     * @return a redirect with a notice
+     */
+    @PostMapping("/plans/pending-change/cancel")
+    public String keepCurrentPlan(HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            subscriptionClient.cancelPendingChange(token);
+        } catch (HttpClientErrorException.NotFound nothingScheduled) {
+            // Already gone: the page shows the same thing either way.
+        }
+        return "redirect:/plans?switchCanceled";
     }
 
     /**

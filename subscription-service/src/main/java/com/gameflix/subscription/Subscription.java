@@ -155,6 +155,16 @@ public class Subscription {
         this.periodEnd = newPeriodEnd;
     }
 
+    /**
+     * Moves the subscription to another plan: at once for an upgrade, at renewal for a scheduled
+     * downgrade (docs/SPEC-R2.md section 7.5). The period end does not change.
+     *
+     * @param newPlan the new plan
+     */
+    public void changePlan(Plan newPlan) {
+        this.plan = newPlan;
+    }
+
     /** The 7-day grace period ended without payment: no access until the user pays. */
     public void markPastDue() {
         this.status = SubscriptionStatus.PAST_DUE;

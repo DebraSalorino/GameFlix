@@ -23,10 +23,11 @@ import java.time.Instant;
  * @param canceledAt         when it was canceled, or null
  * @param graceEndsAt        when a grace period ends, or null
  * @param paymentMethodStatus "OK" or "FAILING" (simulated)
+ * @param pendingChange      a downgrade scheduled for the period end, or null (run 17)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CurrentSubscription(Long subscriptionId, String planName, int tierRank, String status,
                                   String interval, String currency, Instant periodEnd, int concurrentSessions,
                                   boolean hasAccess, Instant canceledAt, Instant graceEndsAt,
-                                  String paymentMethodStatus) {
+                                  String paymentMethodStatus, PendingChange pendingChange) {
 }

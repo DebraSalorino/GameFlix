@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Upgrade a plan at once for a prorated (simulated) charge, or switch to a lower plan at renewal (run 17).
 - Plans renew at the end of the period; a failed (simulated) payment gives 7 days of grace with a banner, then access ends until the user pays on "Update payment"; demo time-travel script (run 16).
 - Cancel a plan at the end of its period (with a confirmation step); the account page shows the plan status and a billing history (run 15).
 - Play history per profile with a History page; "Popular on GameFlix" when a search finds nothing; deleting a profile also deletes its favorites and history (run 14).

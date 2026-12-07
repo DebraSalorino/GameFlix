@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- The upgrade page (docs/SPEC-R2.md sections 7.5 and 8.2): the prorated amount for the rest of
+     the period, with simulated Pay and Decline (each a POST form). No JavaScript. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Upgrade')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 40rem">
+    <h1 class="h3" th:text="'Upgrade to ' + ${quote.planName}">Upgrade to Ultimate</h1>
+    <p th:text="'You pay ' + ${quote.proratedAmount} + ' ' + ${quote.currency} + ' now for the rest of this period.'">You pay 2.42 EUR now for the rest of this period.</p>
+    <p>Your new plan starts at once; your renewal date stays the same.</p>
+    <p class="text-muted">Simulation only: no real payment is taken.</p>
+    <form th:action="@{/plans/{id}/upgrade(id=${quote.planId})}" method="post" class="d-inline">
+        <input type="hidden" name="outcome" value="PAID">
+        <button type="submit" class="btn btn-success">Pay</button>
+    </form>
+    <form th:action="@{/plans/{id}/upgrade(id=${quote.planId})}" method="post" class="d-inline">
+        <input type="hidden" name="outcome" value="DECLINED">
+        <button type="submit" class="btn btn-outline-danger">Decline</button>
+    </form>
+    <p class="mt-3"><a th:href="@{/plans}">Back to the plans</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

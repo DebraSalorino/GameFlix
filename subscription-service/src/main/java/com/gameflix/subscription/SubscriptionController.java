@@ -5,20 +5,26 @@ import com.gameflix.subscription.dto.CheckoutResponse;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentRecoveryRequest;
+import com.gameflix.subscription.dto.PendingChangeRequest;
+import com.gameflix.subscription.dto.PendingChangeResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationRequest;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
 import com.gameflix.subscription.dto.PlanResponse;
 import com.gameflix.subscription.dto.SimulatedPaymentMethodRequest;
+import com.gameflix.subscription.dto.UpgradeQuoteResponse;
+import com.gameflix.subscription.dto.UpgradeRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -140,6 +146,57 @@ public class SubscriptionController {
     public CurrentSubscriptionResponse recoverPayment(@AuthenticationPrincipal CurrentUser user,
                                                       @Valid @RequestBody PaymentRecoveryRequest request) {
         return subscriptionService.recoverPayment(user, request.outcome());
+    }
+
+    /**
+     * What an upgrade costs now (docs/SPEC-R2.md section 7.5).
+     *
+     * @param user   the caller
+     * @param planId the higher plan (query parameter)
+     * @return 200 {@code {"planId","planName","proratedAmount","currency"}}; 400; 404; 409
+     */
+    // @RequestParam: takes ?planId= from the URL.
+    @GetMapping("/subscriptions/current/upgrade-quote")
+    public UpgradeQuoteResponse upgradeQuote(@AuthenticationPrincipal CurrentUser user, @RequestParam Long planId) {
+        return subscriptionService.upgradeQuote(user, planId);
+    }
+
+    /**
+     * Upgrades now with a simulated payment (docs/SPEC-R2.md section 7.5).
+     *
+     * @param user    the caller
+     * @param request {@code {"planId","outcome"}}
+     * @return 200 the subscription (PAID) or {@code {"status":"DECLINED","message":...}}; 400; 404; 409
+     */
+    @PostMapping("/subscriptions/current/upgrade")
+    public Object upgrade(@AuthenticationPrincipal CurrentUser user, @Valid @RequestBody UpgradeRequest request) {
+        return subscriptionService.upgrade(user, request.planId(), request.outcome());
+    }
+
+    /**
+     * Schedules a downgrade for the end of the period (docs/SPEC-R2.md section 7.5).
+     *
+     * @param user    the caller
+     * @param request {@code {"planId"}}
+     * @return 200 {@code {"planName","effectiveAt"}}; 400; 404; 409
+     */
+    @PutMapping("/subscriptions/current/pending-change")
+    public PendingChangeResponse schedulePendingChange(@AuthenticationPrincipal CurrentUser user,
+                                                       @Valid @RequestBody PendingChangeRequest request) {
+        return subscriptionService.schedulePendingChange(user, request.planId());
+    }
+
+    /**
+     * Removes a scheduled downgrade ("Keep my current plan").
+     *
+     * @param user the caller
+     * @return 204; 404 {@code {"message":"No pending plan change"}}
+     */
+    // @DeleteMapping: handles DELETE.
+    @DeleteMapping("/subscriptions/current/pending-change")
+    public ResponseEntity<Void> cancelPendingChange(@AuthenticationPrincipal CurrentUser user) {
+        subscriptionService.cancelPendingChange(user);
+        return ResponseEntity.noContent().build();
     }
 
     /**

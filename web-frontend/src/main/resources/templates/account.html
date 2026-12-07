@@ -28,6 +28,12 @@
         </dd>
         <dt class="col-sm-3" th:if="${subscription}" th:text="${subscription.status == 'CANCELED'} ? 'Access until' : 'Period ends'">Period ends</dt>
         <dd class="col-sm-9" th:if="${subscription}" th:text="${#temporals.format(subscription.periodEnd, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2027-01-02</dd>
+        <!-- A downgrade scheduled for the end of the period (run 17); changed on the plans page. -->
+        <dt class="col-sm-3" th:if="${subscription != null and subscription.pendingChange != null}">At renewal</dt>
+        <dd class="col-sm-9" th:if="${subscription != null and subscription.pendingChange != null}">
+            <span th:text="'Switching to ' + ${subscription.pendingChange.planName}">Switching to Essential</span>
+            (<a th:href="@{/plans}">change</a>)
+        </dd>
         <!-- The plan exists but gives no access now (run 15 review): say so plainly. -->
         <dt class="col-sm-3" th:if="${subscription != null and !subscription.hasAccess}">Access</dt>
         <dd class="col-sm-9" th:if="${subscription != null and !subscription.hasAccess}">Your plan does not give access right now.</dd>
