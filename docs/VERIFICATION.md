@@ -37,3 +37,4 @@ consider when reviewing it.
 | `TokenService` kid + `issueServiceToken`, Auth `jwtEncoder` with a key id (run 04) | `TokenServiceTest`; `AuthApiTests` | Give Auth a two-key decoder too, so `/api/users/me` survives a rotation. |
 | `KeyIdJwtDecoder` ×2, `/api/v1/internal/**` → SERVICE, `CurrentUser.profileId` (run 04) | `KeyIdJwtDecoderTest`, `InternalPathSecurityTest`, `CurrentUserTest` (Catalog and Subscription) | A live rotation rehearsal in the flow check. |
 | `SchedulingConfig` ×2 and the jobs properties (run 04) | `acceptance.sh` (static); auth tests run with jobs off | none until a job exists |
+| Lockout in `AuthService.checkPasswordWithLockout`, `User` lockout state, `V3__lockout.sql` (run 05) | `LockoutTest` (8), `AuthApiTests.login_tenWrongPasswords_locksAccount_rightPasswordGetsGeneric401`; `work/done/05-lockout/acceptance.sh` (live) | Let an administrator unlock early (run 21). |

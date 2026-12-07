@@ -15,6 +15,9 @@ CREATE TABLE `users` (
   `region` varchar(2) NOT NULL DEFAULT 'US',
   `role` varchar(20) NOT NULL,
   `username` varchar(30) NOT NULL,
+  `failed_login_count` int NOT NULL DEFAULT '0',
+  `failed_login_window_start` datetime(6) DEFAULT NULL,
+  `locked_until` datetime(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_username` (`username`),
   UNIQUE KEY `uk_users_email` (`email`)

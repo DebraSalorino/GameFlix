@@ -17,7 +17,6 @@ so the addition does not force a rewrite.
 | Feature | SRS numbers | Why deferred | How it would be added |
 |---|---|---|---|
 | Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
-| Account lockout | REQ-ACC-023 to 025 | Needs a failed-attempt counter and unlock rules. | Count failures per account in Auth; lock for a period; same generic 401 message. |
 | Refresh tokens | REQ-SEC-003 to 006 (AC-1.8: access token only; sprint plan T-1.57, T-1.61) | Adds token rotation and storage (D-06). | Auth issues a rotating refresh token; only `TokenCookie` and the 401 handler in the frontend change (**E-8**). |
 | Password reset and change | REQ-ACC-026 to 031 | Needs email (reset) and a re-authentication flow. | New Auth endpoints; reset needs the email feature first. |
 | Rate limiting | REQ-SEC-007 to 009 | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
@@ -54,6 +53,8 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| A locked account is told nothing (generic 401, D-69) and no lock-notice email is sent (email is excluded, D-65); until the administrator unlock of run 21 exists, it unlocks only after 30 minutes. | Auth (run 05) | REQ-ACC-024 (email) not built. |
+| Ten wrong passwords lock any known account, so anyone who knows an email can lock its owner out for 30 minutes (the price of REQ-ACC-023). | Auth (run 05) | Rate limits (run 08) slow this down. |
 | During a signing-key rotation the Auth Service checks its own `/api/users/me` with the new key only; a user whose token was signed with the old key is asked to sign in again once. | Auth (D-82, docs/RUNBOOK.md) | Catalog and Subscription accept the previous key. |
 | The SERVICE role (calls with no user) is trusted on `/api/v1/internal/**` because it is signed with the shared secret; anyone holding the secret could mint one. | Catalog, Subscription (D-71, ADR-001) | Same trust model as user tokens. |
 | A service can only start on an empty schema or one created by GameFlix release 1 (or migrated by Flyway). Any other existing schema without Flyway history stops startup. | Auth, Catalog, Subscription (ADR-005, TD-03) | Use the Compose volume, or an empty schema. |
