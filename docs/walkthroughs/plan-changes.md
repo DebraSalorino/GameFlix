@@ -14,7 +14,7 @@ SPEC-R2 7.5, 8.2; REQ-SUB-034 to 039; D-97.
 ## Switching down at renewal (Premium → Essential)
 `switchAtRenewal` → `SubscriptionService.schedulePendingChange`: tier must be lower (400), saves
 `PendingPlanChange(subscriptionId, Essential, periodEnd)` (a second choice replaces it; the
-subscription id is the key). The plans page and account page show "Switching to Essential on …";
+subscription id is the key). The plans page shows "Switching to Essential on …" (the account page: "Switching to Essential");
 "Keep my current plan" → `cancelPendingChange` (404 when none). At the period end,
 `processDue` → `renewOrStartGrace` first applies the change, deletes the row, then charges
 Essential's price (9.99). Canceling or upgrading removes the pending change.

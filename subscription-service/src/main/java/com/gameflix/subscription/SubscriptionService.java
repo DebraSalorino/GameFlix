@@ -333,7 +333,6 @@ public class SubscriptionService {
         Optional<PendingPlanChange> pending = pendingPlanChangeRepository.findById(subscription.getId());
         if (pending.isPresent()) {
             subscription.changePlan(pending.get().getNewPlan());
-            pendingPlanChangeRepository.delete(pending.get());
         }
         boolean paymentWorks = "OK".equals(subscription.getPaymentMethodStatus());
         Invoice.Outcome outcome = Invoice.Outcome.FAILED;
@@ -350,6 +349,11 @@ public class SubscriptionService {
         // The subscription is saved first: if a user changed it meanwhile, @Version refuses this
         // save and no invoice is written (run 16 review). Then the charge is recorded.
         subscriptionRepository.save(subscription);
+        // Only now that the new plan is saved is the scheduled downgrade done; if the save above
+        // was refused, the row stays and the next run applies it (run 17 review).
+        if (pending.isPresent()) {
+            pendingPlanChangeRepository.delete(pending.get());
+        }
         invoiceRepository.save(new Invoice(subscription, subscription.getUserId(), Invoice.Kind.RENEWAL,
                 priceFor(subscription), subscription.getCurrencyCode(), outcome, now));
     }

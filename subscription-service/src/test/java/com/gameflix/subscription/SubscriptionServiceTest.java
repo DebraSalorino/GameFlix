@@ -1430,6 +1430,27 @@ class SubscriptionServiceTest {
         assertPendingRemoved(7L);
     }
 
+    /**
+     * Run 17 review. Rule: if the renewal's save is refused (a user changed the subscription at
+     * that moment, @Version), the scheduled downgrade is kept for the next run.
+     * Sends: processDue(NOW) with due subscription 7 and a pending change to Essential; saving
+     * the subscription throws ObjectOptimisticLockingFailureException.
+     * Expects: no exception; the pending change is not deleted; no invoice is written.
+     */
+    @Test
+    void processDue_pendingChange_keptWhenTheSaveIsRefused() {
+        Subscription due = subscriptionWithId(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(due);
+        givenPending(new PendingPlanChange(7L, essential(), due.getPeriodEnd(), NOW));
+        when(subscriptionRepository.save(due)).thenThrow(new ObjectOptimisticLockingFailureException(Subscription.class, 7L));
+
+        assertDoesNotThrow(() -> subscriptionService.processDue(NOW));
+
+        verify(pendingPlanChangeRepository, never()).delete(any(PendingPlanChange.class));
+        verify(pendingPlanChangeRepository, never()).deleteById(any());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
     // ------------------------------------------------------------ run 17: helpers
 
     /**

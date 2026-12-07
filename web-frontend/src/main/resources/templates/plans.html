@@ -13,7 +13,7 @@
     <p class="alert alert-secondary" role="status" th:if="${param.upgradeDeclined}">Your upgrade was not completed. Your plan has not changed.</p>
     <p class="alert alert-success" role="status" th:if="${param.switchScheduled}">Your plan will switch at renewal.</p>
     <p class="alert alert-success" role="status" th:if="${param.switchCanceled}">You keep your current plan.</p>
-    <p class="alert alert-danger" role="alert" th:if="${param.changeError}">That plan change is not possible right now.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.changeError}">That plan change is not possible right now. Plan changes need an active plan, and an upgrade must be to a higher plan.</p>
     <!-- A downgrade scheduled for the end of the period, with a way to undo it. -->
     <div class="alert alert-info" th:if="${current != null and current.pendingChange != null}">
         <span th:text="'Switching to ' + ${current.pendingChange.planName} + ' on ' + ${pendingChangeOn} + '.'">Switching to Essential on Dec 31, 2026.</span>

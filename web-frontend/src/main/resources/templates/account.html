@@ -32,7 +32,7 @@
         <dt class="col-sm-3" th:if="${subscription != null and subscription.pendingChange != null}">At renewal</dt>
         <dd class="col-sm-9" th:if="${subscription != null and subscription.pendingChange != null}">
             <span th:text="'Switching to ' + ${subscription.pendingChange.planName}">Switching to Essential</span>
-            (<a th:href="@{/plans}">change</a>)
+            (<a th:href="@{/plans}">Change plan</a>)
         </dd>
         <!-- The plan exists but gives no access now (run 15 review): say so plainly. -->
         <dt class="col-sm-3" th:if="${subscription != null and !subscription.hasAccess}">Access</dt>
@@ -40,6 +40,7 @@
     </dl>
     <p class="alert alert-success" role="status" th:if="${param.canceled}">Your plan is canceled. You keep access until the end of the period.</p>
     <p class="alert alert-danger" role="alert" th:if="${param.cancelError}">Only an active subscription can be canceled.</p>
+    <p class="alert alert-success" role="status" th:if="${param.upgraded}">Upgrade complete. Your new plan applies now.</p>
     <p class="alert alert-success" role="status" th:if="${param.recovered}">Payment accepted. Your plan is active again.</p>
     <p class="alert alert-warning" role="status" th:if="${param.paymentDeclined}">The payment was declined.</p>
     <p class="alert alert-secondary" role="status" th:if="${param.paymentMethodSaved}">Payment method saved.</p>
