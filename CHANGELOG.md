@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Tokens name their signing key (`kid`), so the secret can be rotated without signing users out of the catalog and subscription services (`docs/RUNBOOK.md`); services can call each other with a short-lived service token (run 04).
 - Every request carries a correlation id, and each service keeps an append-only audit log that administrators can read at `/api/v1/admin/audit` (run 03).
 - Tables are now created by Flyway migrations and checked by Hibernate at startup; a release 1 database is accepted as-is (run 02, ADR-005).
 - The release 1 demo is tagged `v1.0-demo`; `scripts/flow-check.sh` re-runs the end-to-end page checks (46) and `scripts/verify.sh` runs it (run 01).

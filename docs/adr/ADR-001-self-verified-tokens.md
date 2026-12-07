@@ -28,3 +28,13 @@ would make Auth a single point of failure and add a network hop to every page.
   revocation list). Short lifetime is the mitigation.
 - − Rotating the secret means restarting all three services together (signing-key rotation is a
   known limitation).
+
+## Update (2026-12-07, run 04, SPEC-R2 3.3 to 3.5)
+- Every token header now carries `kid` (`JWT_KEY_ID`, default `k1`). Catalog and Subscription
+  check tokens with `KeyIdJwtDecoder`, which accepts the current key or, during a rotation, the
+  previous one (`JWT_PREVIOUS_SECRET`, `JWT_PREVIOUS_KEY_ID`); an unknown `kid` is 401. This
+  repays the "rotating the secret means restarting all three together" consequence above:
+  `docs/RUNBOOK.md` describes a rotation without signing anyone out of those services.
+- Auth can sign a 60-second SERVICE token for calls with no user (D-71); only
+  `/api/v1/internal/**` accepts it.
+

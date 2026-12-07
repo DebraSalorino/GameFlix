@@ -35,7 +35,6 @@ so the addition does not force a rewrite.
 | Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
 | Marketing consent | REQ-DAT-016 to 019; REQ-CMP-004 to 006 | Not needed for the demo. | A consent column and timestamp on the account. |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
-| Signing-key rotation | None in the SRS (JWT security memo, recommendation 3) | One shared HS256 secret (ADR-001). | Key ids (`kid`) and a key set; or RS256 with a public key the services fetch. |
 | Typo-tolerant search | REQ-CAT-015, 016 (D-07) | Needs a search engine or fuzzy-match library. | MySQL full-text search or a search service behind `GameService.searchGames`. |
 | Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
 | Session heartbeat endpoint | REQ-ENT-015 to 021 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
@@ -55,4 +54,6 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| During a signing-key rotation the Auth Service checks its own `/api/users/me` with the new key only; a user whose token was signed with the old key is asked to sign in again once. | Auth (D-82, docs/RUNBOOK.md) | Catalog and Subscription accept the previous key. |
+| The SERVICE role (calls with no user) is trusted on `/api/v1/internal/**` because it is signed with the shared secret; anyone holding the secret could mint one. | Catalog, Subscription (D-71, ADR-001) | Same trust model as user tokens. |
 | A service can only start on an empty schema or one created by GameFlix release 1 (or migrated by Flyway). Any other existing schema without Flyway history stops startup. | Auth, Catalog, Subscription (ADR-005, TD-03) | Use the Compose volume, or an empty schema. |
