@@ -58,7 +58,8 @@ public class GameService {
     }
 
     /**
-     * Searches the visible games, newest release first, and returns one page.
+     * Searches the visible games and returns one page: without a search text newest release
+     * first; with one, best match first (then newest release), docs/SPEC-R2.md section 6.4.
      *
      * @param params the validated query parameters; any of them may be null
      * @return the requested page and the totals
@@ -78,7 +79,7 @@ public class GameService {
         }
 
         // Keep only the visible games that pass every filter (genre, tier, region). The
-        // repository already returns them newest first, and keeping them in order here keeps that order.
+        // repository returns them newest first, and keeping them in order here keeps that order.
         List<Game> matches = new ArrayList<>();
         for (Game game : gameRepository.findAllByOrderByReleaseDateDescIdAsc()) {
             if (isVisible(game, now) && matchesFilters(game, params, now)) {

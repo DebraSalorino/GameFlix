@@ -16,7 +16,8 @@ import jakarta.validation.constraints.Size;
  * <p>Satisfies docs/SPEC.md section 6 (search parameters) and section 4 ("Validate all input with
  * Bean Validation on request records").
  *
- * @param q      part of a title, matched ignoring letter case; blank means no title filter
+ * @param q      search text, scored against titles (start, contains, word starts, typos;
+ *               docs/SPEC-R2.md section 6.4); blank means no search
  * @param genre  a genre name, for example "Puzzle"
  * @param tier   1, 2 or 3: only games available at this plan tier (their tier is at most this)
  * @param region US, EU or UK: only games playable there

@@ -569,6 +569,65 @@ class GameServiceTest {
     }
 
     /**
+     * Run 12 review. Rule: words of 1 to 3 letters allow no typo.
+     * Sends: searchScore("Ember Wastes Run", "sun") ("sun" is 1 edit from "run").
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_threeLetterWord_allowsNoTypo() {
+        assertEquals(0, gameService.searchScore(EMBER, "sun"));
+    }
+
+    /**
+     * Run 12 review. Rule: words of 4 to 7 letters allow one typo, not two.
+     * Sends: searchScore("Starfall Drift", "drifd") (1 edit) and "drfd" (2 edits from "drift").
+     * Expects: 1 and 0.
+     */
+    @Test
+    void searchScore_fourToSevenLetters_allowOneTypo() {
+        assertEquals(1, gameService.searchScore("Starfall Drift", "drifd"));
+        assertEquals(0, gameService.searchScore("Starfall Drift", "drfd"));
+    }
+
+    /**
+     * Run 12 review. Rule: words of 8 or more letters allow two typos, not three.
+     * Sends: searchScore("Starfall Cartographers", "cartograhpers") (2 edits) and "cartigrahpers" (3).
+     * Expects: 1 and 0.
+     */
+    @Test
+    void searchScore_eightOrMoreLetters_allowTwoTypos() {
+        assertEquals(1, gameService.searchScore("Starfall Cartographers", "cartograhpers"));
+        assertEquals(0, gameService.searchScore("Starfall Cartographers", "cartigrahpers"));
+    }
+
+    /**
+     * Run 12 review (assumption 3). Rule: a query with no letters or digits matches nothing.
+     * Sends: searchScore("Ember Wastes Run", "!!!").
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_punctuationOnly_isZero() {
+        assertEquals(0, gameService.searchScore(EMBER, "!!!"));
+    }
+
+    /**
+     * Run 12 review (assumption 2). Rule: games with the same score keep newest release first.
+     * Sends: q "ember" over "Ember Tower" (2026-06-01) and "Ember Wastes Run" (2025-03-01), both 4.
+     * Expects: Ember Tower, then Ember Wastes Run.
+     */
+    @Test
+    void searchGames_sameScore_newestReleaseFirst() {
+        Game newer = gameReleased("Ember Tower", 1, LocalDate.of(2026, 6, 1));
+        Game older = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(newer, older));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("ember", null, null, null, null, null));
+
+        assertEquals("Ember Tower", page.content().get(0).title());
+        assertEquals(EMBER, page.content().get(1).title());
+    }
+
+    /**
      * Rule AC-3 (REQ-CAT-017): with no q, every visible game is listed, newest release first.
      * Sends: a search with no filters over games released 2026-06-01, 2025-09-01 and 2025-03-01.
      * Expects: the same three games, newest release first.

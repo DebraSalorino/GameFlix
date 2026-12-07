@@ -36,6 +36,7 @@ scripts/demo-reset.sh
 | 09-profiles-api | done: up to five profiles per account (API), select into the token, profileId at login with one profile | `work/done/09-profiles-api/result.md`, `docs/evidence/run-09-profiles-api.txt` |
 | 10-profiles-pages | done: "Who's playing?" picker, profile management with delete confirmation, profile in the navigation | `work/done/10-profiles-pages/result.md`, `docs/evidence/run-10-profiles-pages.txt` |
 | 11-tier-schedule | done: tiers from a schedule (v1.0-demo tiers kept), "Moves to {plan} on {date}" on the game page | `work/done/11-tier-schedule/result.md`, `docs/evidence/run-11-tier-schedule.txt` |
+| 12-search | done: typo-tolerant prefix search, best match first | `work/done/12-search/result.md`, `docs/evidence/run-12-search.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -100,6 +101,7 @@ to ADR-004 are all Accepted.
    "What Debra changed and why" in `PROMPT_JOURNAL.md`.
 
 ## Questions for Debra
+- Run 12 search: SPEC-R2 6.4 requires every query word to pass the same level, so "embr was" (one typo, one word start) finds nothing. Should each word be allowed to pass by prefix or by typo (a spec change)?
 1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
    for the 28-table ERD (not in `gameflix-auth-service`).
 
