@@ -37,6 +37,7 @@ scripts/demo-reset.sh
 | 10-profiles-pages | done: "Who's playing?" picker, profile management with delete confirmation, profile in the navigation | `work/done/10-profiles-pages/result.md`, `docs/evidence/run-10-profiles-pages.txt` |
 | 11-tier-schedule | done: tiers from a schedule (v1.0-demo tiers kept), "Moves to {plan} on {date}" on the game page | `work/done/11-tier-schedule/result.md`, `docs/evidence/run-11-tier-schedule.txt` |
 | 12-search | done: typo-tolerant prefix search, best match first | `work/done/12-search/result.md`, `docs/evidence/run-12-search.txt` |
+| 13-favorites | done: per-profile favorites (API, buttons, Favorites page) | `work/done/13-favorites/result.md`, `docs/evidence/run-13-favorites.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -78,6 +79,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
+- Run 13: try the favorite buttons and `/favorites` in a browser, with a keyboard and a screen reader.
 - Run 11: run `scripts/demo-reset.sh` once after pulling (and within ten days before recording) so Hollow Crown of Vael shows "Moves to Premium on …"; an older volume makes that flow check fail.
 - Run 10: look at `/profiles` and `/account/profiles` in a browser (layout, keyboard use, screen reader reads the avatars as colours).
 1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions.
