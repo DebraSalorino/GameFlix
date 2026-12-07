@@ -50,6 +50,7 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| A demo volume seeded before run 11 keeps every tier but has no scheduled tier change; run `scripts/demo-reset.sh` once to get Hollow Crown of Vael's "Moves to Premium". The schedule cannot be edited until run 20. | Catalog (run 11) | |
 | Deleting a profile does not yet delete its favorites and play history in Catalog (and so never answers 503). | Auth (run 09) | Wired in run 14. |
 | After a profile is deleted, access tokens that carry it keep working (and `/api/users/me` shows its id) for up to 15 minutes; the next refresh drops it. If the profile insert at registration failed on its own, the account would have no profile. | Auth (run 09) | Registration is not one transaction (SPEC.md 3). |
 | A profile deleted on another device still counts as selected on this one (`ProfileCheck.hasSelectedProfile` is true) until its access token is refreshed, up to 15 minutes. | Web frontend (run 10) | Deleting it on this device sends the user to `/profiles`. |

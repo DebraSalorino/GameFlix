@@ -26,7 +26,6 @@ CREATE TABLE `game` (
   `short_description` varchar(255) NOT NULL,
   `slug` varchar(120) NOT NULL,
   `status` varchar(20) NOT NULL,
-  `tier_rank` int NOT NULL,
   `title` varchar(120) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_game_slug` (`slug`)
@@ -66,6 +65,19 @@ CREATE TABLE `audit_log` (
   `after_json` text,
   PRIMARY KEY (`id`),
   KEY `ix_audit_log_occurred_at` (`occurred_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `tier_schedule` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `game_id` bigint NOT NULL,
+  `tier_rank` int NOT NULL,
+  `effective_from` datetime(6) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_tier_schedule_game` (`game_id`),
+  CONSTRAINT `fk_tier_schedule_game` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`),
+  CONSTRAINT `ck_tier_schedule_rank` CHECK ((`tier_rank` between 1 and 3))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 

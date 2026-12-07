@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- A game's tier can change on a scheduled date; the game page shows "Moves to {plan} on {date}" (run 11).
 - "Who's playing?" picker after sign-in, profile management page, and the selected profile in the navigation (run 10).
 - Accounts have up to five profiles (API): create, rename, delete, select; the token carries the selected profile (run 09).
 - Sign-in and registration are rate limited (15 per email and 30 per address in 15 minutes; 3 registrations per address per hour) with a "Too many attempts" page (run 08).

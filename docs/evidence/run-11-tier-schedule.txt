@@ -1,0 +1,64 @@
+Run 11-tier-schedule evidence. 2026-12-07 13:49 EST.
+
+######## AC-4: a v1.0-demo volume migrated to run 11 keeps every game's tier
+Method (script: scratchpad r11-migrate.sh): a throwaway git worktree at v1.0-demo started as Compose project
+r11baseline (ports 13307, 18080-18083) on a new volume; snapshot of catalog.game tier_rank; then the same
+worktree checked out at commit 33a7ded (run 11), JARs rebuilt, started on the same volume; current tier per
+game computed from tier_schedule (latest effective_from not after now). Afterwards: down -v of r11baseline.
+
+-- before (v1.0-demo): id, title, tier_rank
+1	Lantern Moth Puzzleworks	1
+2	Velocity Pebble Rally	1
+3	Clockwork Greenhouse	1
+4	Quiet Harbor Lights	1
+5	Ember Wastes Run	2
+6	Iron Tideline Tactics	2
+7	Pitchside Legends 2049	2
+8	Frostline Siege Works	2
+9	Starfall Cartographers	3
+10	Hollow Crown of Vael	3
+11	Rune Ledger Tactics	3
+12	Nebula Courier	3
+
+-- after (run 11): id, title, current tier from tier_schedule
+1	Lantern Moth Puzzleworks	1
+2	Velocity Pebble Rally	1
+3	Clockwork Greenhouse	1
+4	Quiet Harbor Lights	1
+5	Ember Wastes Run	2
+6	Iron Tideline Tactics	2
+7	Pitchside Legends 2049	2
+8	Frostline Siege Works	2
+9	Starfall Cartographers	3
+10	Hollow Crown of Vael	3
+11	Rune Ledger Tactics	3
+12	Nebula Courier	3
+
+$ diff before after
+(no output: IDENTICAL)
+
+-- catalog.flyway_schema_history after
+1 << Flyway Baseline >> 1
+2 audit log 1
+3 tier schedule 1
+-- SHOW COLUMNS FROM catalog.game LIKE 'tier_rank' after: 0 rows (column dropped)
+
+$ work/active/11-tier-schedule/acceptance.sh
+PASS AC-4 catalog-service/src/main/resources/db/migration/V3__tier_schedule.sql exists
+PASS AC-4 V3 has CREATE TABLE tier_schedule
+PASS AC-4 V3 copies the tiers with an INSERT
+PASS AC-4 V3 has DROP COLUMN tier_rank
+PASS Contract: Game.java has no "tierRank" field or getter
+PASS AC-2 live: GET /api/v1/games?size=48 → 200 with games
+PASS AC-5 live: Hollow Crown of Vael (id 10) upcomingTierChange.tierRank = 2 (2 2026-12-17T18:47:24.460301Z)
+PASS AC-2 live: game 1 upcomingTierChange is null
+PASS AC-5 db: every game has a tier_schedule row
+TOTAL: 9 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary, after scripts/demo-reset.sh)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 80 passed, 0 failed
+VERIFY FULL: PASS

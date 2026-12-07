@@ -215,9 +215,15 @@ check_game_by_plan() {
   expect_text "plan covers tier" "$html" "Included in your plan"
   html="$(page "$BASE/games/$STARFALL_ID" | text_of)"
   expect_text "plan too low" "$html" "Upgrade to Ultimate to play"
-  # Run 11: the seeded tier-3 game with a scheduled move to tier 2 (10 days after seeding).
+  # Run 11: the seeded tier-3 game moves to tier 2 ten days after the volume was seeded. Before
+  # that its page says "Moves to Premium on ..."; afterwards it is a tier-2 game. A volume seeded
+  # before run 11 has neither (run scripts/demo-reset.sh once).
   html="$(page "$BASE/games/$(game_id "Hollow Crown of Vael")" | text_of)"
-  expect_text "scheduled tier change" "$html" "Moves to Premium on"
+  if printf '%s' "$html" | grep -qF "Tier 2, included with Premium"; then
+    pass "scheduled tier change: already in effect (Tier 2, included with Premium)"
+  else
+    expect_text "scheduled tier change" "$html" "Moves to Premium on"
+  fi
 }
 
 # 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and

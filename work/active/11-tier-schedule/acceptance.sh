@@ -64,10 +64,12 @@ check_migration() {
 
 # Contract (static): the Game entity no longer has a tierRank field.
 check_game_entity() {
-  if grep -q 'tierRank' "$GAME_JAVA"; then
-    fail "Contract: Game.java has no \"tierRank\" (found: $(grep -c 'tierRank' "$GAME_JAVA") lines)"
+  # A field ("private int tierRank") or getter ("getTierRank"); the parameter name of
+  # addTierEntry(int tierRank, ...) is part of the contract and does not count.
+  if grep -qE 'private int tierRank|getTierRank' "$GAME_JAVA"; then
+    fail "Contract: Game.java has no \"tierRank\" field or getter"
   else
-    pass "Contract: Game.java has no \"tierRank\""
+    pass "Contract: Game.java has no \"tierRank\" field or getter"
   fi
 }
 

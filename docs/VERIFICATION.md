@@ -45,3 +45,4 @@ consider when reviewing it.
 | `RateLimiter`, `RateLimitInterceptor`, `TooManyAttemptsException`, 429 page (run 08) | `RateLimiterTest` (7), `RateLimitWebTest` (4) | Limit Auth's own `/api/auth/login` too (TD-17). |
 | `Profile`, `ProfileService`, `ProfileController`, select and `profileId` claim (run 09) | `ProfileServiceTest` (10), `ProfileApiTests` (8) | Show the profile name in the audit "after" of a rename too. |
 | `ProfilePageController`, `ProfileCheck`, profile templates and navigation (run 10) | `ProfilePagesTest` (20), `ProfilePagesWebTest` (8), `ProfileCheckTest` (7), flow check `check_profiles` | Cache the navigation profile per request to save the two Auth calls (TD-19). |
+| `TierScheduleEntry`, `GameService.currentTierRank`/`upcomingTierChange`, V3, "Moves to" line (run 11) | `GameServiceTest` (24), `GameDetailJsonTest` (2), `GamePageTierChangeWebTest` (2), `docs/evidence/run-11-tier-schedule.txt` | Show the change on the catalog cards too. |
