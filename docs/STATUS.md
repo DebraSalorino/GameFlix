@@ -16,9 +16,18 @@ git checkout v1.0-demo
 scripts/demo-reset.sh
 ```
 `v1.0-demo` is commit `8556170` (tagged by run 01-safety-net, D-66). Never move this tag.
-Return afterwards with `git checkout main`.
+- `git checkout` needs a clean working tree (commit or stash first) and leaves a detached HEAD.
+- **`scripts/demo-reset.sh` runs `docker compose down -v`: it deletes every local account,
+  subscription and session** in this project's database, then reseeds.
+- Return afterwards with `git checkout main` (and `scripts/demo-reset.sh` again, because a
+  release 2 database may not suit release 1 code).
 
-## Done
+## Release 2 backlog (work/backlog.md)
+| Run | Result | Evidence |
+|---|---|---|
+| 01-safety-net | done: tag `v1.0-demo` on `8556170`; `scripts/flow-check.sh` (46 checks) run by `scripts/verify.sh`; Fallback section above | `work/done/01-safety-net/result.md`, `docs/evidence/run-01-safety-net.txt` |
+
+## Done (release 1)
 | Phase | Result | Evidence |
 |---|---|---|
 | 0 Setup | `auth-service/` copied (without `.git`, `.env`, `application-local.properties`, `target/`); 17 of 17 tests pass against the Compose MySQL on port 3307. | `docs/evidence/phase-0.txt` |

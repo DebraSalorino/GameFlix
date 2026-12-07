@@ -1,0 +1,72 @@
+Run 01-safety-net evidence. 2026-12-07 11:10 EST.
+
+$ git ls-remote --tags origin v1.0-demo
+98aba9c5208618f55d8b9d0f34ad2685d0136e7b	refs/tags/v1.0-demo
+8556170c00ff36f38e31b1255aa3db1b3aec5dd4	refs/tags/v1.0-demo^{}
+
+$ work/active/01-safety-net/acceptance.sh
+PASS AC-1: origin tag v1.0-demo -> 8556170c00ff36f38e31b1255aa3db1b3aec5dd4
+PASS AC-2: scripts/flow-check.sh is executable, uses WEB_BASE_URL (default http://localhost:8081), bash+curl only
+SKIP AC-3: covered by flow-check.sh's own checks
+PASS AC-4: exit 0, 46 PASS lines, 0 FAIL lines
+PASS AC-5: with catalog-service stopped: exit 1, 23 FAIL lines
+SKIP AC-6: checked by scripts/verify.sh
+PASS AC-7: DECISION_LOG.md has 10 D-7x rows and D-65 to D-69
+PASS AC-8: docs/STATUS.md has Fallback section with both commands
+PASS AC-9: PROMPT_JOURNAL.md contains P-05
+PASS AC-10: no application, test, Compose or CI file changed
+TOTAL: 8 passed, 0 failed, 2 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+PASS seeded games found on the catalog page
+PASS home grid: found "Lantern Moth Puzzleworks"
+PASS leaving soon badge: found "Leaving soon"
+PASS game count: matched /[0-9]+ games/
+PASS genre+region filter: found "Quiet Harbor Lights"
+PASS empty state: found "No games matched"
+PASS active filter listed: found "Search: zzzz"
+PASS clear filters link: found "Clear filters"
+PASS game page signed out: found "This game needs the Premium plan or higher."
+PASS register button: found "Register"
+PASS register field error: found "size must be between 12 and 64"
+PASS register: 302 -> http://localhost:8081/login?registered
+PASS register 409 message: found "Email already registered"
+PASS generic login failure: found "Invalid email or password"
+PASS sign in redirects home: matched /^(http://localhost:8081)?/$/
+PASS cookie is HttpOnly: found "HttpOnly"
+PASS cookie is SameSite=Strict: found "SameSite=Strict"
+PASS game page, no plan: found "You do not have a plan yet."
+PASS plans in region currency: found "14.99 EUR per month"
+PASS acknowledgement text: found "I request that GameFlix begin providing service immediately. I understand that I lose my 14-day right of withdrawal once the service begins."
+PASS unticked acknowledgement refused: found "You must accept the withdrawal acknowledgement"
+PASS checkout: 302 -> http://localhost:8081/checkout/28/pay
+PASS simulated payment label: found "Simulated payment. No card is charged."
+PASS pay: 302 -> http://localhost:8081/account?paid
+PASS account plan: found "Premium (MONTHLY, EUR)"
+PASS account region: found "Region EU"
+PASS account username: found "flow_1796659810"
+PASS plan covers tier: found "Included in your plan"
+PASS plan too low: found "Upgrade to Ultimate to play"
+PASS play granted: found "Now playing Ember Wastes Run"
+PASS end session button: found "End session"
+PASS play tier-1 game: found "Now playing Lantern Moth Puzzleworks"
+PASS session limit message: found "Your plan allows 2 people playing at once. End another session to continue."
+PASS session limit link: found "Go to your account to end a session"
+PASS tier too low message: found "This game is included with Ultimate. Upgrade to play."
+PASS plans link: found "See the plans"
+PASS region blocked message: found "This game isn't available in your region."
+PASS sessions table: found "Ember Wastes Run"
+PASS end session: 302 -> http://localhost:8081/account?ended
+PASS account needs sign-in: 302 -> http://localhost:8081/login
+PASS invalid token redirects: 302 -> http://localhost:8081/login?expired
+PASS invalid token clears cookie: found "Max-Age=0"
+PASS unknown game page: found "We could not find that page."
+PASS unknown URL page: found "Something went wrong. Please try again."
+PASS sign out: 302 -> http://localhost:8081/
+PASS signed-out navigation: found "Sign in"
+TOTAL: 46 passed, 0 failed
+VERIFY FULL: PASS

@@ -70,6 +70,16 @@ expect_text() {
   fi
 }
 
+# PASS when the text matches an extended regular expression (for counts such as "10 games").
+expect_match() {
+  local name="$1" haystack="$2" pattern="$3"
+  if printf '%s' "$haystack" | grep -qE -- "$pattern"; then
+    pass "$name: matched /$pattern/"
+  else
+    fail "$name: did not match /$pattern/"
+  fi
+}
+
 # PASS when a status line ("302 -> URL") starts with the expected code and contains the target.
 expect_status() {
   local name="$1" actual="$2" code="$3" target="$4"
@@ -78,6 +88,24 @@ expect_status() {
   else
     fail "$name: expected $code to $target, got \"$actual\""
   fi
+}
+
+# PASS when a status line is exactly the expected code and redirect URL.
+expect_exact_status() {
+  local name="$1" actual="$2" expected="$3"
+  if [ "$actual" = "$expected" ]; then
+    pass "$name: $actual"
+  else
+    fail "$name: expected \"$expected\", got \"$actual\""
+  fi
+}
+
+# Finds a plan's id on the plans page by its name: the hidden planId input in the
+# form whose button says "Choose <name>" (ids are not hard-coded).
+plan_id() {
+  local name="$1"
+  page "$BASE/plans" | tr -d '\n' | awk -v RS='<form' -v want="Choose $name<" 'index($0, want) { print }' \
+    | grep -o 'name="planId" value="[0-9]*"' | head -1 | grep -o '[0-9]*'
 }
 
 # Finds a game's id on the home page by its title (ids are not hard-coded).
@@ -95,7 +123,7 @@ check_browse() {
   html="$(page "$BASE/" | text_of)"
   expect_text "home grid" "$html" "Lantern Moth Puzzleworks"
   expect_text "leaving soon badge" "$html" "Leaving soon"
-  expect_text "game count" "$html" " games"
+  expect_match "game count" "$html" "[0-9]+ games"
 }
 
 # 2. Filters: genre and region together; the empty state with the active filters and Clear link.
@@ -138,8 +166,9 @@ check_sign_in() {
   expect_text "generic login failure" "$html" "Invalid email or password"
   headers="$(curl -s --max-time 20 -o /dev/null -D - -b "$JAR" -c "$JAR" \
     --data-urlencode "email=$EMAIL" -d "password=$PASSWORD" "$BASE/login")"
-  result="$(printf '%s' "$headers" | head -1)"
-  expect_text "sign in redirects" "$result" "302"
+  # The redirect after sign-in goes to the home page.
+  result="$(printf '%s' "$headers" | tr -d '\r' | grep -i '^location:' | sed 's/^[Ll]ocation: *//')"
+  expect_match "sign in redirects home" "$result" "^($BASE)?/$"
   expect_text "cookie is HttpOnly" "$headers" "HttpOnly"
   expect_text "cookie is SameSite=Strict" "$headers" "SameSite=Strict"
   html="$(page "$BASE/games/$EMBER_ID" | text_of)"
@@ -149,14 +178,15 @@ check_sign_in() {
 # 6. Subscribe: prices in EUR, the exact acknowledgement text, the 400 when unticked,
 #    the simulated payment page, Pay, and the account page afterwards.
 check_subscribe() {
-  local html result pay_url
+  local html result pay_url premium_id
   html="$(page "$BASE/plans" | text_of)"
   expect_text "plans in region currency" "$html" "14.99 EUR per month"
-  html="$(page "$BASE/checkout?planId=2&interval=MONTHLY" | text_of)"
+  premium_id="$(plan_id "Premium")"
+  html="$(page "$BASE/checkout?planId=$premium_id&interval=MONTHLY" | text_of)"
   expect_text "acknowledgement text" "$html" "I request that GameFlix begin providing service immediately. I understand that I lose my 14-day right of withdrawal once the service begins."
-  html="$(page -d "planId=2&interval=MONTHLY" "$BASE/checkout" | text_of)"
+  html="$(page -d "planId=$premium_id&interval=MONTHLY" "$BASE/checkout" | text_of)"
   expect_text "unticked acknowledgement refused" "$html" "You must accept the withdrawal acknowledgement"
-  result="$(status_of -d "planId=2&interval=MONTHLY&withdrawalAcknowledged=true" "$BASE/checkout")"
+  result="$(status_of -d "planId=$premium_id&interval=MONTHLY&withdrawalAcknowledged=true" "$BASE/checkout")"
   expect_status "checkout" "$result" "302" "/pay"
   pay_url="${result#*-> }"
   html="$(page "$pay_url" | text_of)"
@@ -165,7 +195,7 @@ check_subscribe() {
   expect_status "pay" "$result" "302" "/account?paid"
   html="$(page "$BASE/account" | text_of)"
   expect_text "account plan" "$html" "Premium (MONTHLY, EUR)"
-  expect_text "account region" "$html" "EU"
+  expect_text "account region" "$html" "Region EU"
   expect_text "account username" "$html" "$USERNAME"
 }
 
@@ -227,28 +257,31 @@ check_errors() {
 check_sign_out() {
   local result html
   result="$(status_of -X POST "$BASE/logout")"
-  expect_status "sign out" "$result" "302" "/"
+  expect_exact_status "sign out" "$result" "302 -> $BASE/"
   html="$(page "$BASE/" | text_of)"
   expect_text "signed-out navigation" "$html" "Sign in"
+}
+
+# 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
+#    reached the ids are empty, this check fails, and so do the checks that need them.
+check_seed_lookup() {
+  EMBER_ID="$(game_id "Ember Wastes Run")"
+  STARFALL_ID="$(game_id "Starfall Cartographers")"
+  LANTERN_ID="$(game_id "Lantern Moth Puzzleworks")"
+  VELOCITY_ID="$(game_id "Velocity Pebble Rally")"
+  CLOCKWORK_ID="$(game_id "Clockwork Greenhouse")"
+  if [ -n "$EMBER_ID" ] && [ -n "$STARFALL_ID" ] && [ -n "$LANTERN_ID" ] && [ -n "$VELOCITY_ID" ] && [ -n "$CLOCKWORK_ID" ]; then
+    pass "seeded games found on the catalog page"
+  else
+    fail "seeded games found on the catalog page (catalog unreachable or seeds missing)"
+  fi
 }
 
 # ------------------------------------------------------------------ run
 
 echo "Flow check against $BASE as $USERNAME"
 
-# Look up the seeded games by title. If the catalog cannot be reached these are
-# empty and the checks that need them fail.
-EMBER_ID="$(game_id "Ember Wastes Run")"
-STARFALL_ID="$(game_id "Starfall Cartographers")"
-LANTERN_ID="$(game_id "Lantern Moth Puzzleworks")"
-VELOCITY_ID="$(game_id "Velocity Pebble Rally")"
-CLOCKWORK_ID="$(game_id "Clockwork Greenhouse")"
-if [ -n "$EMBER_ID" ] && [ -n "$STARFALL_ID" ] && [ -n "$LANTERN_ID" ] && [ -n "$VELOCITY_ID" ] && [ -n "$CLOCKWORK_ID" ]; then
-  pass "seeded games found on the catalog page"
-else
-  fail "seeded games found on the catalog page (catalog unreachable or seeds missing)"
-fi
-
+check_seed_lookup
 check_browse
 check_filters
 check_game_signed_out
