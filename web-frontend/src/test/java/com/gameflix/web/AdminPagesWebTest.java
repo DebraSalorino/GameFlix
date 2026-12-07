@@ -275,6 +275,21 @@ class AdminPagesWebTest {
     }
 
     /**
+     * Rule (run 21-admin-accounts, spec.md "Templates"): the administration index links to the
+     * account search.
+     * Sends: GET /admin with gf_token=T where me("T") has role ADMIN.
+     * Expects: 200; the page contains href="/admin/accounts".
+     */
+    @Test
+    void adminIndex_linksToAccounts() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+
+        String html = page("/admin");
+
+        assertTrue(html.contains("href=\"/admin/accounts\""), "/admin links to the accounts page: " + html);
+    }
+
+    /**
      * Rule AC-6: an ordinary user's navigation has no "Admin" link.
      * Sends: GET /admin/games with a USER token (the 404 page, which has the navigation).
      * Expects: the header has no href="/admin".
