@@ -1,0 +1,43 @@
+Run 04-key-ids-and-service-token evidence. 2026-12-07 11:59 EST.
+
+Live token header from POST /api/auth/login (token itself not shown): {"kid":"k1","alg":"HS256"}
+GET /api/v1/internal/x on catalog with that USER token -> HTTP 403
+GET /api/v1/internal/x on subscription with that USER token -> HTTP 403
+GET /api/v1/games/1/access-rules with that token -> HTTP 200
+
+$ work/active/04-key-ids-and-service-token/acceptance.sh
+PASS AC-8 auth-service/src/main/resources/application.properties sets gameflix.jobs.enabled with a comment above it
+PASS AC-8 auth-service/src/main/resources/application.properties sets gameflix.jobs.interval-seconds with a comment above it
+PASS AC-8 subscription-service/src/main/resources/application.properties sets gameflix.jobs.enabled with a comment above it
+PASS AC-8 subscription-service/src/main/resources/application.properties sets gameflix.jobs.interval-seconds with a comment above it
+PASS AC-8 auth-service SchedulingConfig has @EnableScheduling
+PASS AC-8 auth-service SchedulingConfig has @ConditionalOnProperty
+PASS AC-8 auth-service SchedulingConfig has "gameflix.jobs.enabled"
+PASS AC-8 subscription-service SchedulingConfig has @EnableScheduling
+PASS AC-8 subscription-service SchedulingConfig has @ConditionalOnProperty
+PASS AC-8 subscription-service SchedulingConfig has "gameflix.jobs.enabled"
+PASS AC-8 auth test profile sets gameflix.jobs.enabled=false
+PASS AC-9 .env.example mentions JWT_KEY_ID
+PASS AC-9 .env.example mentions JWT_PREVIOUS_SECRET
+PASS AC-9 .env.example mentions JWT_PREVIOUS_KEY_ID
+PASS AC-9 compose.yaml mentions JWT_KEY_ID
+PASS AC-9 compose.yaml mentions JWT_PREVIOUS_SECRET
+PASS AC-9 compose.yaml mentions JWT_PREVIOUS_KEY_ID
+PASS AC-9 scripts/make-env.sh mentions JWT_KEY_ID
+PASS AC-9 scripts/make-env.sh mentions JWT_PREVIOUS_SECRET
+PASS AC-9 scripts/make-env.sh mentions JWT_PREVIOUS_KEY_ID
+PASS AC-9 docs/RUNBOOK.md has "Rotating the signing key"
+PASS AC-10 login returns an accessToken
+PASS AC-10 token header has "kid":"k1"
+PASS AC-10 catalog accepts the token (200)
+PASS AC-10 subscription accepts the token (404, no subscription)
+TOTAL: 25 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 55 passed, 0 failed
+VERIFY FULL: PASS
+Tests: tests 0 failures 0 errors 0 skipped 0 {}
