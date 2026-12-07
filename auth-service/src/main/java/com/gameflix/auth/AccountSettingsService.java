@@ -1,11 +1,13 @@
 package com.gameflix.auth;
 
 import com.gameflix.auth.dto.MarketingConsentResponse;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -64,8 +66,8 @@ public class AccountSettingsService {
         }
 
         // SECURITY: store only the new bcrypt hash.
-        user.changePasswordHash(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
+        String newHash = passwordEncoder.encode(newPassword);
+        saveNewHash(user, newHash);
 
         // SECURITY: every refresh token stops working, so every device must sign in again with the
         // new password (access tokens still last up to 15 minutes, ADR-006).
@@ -74,6 +76,30 @@ public class AccountSettingsService {
         // Audit without any password or hash in the record.
         auditService.record(new AuditActor(userId, user.getRole().name()), "PASSWORD_CHANGED", "USER",
                 String.valueOf(userId), AuditOutcome.SUCCESS, null, null);
+    }
+
+    /**
+     * Saves the new hash, re-reading the account if a parallel login changed it first (optimistic
+     * locking on {@code users.version}, run 07 review). The current password was already checked,
+     * so the retry only re-applies the new hash.
+     *
+     * @param user    the account as read for this change
+     * @param newHash the new bcrypt hash
+     */
+    private void saveNewHash(User user, String newHash) {
+        User current = user;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            current.changePasswordHash(newHash);
+            try {
+                userRepository.save(current);
+                return;
+            } catch (OptimisticLockingFailureException changedMeanwhile) {
+                // A login changed the row (for example its failure count): read it again.
+                current = loadUser(user.getId());
+            }
+        }
+        // Three conflicts in a row: report it rather than silently keeping the old password.
+        throw new IllegalStateException("The account is busy; try changing the password again");
     }
 
     /**
@@ -99,8 +125,12 @@ public class AccountSettingsService {
         }
         userRepository.save(user);
 
+        // The audit row names the policy wording, as the registration grant does (run 07 review).
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("granted", granted);
+        after.put("policyVersion", AuthService.MARKETING_POLICY_VERSION);
         auditService.record(new AuditActor(userId, actorRole), action, "USER", String.valueOf(userId),
-                AuditOutcome.SUCCESS, null, Map.of("granted", granted));
+                AuditOutcome.SUCCESS, null, after);
         // The response names the policy wording in force, also after a withdrawal (SPEC-R2 4.5).
         return new MarketingConsentResponse(granted, now, AuthService.MARKETING_POLICY_VERSION);
     }

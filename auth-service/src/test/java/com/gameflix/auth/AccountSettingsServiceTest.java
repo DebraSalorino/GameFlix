@@ -1,5 +1,6 @@
 package com.gameflix.auth;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import com.gameflix.auth.dto.MarketingConsentResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -255,5 +256,29 @@ class AccountSettingsServiceTest {
             assertFalse(lower.contains("password"), "audit map must not name a password: " + key);
             assertFalse(lower.contains("hash"), "audit map must not name a hash: " + key);
         }
+    }
+
+    /**
+     * Run 07 review. Rule: if a parallel login saved the account first (optimistic locking), the
+     * new hash is applied to a fresh copy instead of failing with a 500.
+     * Sends: changePassword where the first save throws ObjectOptimisticLockingFailureException and
+     * findById then returns a fresh copy of the account.
+     * Expects: the fresh copy is saved with "NEWHASH"; tokens revoked; exactly one bcrypt check.
+     */
+    @Test
+    void changePassword_afterParallelSave_retriesOnFreshCopy() throws Exception {
+        User fresh = new User("debra_s", "debra@example.test", STORED_HASH, "US", Role.USER);
+        setId(fresh, 7L);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user), Optional.of(fresh));
+        when(passwordEncoder.matches(CURRENT_PASSWORD, STORED_HASH)).thenReturn(true);
+        when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn("NEWHASH");
+        when(userRepository.save(user)).thenThrow(new ObjectOptimisticLockingFailureException(User.class, 7L));
+
+        serviceAt(T0).changePassword(7L, CURRENT_PASSWORD, NEW_PASSWORD);
+
+        assertEquals("NEWHASH", fresh.getPassword());
+        verify(userRepository).save(fresh);
+        verify(refreshTokenService).revokeAllForUser(7L);
+        verify(passwordEncoder, times(1)).matches(anyString(), anyString());
     }
 }

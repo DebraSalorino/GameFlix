@@ -1,6 +1,12 @@
 package com.gameflix.auth;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +35,24 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
     /**
      * @param userId an account
-     * @return every refresh token of that account (used to sign it out everywhere)
+     * @return every refresh token of that account
      */
     List<RefreshToken> findByUserId(Long userId);
+
+    /**
+     * Revokes every not-yet-revoked token of an account in one SQL statement, so it either
+     * happens completely or not at all (run 07 review). "VERSIONED" also raises each row's
+     * version, so a refresh that read one of these tokens just before cannot save it afterwards
+     * (its save fails and is treated as reuse).
+     *
+     * @param userId the account
+     * @param now    the moment of revocation
+     * @return how many tokens were revoked
+     */
+    // @Modifying: this query changes rows. @Transactional: run it in its own transaction.
+    // @Query: the JPQL written out (an UPDATE cannot be derived from a method name).
+    @Modifying
+    @Transactional
+    @Query("UPDATE VERSIONED RefreshToken t SET t.revokedAt = :now WHERE t.userId = :userId AND t.revokedAt IS NULL")
+    int revokeAllOfUser(@Param("userId") Long userId, @Param("now") Instant now);
 }

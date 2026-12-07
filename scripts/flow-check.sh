@@ -332,7 +332,7 @@ check_password_change() {
   html="$(page --data-urlencode "email=$EMAIL" -d "password=$PASSWORD" "$BASE/login" | text_of)"
   expect_text "old password no longer works" "$html" "Invalid email or password"
   result="$(status_of --data-urlencode "email=$EMAIL" -d "password=$new_password" "$BASE/login")"
-  expect_status "new password signs in" "$result" "302" "$BASE/"
+  expect_exact_status "new password signs in" "$result" "302 -> $BASE/"
   html="$(page "$BASE/account" | text_of)"
   expect_text "account page with the new password" "$html" "$USERNAME"
 }

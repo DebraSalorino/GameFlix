@@ -48,18 +48,25 @@
          must sign in again. -->
     <section class="mt-5" aria-labelledby="security-heading">
         <h2 class="h4" id="security-heading">Security</h2>
-        <p class="alert alert-danger" role="alert" th:if="${param.passwordError != null and param.passwordError[0] == 'current'}">Current password is incorrect</p>
-        <p class="alert alert-danger" role="alert" th:if="${param.passwordError != null and param.passwordError[0] == 'invalid'}">The new password must be 12 to 64 characters.</p>
-        <form th:action="@{/account/password}" method="post" style="max-width: 28rem">
+        <!-- Each error is shown under the field it belongs to and tied to it with aria-describedby
+             (docs/SPEC-R2.md section 8.4). -->
+        <form th:action="@{/account/password}" method="post" style="max-width: 28rem" novalidate
+              th:with="passwordError=${param.passwordError != null ? param.passwordError[0] : ''}">
             <div class="mb-2">
                 <label for="currentPassword" class="form-label">Current password</label>
-                <input type="password" id="currentPassword" name="currentPassword" class="form-control" autocomplete="current-password" required>
+                <input type="password" id="currentPassword" name="currentPassword" class="form-control" autocomplete="current-password"
+                       th:classappend="${passwordError == 'current'} ? 'is-invalid'" aria-describedby="current-password-error" required>
+                <div id="current-password-error" class="invalid-feedback" role="alert"
+                     th:text="${passwordError == 'current'} ? 'Current password is incorrect' : ''"></div>
             </div>
             <div class="mb-2">
                 <label for="newPassword" class="form-label">New password</label>
                 <input type="password" id="newPassword" name="newPassword" class="form-control" autocomplete="new-password"
-                       aria-describedby="new-password-help" required>
+                       minlength="12" maxlength="64"
+                       th:classappend="${passwordError == 'invalid'} ? 'is-invalid'" aria-describedby="new-password-help new-password-error" required>
                 <div id="new-password-help" class="form-text">12 to 64 characters. You will be signed out of every device.</div>
+                <div id="new-password-error" class="invalid-feedback" role="alert"
+                     th:text="${passwordError == 'invalid'} ? 'Enter your current password and a new password of 12 to 64 characters.' : ''"></div>
             </div>
             <button type="submit" class="btn btn-outline-primary">Change password</button>
         </form>

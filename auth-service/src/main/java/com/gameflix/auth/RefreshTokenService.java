@@ -173,14 +173,8 @@ public class RefreshTokenService {
      * @param userId the account
      */
     public void revokeAllForUser(Long userId) {
-        Instant now = clock.instant();
-        List<RefreshToken> tokens = repository.findByUserId(userId);
-        for (RefreshToken token : tokens) {
-            if (token.getRevokedAt() == null) {
-                token.revoke(now);
-            }
-        }
-        repository.saveAll(tokens);
+        // One UPDATE statement: all of the user's tokens or none (run 07 review).
+        repository.revokeAllOfUser(userId, clock.instant());
     }
 
     /**

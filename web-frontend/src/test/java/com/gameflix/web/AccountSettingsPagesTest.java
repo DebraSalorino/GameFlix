@@ -1,5 +1,6 @@
 package com.gameflix.web;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -200,5 +201,21 @@ class AccountSettingsPagesTest {
             }
         }
         return false;
+    }
+
+    /**
+     * Run 07 review. Rule: without the sign-in cookie, the two account POSTs ask the user to sign in
+     * and call no service.
+     * Sends: POST /account/password and POST /account/marketing-consent with no cookies.
+     * Expects: "redirect:/login" for both; AuthClient never called.
+     */
+    @Test
+    void accountPosts_withoutCookie_redirectToLogin() {
+        AccountPageController controller = new AccountPageController(authClient, subscriptionClient, new TokenCookie());
+
+        assertEquals("redirect:/login", controller.changePassword("a-current-pass", "a-new-password-1",
+                new MockHttpServletRequest(), new MockHttpServletResponse()));
+        assertEquals("redirect:/login", controller.setMarketingConsent(true, new MockHttpServletRequest()));
+        verifyNoInteractions(authClient);
     }
 }

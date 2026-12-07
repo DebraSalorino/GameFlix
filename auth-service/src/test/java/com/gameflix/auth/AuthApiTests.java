@@ -904,4 +904,46 @@ class AuthApiTests {
         mockMvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content("{broken"))
                 .andExpect(status().isNoContent());
     }
+
+    /**
+     * Run 07 review. Rule: a password change revokes every live refresh token of the account in
+     * one statement, and a token revoked earlier keeps its original revocation time.
+     * Sends: three logins (three families); logout of the first (revoked earlier); then a
+     * password change with the second login's access token.
+     * Expects: every token of the user is revoked; the first one's revokedAt is unchanged.
+     */
+    @Test
+    void passwordChange_revokesLiveTokens_keepsEarlierRevocations() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+        String firstRefresh = JsonPath.read(loginBody(), "$.refreshToken");
+        String secondBody = loginBody();
+        loginBody();
+        mockMvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + firstRefresh + "\"}"))
+                .andExpect(status().isNoContent());
+        RefreshToken firstRow = refreshTokenRepository.findByTokenHash(RefreshTokenService.hash(firstRefresh)).orElseThrow();
+        Instant firstRevokedAt = firstRow.getRevokedAt();
+        assertNotNull(firstRevokedAt);
+
+        String accessToken = JsonPath.read(secondBody, "$.accessToken");
+        mockMvc.perform(put("/api/v1/users/me/password").header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordJson(PASSWORD, "new-horse-battery-22")))
+                .andExpect(status().isNoContent());
+
+        Long userId = userRepository.findByEmail(EMAIL).orElseThrow().getId();
+        for (RefreshToken row : refreshTokenRepository.findByUserId(userId)) {
+            assertNotNull(row.getRevokedAt());
+        }
+        RefreshToken firstAfter = refreshTokenRepository.findByTokenHash(RefreshTokenService.hash(firstRefresh)).orElseThrow();
+        assertEquals(firstRevokedAt, firstAfter.getRevokedAt());
+    }
+
+    /** @return the JSON body of a successful login of the test account */
+    private String loginBody() throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
 }

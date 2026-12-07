@@ -1,5 +1,6 @@
 package com.gameflix.auth;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.mockito.Mockito.verify;
 import com.gameflix.auth.dto.AuditPageResponse;
@@ -176,6 +177,21 @@ class AuditControllerSecurityTest {
     @Test
     void serviceToken_onUserEndpoint_returns403() throws Exception {
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + signToken("SERVICE")))
+                .andExpect(status().isForbidden());
+    }
+
+    /**
+     * Run 07 review. Rule (D-71): a SERVICE token cannot change a user's password or consent.
+     * Sends: PUT /api/v1/users/me/password and PUT /api/v1/users/me/marketing-consent with a SERVICE token.
+     * Expects: 403 for both (refused by security before any controller).
+     */
+    @Test
+    void serviceToken_onAccountSettings_returns403() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/password").header("Authorization", "Bearer " + signToken("SERVICE"))
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/users/me/marketing-consent").header("Authorization", "Bearer " + signToken("SERVICE"))
+                        .contentType("application/json").content("{}"))
                 .andExpect(status().isForbidden());
     }
 }

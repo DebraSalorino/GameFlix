@@ -12,3 +12,12 @@
    (`?passwordError=current|invalid`), because the frontend keeps no session for flash messages.
 6. **The frontend recognises "Current password is incorrect" by the body text**, which also works
    when the exception has no body converter (as in the unit tests).
+7. **Acceptance test changed after the review (logged as required).** The review found that
+   revoking tokens one row at a time could half-fail; the fix is one bulk `UPDATE VERSIONED`
+   statement. `RefreshTokenServiceRevokeAllTest` checked the old row-by-row mechanism through
+   mocked `findByUserId`/`saveAll`, which contradicts the corrected design; it now checks the
+   single bulk call, and the rule "earlier revocations keep their time" moved to a real-database
+   test, `AuthApiTests.passwordChange_revokesLiveTokens_keepsEarlierRevocations`. No rule was
+   dropped.
+8. **`PASSWORD_CHANGED` takes the actor's role from the account** (the service method has no role
+   parameter in the contract); for a signed-in user this is the same value as the token's role.

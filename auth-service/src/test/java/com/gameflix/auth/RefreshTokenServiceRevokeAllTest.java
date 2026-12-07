@@ -1,5 +1,8 @@
 package com.gameflix.auth;
 
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -44,53 +47,23 @@ class RefreshTokenServiceRevokeAllTest {
     private RefreshTokenRepository repository;
 
     /**
-     * Rule AC-1: revokeAllForUser revokes every not-yet-revoked refresh token of the user and
-     * saves it; a token that was already revoked keeps its original revocation time.
-     * Sends: revokeAllForUser(7) at T0, where findByUserId(7) returns two live tokens (different
-     * families) and one revoked a day earlier.
-     * Expects: both live tokens have revokedAt T0 and were saved; the old one still has
-     * revokedAt T0 - 1 day.
+     * Rule AC-1: revokeAllForUser revokes every not-yet-revoked refresh token of the user in one
+     * statement at the moment of the change. (Changed by the run 07 review fix: the revocation is
+     * now one bulk UPDATE, so this unit test checks that call; that earlier revocations keep their
+     * time is proved against the real database in
+     * AuthApiTests.passwordChange_revokesLiveTokens_keepsEarlierRevocations.)
+     * Sends: revokeAllForUser(7) at T0.
+     * Expects: repository.revokeAllOfUser(7, T0) called once; nothing loaded or saved row by row.
      */
     @Test
-    void revokeAllForUser_revokesEveryLiveToken_keepsEarlierRevocations() {
-        RefreshToken liveA = token("family-a", "hash-a");
-        RefreshToken liveB = token("family-b", "hash-b");
-        RefreshToken alreadyRevoked = token("family-c", "hash-c");
-        alreadyRevoked.revoke(EARLIER);
-        when(repository.findByUserId(7L)).thenReturn(List.of(liveA, liveB, alreadyRevoked));
-
-        // Record what is saved, whether one row at a time or several at once.
-        List<RefreshToken> saved = new ArrayList<>();
-        lenient().when(repository.save(any(RefreshToken.class))).thenAnswer(invocation -> {
-            RefreshToken row = invocation.getArgument(0);
-            saved.add(row);
-            return row;
-        });
-        lenient().when(repository.saveAll(anyIterable())).thenAnswer(invocation -> {
-            Iterable<RefreshToken> rows = invocation.getArgument(0);
-            List<RefreshToken> result = new ArrayList<>();
-            for (RefreshToken row : rows) {
-                saved.add(row);
-                result.add(row);
-            }
-            return result;
-        });
-
-        // Sanity: the live tokens start unrevoked.
-        assertNull(liveA.getRevokedAt());
-        assertNull(liveB.getRevokedAt());
-
+    void revokeAllForUser_revokesEveryLiveTokenInOneStatement() {
         RefreshTokenService service = new RefreshTokenService(repository, Clock.fixed(T0, ZoneOffset.UTC));
+
         service.revokeAllForUser(7L);
 
-        // SECURITY: every live token is now revoked at the moment of the change, and written.
-        assertEquals(T0, liveA.getRevokedAt());
-        assertEquals(T0, liveB.getRevokedAt());
-        assertTrue(saved.contains(liveA), "live token A must be saved");
-        assertTrue(saved.contains(liveB), "live token B must be saved");
-
-        // The earlier revocation is evidence of what happened then; it is not overwritten.
-        assertEquals(EARLIER, alreadyRevoked.getRevokedAt());
+        verify(repository).revokeAllOfUser(7L, T0);
+        verify(repository, never()).findByUserId(anyLong());
+        verify(repository, never()).saveAll(anyIterable());
     }
 
     /**
