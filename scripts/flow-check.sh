@@ -295,6 +295,27 @@ check_heartbeat_and_history() {
   expect_text "played game on the history page" "$html" "Ember Wastes Run"
 }
 
+# Run 19: the access-rules cache. Play a game (its rules are cached for 60 seconds), stop this
+# project's catalog-service, play the same game again at once (granted from the cache), then start
+# the service again and wait until it is healthy. Only this project's own Compose service is touched.
+check_rules_cache() {
+  local html tries
+  end_all_sessions
+  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+  expect_text "play caches the rules" "$html" "Now playing Lantern Moth Puzzleworks"
+  (cd "$(dirname "$0")/.." && docker compose stop catalog-service) > /dev/null 2>&1
+  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+  expect_text "play with Catalog stopped (rules from the cache)" "$html" "Now playing Lantern Moth Puzzleworks"
+  (cd "$(dirname "$0")/.." && docker compose start catalog-service) > /dev/null 2>&1
+  for tries in $(seq 1 60); do
+    if [ "$(cd "$(dirname "$0")/.." && docker compose ps --format '{{.Health}}' catalog-service)" = "healthy" ]; then
+      break
+    fi
+    sleep 2
+  done
+  end_all_sessions
+}
+
 # 9. End a session from the account page's table.
 check_end_session() {
   local html end_path result
@@ -555,6 +576,7 @@ check_game_by_plan
 check_play
 check_heartbeat_and_history
 check_end_session
+check_rules_cache
 check_favorites
 check_history_and_popular
 check_renewal_and_grace

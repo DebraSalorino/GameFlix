@@ -94,8 +94,10 @@ class SubscriptionServiceTest {
         // Run 15 fixture change: the constructor gains InvoiceRepository and EntitlementService,
         // last and in that order. The EntitlementService is real, so grantsAccess (rule E-3)
         // decides hasAccess; its Catalog client and session repository are never used here.
+        // Run 19 fixture change: EntitlementService gains EntitlementOverrideRepository, last.
         EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
-                subscriptionRepository, planRepository, mock(PlaySessionRepository.class), fixedClock, 180);
+                subscriptionRepository, planRepository, mock(PlaySessionRepository.class), fixedClock, 180,
+                mock(EntitlementOverrideRepository.class));
         // Run 17 fixture change: the constructor gains PendingPlanChangeRepository, last.
         subscriptionService = new SubscriptionService(planRepository, regionCurrencyRepository,
                 subscriptionRepository, fixedClock, invoiceRepository, entitlementService,
@@ -1463,7 +1465,8 @@ class SubscriptionServiceTest {
     private SubscriptionService serviceAt(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
         EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
-                subscriptionRepository, planRepository, mock(PlaySessionRepository.class), clock, 180);
+                subscriptionRepository, planRepository, mock(PlaySessionRepository.class), clock, 180,
+                mock(EntitlementOverrideRepository.class));
         return new SubscriptionService(planRepository, regionCurrencyRepository, subscriptionRepository, clock,
                 invoiceRepository, entitlementService, pendingPlanChangeRepository);
     }

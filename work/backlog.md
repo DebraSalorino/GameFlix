@@ -25,7 +25,7 @@ numbers below point into it.
 | 16 | 16-renewal-and-grace | Renewal job, grace period, past due, recovery, the grace banner | 7.4, 10 | 04, 15 | done |
 | 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | done |
 | 18 | 18-sessions-and-heartbeat | Profile on sessions, heartbeat, stale-session job | 7.6, 8.5 | 10, 14, 16 | done |
-| 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | queued |
+| 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | active |
 | 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | queued |
 | 21 | 21-admin-accounts | Administrator account lookup, region, unlock, cancel, overrides | 4.7, 7.9, 8.3 | 05, 09, 15, 19 | queued |
 | 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | queued |

@@ -87,6 +87,11 @@ class EntitlementServiceTest {
     @Mock
     private PlaySessionRepository playSessionRepository;
 
+    // Run 19 fixture change: the constructor gains EntitlementOverrideRepository, last. An
+    // unstubbed mock answers false to existsBy..., so no other test sees an override.
+    @Mock
+    private EntitlementOverrideRepository entitlementOverrideRepository;
+
     private EntitlementService entitlementService;
 
     /** Builds the real service with the mocks and a clock that always says {@link #NOW}. */
@@ -94,7 +99,7 @@ class EntitlementServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW, ZoneOffset.UTC);
         entitlementService = new EntitlementService(catalogClient, subscriptionRepository, planRepository,
-                playSessionRepository, fixedClock, STALE_SECONDS);
+                playSessionRepository, fixedClock, STALE_SECONDS, entitlementOverrideRepository);
     }
 
     /**
@@ -482,7 +487,7 @@ class EntitlementServiceTest {
     /** @return the real service with this test's mocks and a clock fixed at the given moment */
     private EntitlementService serviceAt(Instant now) {
         return new EntitlementService(catalogClient, subscriptionRepository, planRepository,
-                playSessionRepository, Clock.fixed(now, ZoneOffset.UTC), STALE_SECONDS);
+                playSessionRepository, Clock.fixed(now, ZoneOffset.UTC), STALE_SECONDS, entitlementOverrideRepository);
     }
 
     /** @return the seeded Essential plan: tier 1, 1 session */
@@ -988,5 +993,251 @@ class EntitlementServiceTest {
         assertEquals(NOW, session.getEndedAt());
         assertEquals(reason, session.getEndReason());
         verify(playSessionRepository).save(session);
+    }
+
+    // ------------------------------------------- run 19: entitlement overrides (AC-2)
+
+    // The user of idea.md's override example: user 12 in the US, with profile 7.
+    private static final Long OVERRIDE_USER_ID = 12L;
+    private static final CurrentUser OVERRIDE_USER = new CurrentUser(OVERRIDE_USER_ID, "USER", "US", PROFILE_ID);
+
+    // The overridden game (tier 3) and a game the user has no override for.
+    private static final Long OVERRIDE_GAME_ID = 9L;
+    private static final Long OTHER_GAME_ID = 4L;
+
+    /**
+     * Run 19, AC-2 (idea.md: user 12 has no subscription and an unexpired override for game 9).
+     * Rule (SPEC-R2 7.8, REQ-ADM-021): an unexpired override makes conditions 1 and 2 pass.
+     * Sends: user 12 (US, no current subscription, no open sessions) starts game 9 (tier 3, open
+     * license, US permitted); the override repository answers true for (12, 9, NOW).
+     * Expects: a session for game 9 is saved and returned, started NOW.
+     */
+    @Test
+    void override_withoutSubscription_isGranted() {
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.plus(Duration.ofDays(365))));
+        givenNoSubscriptionFor(OVERRIDE_USER_ID);
+        givenOverride(OVERRIDE_GAME_ID, true);
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(OVERRIDE_USER_ID)).thenReturn(List.of());
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StartedSessionResponse session = entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER);
+
+        assertEquals(OVERRIDE_GAME_ID, session.gameId());
+        assertEquals(NOW, session.startedAt());
+        verify(playSessionRepository).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (idea.md: "the session limit used is 1"). Rule (contract): with no subscription
+     * granting access, an override allows one session.
+     * Sends: user 12 (no subscription, override for game 9) starts game 9 while one session of
+     * theirs, seen 60 seconds ago, is still active.
+     * Expects: PlayDeniedException SESSION_LIMIT with the singular message; nothing saved.
+     */
+    @Test
+    void override_withoutSubscription_sessionLimitIsOne() {
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.plus(Duration.ofDays(365))));
+        givenNoSubscriptionFor(OVERRIDE_USER_ID);
+        givenOverride(OVERRIDE_GAME_ID, true);
+        PlaySession active = new PlaySession(OVERRIDE_USER_ID, PROFILE_ID, OVERRIDE_GAME_ID, "Override Game", DEVICE,
+                NOW.minusSeconds(60));
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(OVERRIDE_USER_ID))
+                .thenReturn(List.of(active));
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(ReasonCode.SESSION_LIMIT, denial.getReasonCode());
+        assertEquals("Your plan allows 1 person playing at a time. End another session to continue.", denial.getMessage());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (idea.md: the same user on game 4 → NO_SUBSCRIPTION). Rule (SPEC-R2 7.8): an
+     * override grants one game only.
+     * Sends: user 12 (no subscription; override only for game 9) starts game 4 (tier 1, open).
+     * Expects: PlayDeniedException NO_SUBSCRIPTION "Subscribe to play this game."; the override
+     * repository was asked about game 4 (not 9); nothing saved.
+     */
+    @Test
+    void override_forAnotherGame_isNoSubscription() {
+        CatalogAccessRules game4 = new CatalogAccessRules(OTHER_GAME_ID, "Game Four", 1,
+                NOW.minus(Duration.ofDays(365)), NOW.plus(Duration.ofDays(365)), List.of("US", "EU", "UK"));
+        when(catalogClient.getAccessRules(OTHER_GAME_ID, AUTH_HEADER)).thenReturn(game4);
+        givenNoSubscriptionFor(OVERRIDE_USER_ID);
+        // No override row matches (12, 4): the mock answers false, as the database would.
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.startSession(OVERRIDE_USER, OTHER_GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
+        assertEquals("Subscribe to play this game.", denial.getMessage());
+        verify(entitlementOverrideRepository).existsByUserIdAndGameIdAndExpiresAtAfter(OVERRIDE_USER_ID, OTHER_GAME_ID, NOW);
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (idea.md: the override expired a second ago → NO_SUBSCRIPTION). EDGE CASE.
+     * Rule (contract): an override counts only while expires_at is after now, so the repository
+     * must be asked with exactly NOW (a row with expires_at NOW - 1 s does not match it).
+     * Sends: user 12 (no subscription) starts game 9; the repository answers false for
+     * (12, 9, NOW), as it would for a row that expired at NOW - 1 second.
+     * Expects: PlayDeniedException NO_SUBSCRIPTION; the repository was asked with (12, 9, NOW);
+     * nothing saved.
+     */
+    @Test
+    void override_expiredASecondAgo_isNoSubscription() {
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.plus(Duration.ofDays(365))));
+        givenNoSubscriptionFor(OVERRIDE_USER_ID);
+        givenOverride(OVERRIDE_GAME_ID, false);
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(ReasonCode.NO_SUBSCRIPTION, denial.getReasonCode());
+        ArgumentCaptor<Instant> moment = ArgumentCaptor.forClass(Instant.class);
+        verify(entitlementOverrideRepository).existsByUserIdAndGameIdAndExpiresAtAfter(
+                eq(OVERRIDE_USER_ID), eq(OVERRIDE_GAME_ID), moment.capture());
+        assertEquals(NOW, moment.getValue());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (idea.md: an override does not beat the region). Rule (SPEC-R2 7.8): condition
+     * 4 still applies to an overridden game.
+     * Sends: user 12 (US, no subscription, override for game 9) starts game 9, which permits EU only.
+     * Expects: PlayDeniedException REGION_BLOCKED "This game isn't available in your region.".
+     */
+    @Test
+    void override_regionNotPermitted_isRegionBlocked() {
+        givenOverrideGameRules(overrideGameRules(List.of("EU"), NOW.plus(Duration.ofDays(365))));
+        lenientNoSubscriptionFor(OVERRIDE_USER_ID);
+        lenient().when(entitlementOverrideRepository.existsByUserIdAndGameIdAndExpiresAtAfter(OVERRIDE_USER_ID, OVERRIDE_GAME_ID, NOW))
+                .thenReturn(true);
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(ReasonCode.REGION_BLOCKED, denial.getReasonCode());
+        assertEquals("This game isn't available in your region.", denial.getMessage());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (spec: license outside the window → LICENSE_EXPIRED). Rule (SPEC-R2 7.8):
+     * condition 3 still applies to an overridden game.
+     * Sends: user 12 (US, no subscription, override for game 9) starts game 9, whose license ended
+     * yesterday.
+     * Expects: PlayDeniedException LICENSE_EXPIRED "This game has left the GameFlix catalog.".
+     */
+    @Test
+    void override_licenseEnded_isLicenseExpired() {
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.minus(Duration.ofDays(1))));
+        lenientNoSubscriptionFor(OVERRIDE_USER_ID);
+        lenient().when(entitlementOverrideRepository.existsByUserIdAndGameIdAndExpiresAtAfter(OVERRIDE_USER_ID, OVERRIDE_GAME_ID, NOW))
+                .thenReturn(true);
+
+        PlayDeniedException denial = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER));
+
+        assertEquals(ReasonCode.LICENSE_EXPIRED, denial.getReasonCode());
+        assertEquals("This game has left the GameFlix catalog.", denial.getMessage());
+        verify(playSessionRepository, never()).save(any(PlaySession.class));
+    }
+
+    /**
+     * Run 19, AC-2 (idea.md: the heartbeat honours the override the same way). Rule (SPEC-R2 7.6,
+     * 7.8): the heartbeat's conditions 1 and 2 pass through the override.
+     * Sends: heartbeat by user 12 (no subscription, override for game 9) for their open session 7
+     * of game 9, seen 60 seconds ago.
+     * Expects: HeartbeatResponse(7, NOW); lastSeenAt NOW; the session not ended and saved.
+     */
+    @Test
+    void override_heartbeat_isAccepted() {
+        PlaySession session = new PlaySession(OVERRIDE_USER_ID, PROFILE_ID, OVERRIDE_GAME_ID, "Override Game", DEVICE,
+                NOW.minusSeconds(60));
+        ReflectionTestUtils.setField(session, "id", SESSION_ID);
+        when(playSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.plus(Duration.ofDays(365))));
+        givenNoSubscriptionFor(OVERRIDE_USER_ID);
+        givenOverride(OVERRIDE_GAME_ID, true);
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        HeartbeatResponse response = entitlementService.heartbeat(OVERRIDE_USER, SESSION_ID, AUTH_HEADER);
+
+        assertEquals(SESSION_ID, response.sessionId());
+        assertEquals(NOW, response.lastSeenAt());
+        assertEquals(NOW, session.getLastSeenAt());
+        assertNull(session.getEndedAt());
+        verify(playSessionRepository).save(session);
+    }
+
+    /**
+     * Run 19, AC-2. Rule (contract: "the plan's limit when the user's current subscription grants
+     * access, otherwise 1"): a Premium subscriber with an override for a tier-3 game keeps the
+     * plan's 2 sessions.
+     * Sends: user 12 with an ACTIVE Premium (tier 2, 2 sessions) subscription and an override for
+     * game 9 (tier 3) starts game 9 while one session of theirs is active.
+     * Expects: the start is granted (a second session is saved and returned).
+     */
+    @Test
+    void override_withPremiumSubscription_usesThePlansSessionLimit() {
+        givenOverrideGameRules(overrideGameRules(List.of("US", "EU", "UK"), NOW.plus(Duration.ofDays(365))));
+        Subscription premium = new Subscription(OVERRIDE_USER_ID, premium(), BillingInterval.MONTHLY, "USD",
+                NOW.minus(Duration.ofDays(1)), "2026-12", NOW.minus(Duration.ofDays(1)));
+        premium.activate(NOW.plus(Duration.ofDays(30)));
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(OVERRIDE_USER_ID), anyCollection()))
+                .thenReturn(Optional.of(premium));
+        givenOverride(OVERRIDE_GAME_ID, true);
+        PlaySession active = new PlaySession(OVERRIDE_USER_ID, PROFILE_ID, GAME_ID, "Test Game", DEVICE, NOW.minusSeconds(60));
+        when(playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(OVERRIDE_USER_ID))
+                .thenReturn(List.of(active));
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StartedSessionResponse session = entitlementService.startSession(OVERRIDE_USER, OVERRIDE_GAME_ID, DEVICE, AUTH_HEADER);
+
+        assertEquals(OVERRIDE_GAME_ID, session.gameId());
+        verify(playSessionRepository).save(any(PlaySession.class));
+    }
+
+    // ------------------------------------------------------------------ run 19 helpers
+
+    /**
+     * @param regions    the regions game 9 may be played in
+     * @param licenseEnd the end of game 9's license (it started a year ago)
+     * @return the rules of game 9, "Override Game", tier 3
+     */
+    private static CatalogAccessRules overrideGameRules(List<String> regions, Instant licenseEnd) {
+        return new CatalogAccessRules(OVERRIDE_GAME_ID, "Override Game", 3,
+                NOW.minus(Duration.ofDays(365)), licenseEnd, regions);
+    }
+
+    /** Makes Catalog answer these rules for game 9. */
+    private void givenOverrideGameRules(CatalogAccessRules rules) {
+        when(catalogClient.getAccessRules(OVERRIDE_GAME_ID, AUTH_HEADER)).thenReturn(rules);
+    }
+
+    /** Makes the repository find no current subscription for this user. */
+    private void givenNoSubscriptionFor(Long userId) {
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(userId), anyCollection()))
+                .thenReturn(Optional.empty());
+    }
+
+    /**
+     * The same as {@link #givenNoSubscriptionFor} but lenient: a denial for license or region may
+     * come before the subscription is read.
+     */
+    private void lenientNoSubscriptionFor(Long userId) {
+        lenient().when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(userId), anyCollection()))
+                .thenReturn(Optional.empty());
+    }
+
+    /**
+     * Makes the override repository answer for (user 12, this game, exactly NOW). Strict stubbing
+     * means a question with any other moment fails the test.
+     */
+    private void givenOverride(Long gameId, boolean exists) {
+        when(entitlementOverrideRepository.existsByUserIdAndGameIdAndExpiresAtAfter(OVERRIDE_USER_ID, gameId, NOW))
+                .thenReturn(exists);
     }
 }
