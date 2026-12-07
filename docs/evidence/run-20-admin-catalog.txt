@@ -1,0 +1,52 @@
+Run 20-admin-catalog evidence. 2026-12-07 17:47 EST.
+
+$ scripts/verify.sh (full, after the review fixes)
+PASS scheduled tier change: found "Moves to Premium on Dec 17, 2026"
+PASS catalog-service paused for the cache check
+PASS play with Catalog unreachable (rules from the cache): found "Now playing Lantern Moth Puzzleworks"
+PASS catalog-service answers again: 200
+PASS administrator signs in: 302 -> http://localhost:8081/
+PASS administrator creates a game: matched /^/admin/games/[0-9]+$/
+PASS a new game is DRAFT, not public
+PASS administrator publishes the game: 302
+PASS published game in the public catalog: found "href="/games/22""
+PASS administrator archives the game: 302
+PASS archived game gone from the public catalog
+PASS administrator adds a future tier change: matched /tierAdded/
+PASS the future tier change is on the game's page: matched /^[0-9]+$/
+PASS administrator removes the tier change: matched /tierDeleted/
+PASS removed tier change is gone from the schedule
+TOTAL: 123 passed, 0 failed
+VERIFY FULL: PASS
+
+$ module tests
+tests 698 failures 0 errors 0 skipped 0 {'subscription-service': 194, 'catalog-service': 182, 'auth-service': 122, 'web-frontend': 200}
+
+$ docker compose ps (after the verify)
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/20-admin-catalog/acceptance.sh
+PASS contract: web-frontend/src/main/resources/templates/admin/index.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/index.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/index.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/games.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/games.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/games.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/game-form.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/game-form.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/game-form.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/game.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/game.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/game.html has no <script>
+PASS AC-3: catalog-service/src/main/java/com/gameflix/catalog/AdminGameController.java has the 405 message
+PASS records: docs/walkthroughs/admin-catalog.md exists
+PASS live: GET /api/v1/admin/games without a token is 401
+TOTAL: 15 passed, 0 failed, 0 skipped
+
+$ work/done/19-cache-and-overrides/acceptance.sh (AC-4 now checks the pause, D-101)
+PASS AC-4: scripts/flow-check.sh makes catalog-service unreachable (pause)
+TOTAL: 15 passed, 0 failed, 0 skipped
