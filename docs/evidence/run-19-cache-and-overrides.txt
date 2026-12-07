@@ -1,0 +1,41 @@
+Run 19-cache-and-overrides evidence. 2026-12-07 17:11 EST.
+
+$ scripts/flow-check.sh (cache checks, from the full verify: Catalog really stopped, play served from the cache, Catalog healthy again)
+PASS play caches the rules: found "Now playing Lantern Moth Puzzleworks"
+PASS catalog-service stopped for the cache check
+PASS play with Catalog stopped (rules from the cache): found "Now playing Lantern Moth Puzzleworks"
+PASS catalog-service healthy again
+
+$ docker compose ps (after the verify)
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/19-cache-and-overrides/acceptance.sh
+PASS contract: subscription-service/src/main/resources/db/migration/V7__entitlement_override.sql exists
+PASS contract: V7 creates table entitlement_override
+PASS contract: V7 has column user_id
+PASS contract: V7 has column game_id
+PASS contract: V7 has column reason
+PASS contract: V7 has column expires_at
+PASS contract: V7 has column created_by
+PASS contract: V7 has column created_at
+PASS contract: cache-seconds reads ENTITLEMENT_CACHE_SECONDS
+PASS contract: cache-seconds has a comment line above it
+PASS AC-3: docs/KNOWN_LIMITATIONS.md mentions the access rules cache and 60 seconds
+PASS AC-3: TD-08 updated for the cache
+PASS AC-4: scripts/flow-check.sh stops catalog-service
+PASS records: docs/walkthroughs/cache-and-overrides.md exists
+PASS live: GET /actuator/health is 200
+TOTAL: 15 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 112 passed, 0 failed
+VERIFY FULL: PASS
+Unit tests: tests 194 failures 0 errors 0 skipped 0 {'subscription-service': 194}; auth 122, catalog 141, web 179 unchanged.
