@@ -1,0 +1,39 @@
+# Backlog: GameFlix release 2
+
+Runs in order. Each run is specified in `work/active/<slug>/idea.md` (moved to `work/done/`
+when finished). Status is one of queued, active, done, blocked. A run may start only when
+every run it depends on is done. The full specification is `docs/SPEC-R2.md`; the section
+numbers below point into it.
+
+| # | Slug | Goal | SPEC-R2 | Depends on | Status |
+|---|---|---|---|---|---|
+| 01 | 01-safety-net | Tag the release 1 demo, add the re-runnable flow check, record the decisions | 10, 14 | | queued |
+| 02 | 02-flyway | Flyway migrations in all three services; Hibernate only validates | 3.1 | 01 | queued |
+| 03 | 03-audit-and-correlation | Correlation id, source address and an append-only audit log per service | 3.2 | 02 | queued |
+| 04 | 04-key-ids-and-service-token | Signing-key ids, `profileId` in `CurrentUser`, the SERVICE role, the jobs switch | 3.3 to 3.6 | 01 | queued |
+| 05 | 05-lockout | Lock an account after ten failed logins | 4.2 | 02, 03 | queued |
+| 06 | 06-refresh-tokens | Rotating refresh tokens and the two sign-in cookies | 4.3, 8.1 | 02 | queued |
+| 07 | 07-password-and-consent | Change password; marketing consent | 4.3, 4.5 | 03, 06 | queued |
+| 08 | 08-rate-limiting | Login and registration limits in the frontend | 5 | 01 | queued |
+| 09 | 09-profiles-api | Up to five profiles per account; `profileId` in the token | 4.4 | 03, 04, 06 | queued |
+| 10 | 10-profiles-pages | "Who's playing?" picker and profile management pages | 8.2 | 09 | queued |
+| 11 | 11-tier-schedule | A game's tier comes from a schedule | 6.1 | 02 | queued |
+| 12 | 12-search | Typo-tolerant, prefix search ordered by relevance | 6.4 | 01 | queued |
+| 13 | 13-favorites | Favorites per profile | 6.2 | 04, 10 | queued |
+| 14 | 14-play-history | Play history, popular titles, deleting a profile's library | 6.3, 6.5 | 13 | queued |
+| 15 | 15-subscription-states | New statuses, invoices, the current-subscription shape, cancellation | 7.1 to 7.3 | 02 | queued |
+| 16 | 16-renewal-and-grace | Renewal job, grace period, past due, recovery, the grace banner | 7.4, 10 | 04, 15 | queued |
+| 17 | 17-plan-changes | Prorated upgrades and scheduled downgrades | 7.5 | 16 | queued |
+| 18 | 18-sessions-and-heartbeat | Profile on sessions, heartbeat, stale-session job | 7.6, 8.5 | 10, 14, 16 | queued |
+| 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | queued |
+| 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | queued |
+| 21 | 21-admin-accounts | Administrator account lookup, region, unlock, cancel, overrides | 4.7, 7.9, 8.3 | 05, 09, 15, 19 | queued |
+| 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | queued |
+| 23 | 23-data-export | One-time download of an account's data from all three services | 4.6 | 03, 09, 14, 15 | queued |
+| 24 | 24-account-deletion | Deletion with a recovery code, then anonymization after 14 days | 4.6 | 04, 18, 23 | queued |
+| 25 | 25-api-contract | OpenAPI files and a test that fails on drift | 9.1 | 22, 24 | queued |
+| 26 | 26-accessibility-gate | axe scan of the public pages as a CI job | 9.2 | 22, 24 | queued |
+| 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | queued |
+| 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | queued |
+
+Run 28 starts when every other run is done or blocked, and documents what was actually built.
