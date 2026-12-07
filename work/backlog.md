@@ -18,7 +18,7 @@ numbers below point into it.
 | 09 | 09-profiles-api | Up to five profiles per account; `profileId` in the token | 4.4 | 03, 04, 06 | done |
 | 10 | 10-profiles-pages | "Who's playing?" picker and profile management pages | 8.2 | 09 | done |
 | 11 | 11-tier-schedule | A game's tier comes from a schedule | 6.1 | 02 | done |
-| 12 | 12-search | Typo-tolerant, prefix search ordered by relevance | 6.4 | 01 | active |
+| 12 | 12-search | Typo-tolerant, prefix search ordered by relevance | 6.4 | 01 | done |
 | 13 | 13-favorites | Favorites per profile | 6.2 | 04, 10 | queued |
 | 14 | 14-play-history | Play history, popular titles, deleting a profile's library | 6.3, 6.5 | 13 | queued |
 | 15 | 15-subscription-states | New statuses, invoices, the current-subscription shape, cancellation | 7.1 to 7.3 | 02 | queued |
