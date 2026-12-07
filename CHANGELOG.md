@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- The account page can change the password (which signs out every device) and turn GameFlix news and offers on or off; registration has an unticked "Send me GameFlix news and offers" box (run 07).
 - Users stay signed in for up to 7 days: a refresh token renews the 15-minute sign-in automatically, and reusing a stolen refresh token signs that sign-in out everywhere (run 06).
 - Ten wrong passwords within 15 minutes lock an account for 30 minutes; the sign-in page shows the same generic message (run 05).
 - Tokens name their signing key (`kid`), so the secret can be rotated without signing users out of the catalog and subscription services (`docs/RUNBOOK.md`); services can call each other with a short-lived service token (run 04).

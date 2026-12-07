@@ -17,7 +17,7 @@ so the addition does not force a rewrite.
 | Feature | SRS numbers | Why deferred | How it would be added |
 |---|---|---|---|
 | Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
-| Password reset and change | REQ-ACC-026 to 031 | Needs email (reset) and a re-authentication flow. | New Auth endpoints; reset needs the email feature first. |
+| Password reset (forgotten password) | REQ-ACC-026 to 028 | Needs email to prove who is asking (D-65). Password **change** is built (run 07, REQ-ACC-029, 031). | A reset link by email once a mail service exists. |
 | Rate limiting | REQ-SEC-007 to 009 | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
 | Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
 | Favorites | REQ-CAT-012, 013 | Not one of the three demo features (D-01). | A `favorite` table in Catalog or Subscription keyed by user (later profile) and game. |
@@ -31,7 +31,6 @@ so the addition does not force a rewrite.
 | Entitlement overrides (grant or block one user) | REQ-ADM-021, 022 | Not needed for the demo. | One more private condition method in `EntitlementService` (**E-3**) reading an override table. |
 | Audit log | REQ-ADM-024; REQ-CMP-009, 010 | Not needed for the demo. | An append-only table per service written by the services' write methods. |
 | Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
-| Marketing consent | REQ-DAT-016 to 019; REQ-CMP-004 to 006 | Not needed for the demo. | A consent column and timestamp on the account. |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
 | Typo-tolerant search | REQ-CAT-015, 016 (D-07) | Needs a search engine or fuzzy-match library. | MySQL full-text search or a search service behind `GameService.searchGames`. |
 | Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
@@ -52,6 +51,7 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| GameFlix records marketing consent but never sends marketing (no email system, D-65), so REQ-DAT-019 holds by construction. No password-change notice is sent. | Auth (run 07) | REQ-ACC-030 (notice email) not built. |
 | A locked account is told nothing (generic 401, D-69) and no lock-notice email is sent (email is excluded, D-65); until the administrator unlock of run 21 exists, it unlocks only after 30 minutes. | Auth (run 05) | REQ-ACC-024 (email) not built. |
 | Ten wrong passwords lock any known account, so anyone who knows an email can lock its owner out for 30 minutes (the price of REQ-ACC-023). | Auth (run 05) | Rate limits (run 08) slow this down. |
 | A wrong password for a known, unlocked account also writes its failure count, so it takes slightly longer than a refusal for an unknown or locked account; a careful attacker could tell these apart by timing. The bcrypt step itself costs the same on every path. | Auth (run 05 review) | Accepted: SPEC-R2 4.2 requires counting only real accounts. |

@@ -19,6 +19,9 @@ CREATE TABLE `users` (
   `failed_login_window_start` datetime(6) DEFAULT NULL,
   `locked_until` datetime(6) DEFAULT NULL,
   `version` bigint NOT NULL DEFAULT '0',
+  `marketing_consent_at` datetime(6) DEFAULT NULL,
+  `marketing_consent_policy_version` varchar(20) DEFAULT NULL,
+  `marketing_consent_withdrawn_at` datetime(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_username` (`username`),
   UNIQUE KEY `uk_users_email` (`email`)
