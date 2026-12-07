@@ -87,3 +87,22 @@ that split its "Done" table removed). No code changed.
 
 **What Debra changed and why:**
 
+
+## P-05 · 2026-12-07 · One-pass build setup and the release 2 backlog
+
+**Prompt:** "Unzip gameflix-one-pass-setup.zip into this folder, overwriting CLAUDE.md and
+DECISION_LOG.md, then delete the zip. Commit the new files to main as "[AI-assisted] One-pass
+build setup (D-79)" and push. Run scripts/verify.sh once before changing anything. If it fails
+because of the script itself, stop and tell me; do not edit it. Then read work/RUN-PROTOCOL.md
+and run the whole backlog in work/backlog.md from start to finish without stopping for approval.
+Record this prompt in PROMPT_JOURNAL.md."
+
+**What was produced:** The zip was not in this folder (it is in `~/Downloads`); an identical
+unpacked copy was. Claude Code checked that the new `DECISION_LOG.md` kept all 64 earlier entries
+unchanged (it adds D-65 to D-79). Its copy step was blocked by Claude Code's permission check
+(overwriting `CLAUDE.md`); Debra ran the copy herself. The setup was committed as `1ee765c` and
+pushed. The zip in `~/Downloads` was left for Debra to delete (outside this folder). Baseline
+`scripts/verify.sh` (full): PASS. The backlog runs follow; their results are in
+`work/done/*/result.md` and `docs/STATUS.md`.
+
+**What Debra changed and why:**
