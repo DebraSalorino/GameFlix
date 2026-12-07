@@ -12,3 +12,4 @@ and who proposed it. ADR-001 to ADR-004 were accepted by Debra (ADR-002 on 2026-
 | [ADR-003](ADR-003-server-rendered-frontend-cookie.md) | Server-rendered Thymeleaf frontend; token in an HttpOnly cookie | Accepted (D-06, D-49) |
 | [ADR-004](ADR-004-hibernate-schema-no-flyway.md) | Hibernate creates the tables; `schema.sql` documents them; Flyway later | Superseded by ADR-005 |
 | [ADR-005](ADR-005-flyway-migrations.md) | Flyway migrations create every table; Hibernate only validates | Accepted (D-65; SPEC-R2 section 3.1) |
+| [ADR-006](ADR-006-refresh-tokens.md) | Rotating refresh tokens in families; two HttpOnly cookies | Accepted in principle (D-65); details D-85 pending |

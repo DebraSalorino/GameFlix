@@ -17,7 +17,6 @@ so the addition does not force a rewrite.
 | Feature | SRS numbers | Why deferred | How it would be added |
 |---|---|---|---|
 | Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
-| Refresh tokens | REQ-SEC-003 to 006 (AC-1.8: access token only; sprint plan T-1.57, T-1.61) | Adds token rotation and storage (D-06). | Auth issues a rotating refresh token; only `TokenCookie` and the 401 handler in the frontend change (**E-8**). |
 | Password reset and change | REQ-ACC-026 to 031 | Needs email (reset) and a re-authentication flow. | New Auth endpoints; reset needs the email feature first. |
 | Rate limiting | REQ-SEC-007 to 009 | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
 | Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
@@ -46,7 +45,7 @@ so the addition does not force a rewrite.
 | Limit | Where | Note |
 |---|---|---|
 | A play session stops counting **180 seconds after it starts** unless ended sooner. | Subscription (D-21) | No heartbeat. `SESSION_STALE_SECONDS` raises it for the demo. |
-| Sign-in lasts 15 minutes, then the user signs in again. | All (ADR-003) | No refresh tokens. |
+| An access token cannot be revoked: after logout or a refresh-token family revocation it still works for up to 15 minutes. Two browser tabs refreshing at the same instant can look like token reuse and sign the user out. | All (ADR-006) | Refresh tokens (7 days) keep users signed in between. |
 | One active subscription per user; no plan change; subscriptions never become EXPIRED in the data (they just stop counting). | Subscription (D-45) | |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
 | Catalog search loads every game and filters in Java. | Catalog (TD-05) | Fine for 12 games. |

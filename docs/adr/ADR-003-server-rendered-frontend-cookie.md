@@ -27,3 +27,7 @@ browser JavaScript (for example `localStorage`) can be stolen by any injected sc
   Security in the frontend). Modern browsers honour it; very old ones do not.
 - − No refresh token: after 15 minutes the user signs in again. Refresh tokens would change only
   `TokenCookie` and the 401 handler.
+
+## Update (2026-12-07, run 06)
+The "no refresh token" consequence is repaid by ADR-006: a second cookie `gf_refresh` (7 days)
+and `RefreshInterceptor` keep users signed in; `gf_token` now has Max-Age 840.
