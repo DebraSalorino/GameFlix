@@ -9,6 +9,15 @@ A new session starts here. Written by Claude Code at the end of the unattended r
 54 of 54 automated tests pass. The local stack (`gameflix-final`) is running and healthy at
 http://localhost:8081 with the P-02 changes built in.
 
+## Fallback (the graded release 1 demo)
+If release 2 work ever breaks the demo, go back to the tagged release 1 state:
+```bash
+git checkout v1.0-demo
+scripts/demo-reset.sh
+```
+`v1.0-demo` is commit `8556170` (tagged by run 01-safety-net, D-66). Never move this tag.
+Return afterwards with `git checkout main`.
+
 ## Done
 | Phase | Result | Evidence |
 |---|---|---|

@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# =====================================================================
+# End-to-end flow check for GameFlix (work/active/01-safety-net, SPEC-R2 section 10).
+#
+# Drives the web frontend the way a browser would: curl with a cookie jar
+# and "Accept: text/html". It repeats the phase 4 checks of
+# docs/evidence/phase-4.txt: register, sign in, browse, filter, open a game,
+# subscribe (Premium monthly, acknowledgement, simulated Pay), play, the
+# denial messages, end a session, the error pages, sign out.
+#
+#   scripts/flow-check.sh                      against http://localhost:8081
+#   WEB_BASE_URL=http://host:port scripts/flow-check.sh
+#
+# Prints one PASS or FAIL line per check and a total; exits 1 if any check
+# failed. It only reads and creates data through the pages; it leaves the
+# stack running. Later runs ADD checks here and never remove one.
+# Uses only bash, curl and standard text tools (sed, grep, tr).
+# =====================================================================
+set -uo pipefail
+
+BASE="${WEB_BASE_URL:-http://localhost:8081}"
+# A new account each run, so the script can be rerun: flow_<timestamp>.
+STAMP="$(date +%s)"
+USERNAME="flow_${STAMP}"
+EMAIL="flow_${STAMP}@example.com"
+# 12 characters, the minimum password length.
+PASSWORD="flowcheck123"
+JAR="$(mktemp)"
+PASSED=0
+FAILED=0
+trap 'rm -f "$JAR"' EXIT
+
+# ------------------------------------------------------------------ helpers
+
+# Prints a PASS line and counts it.
+pass() {
+  echo "PASS $1"
+  PASSED=$((PASSED + 1))
+}
+
+# Prints a FAIL line and counts it.
+fail() {
+  echo "FAIL $1"
+  FAILED=$((FAILED + 1))
+}
+
+# GET or POST a page with the cookie jar, like a browser; prints the HTML.
+page() {
+  curl -s --max-time 20 -H 'Accept: text/html' -b "$JAR" -c "$JAR" "$@"
+}
+
+# Prints only the status code and the redirect target ("302 -> http://...").
+status_of() {
+  curl -s --max-time 20 -o /dev/null -H 'Accept: text/html' -b "$JAR" -c "$JAR" \
+    -w '%{http_code} -> %{redirect_url}' "$@"
+}
+
+# Turns HTML into plain text: tags removed, the entities Thymeleaf writes decoded.
+text_of() {
+  sed -e 's/<[^>]*>/ /g' -e "s/&#39;/'/g" -e 's/&amp;/\&/g' -e 's/&quot;/"/g' | tr -s ' \n\t' ' '
+}
+
+# PASS when the text contains the expected words, FAIL otherwise.
+expect_text() {
+  local name="$1" haystack="$2" needle="$3"
+  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+    pass "$name: found \"$needle\""
+  else
+    fail "$name: missing \"$needle\""
+  fi
+}
+
+# PASS when a status line ("302 -> URL") starts with the expected code and contains the target.
+expect_status() {
+  local name="$1" actual="$2" code="$3" target="$4"
+  if [[ "$actual" == "$code"* && "$actual" == *"$target"* ]]; then
+    pass "$name: $actual"
+  else
+    fail "$name: expected $code to $target, got \"$actual\""
+  fi
+}
+
+# Finds a game's id on the home page by its title (ids are not hard-coded).
+game_id() {
+  local title="$1"
+  page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')" \
+    | grep -o "href=\"/games/[0-9]*\">$title<" | head -1 | sed -E 's/.*games\/([0-9]+).*/\1/'
+}
+
+# ------------------------------------------------------------------ checks
+
+# 1. Browse signed out: the grid, the "Leaving soon" badge, the game count.
+check_browse() {
+  local html
+  html="$(page "$BASE/" | text_of)"
+  expect_text "home grid" "$html" "Lantern Moth Puzzleworks"
+  expect_text "leaving soon badge" "$html" "Leaving soon"
+  expect_text "game count" "$html" " games"
+}
+
+# 2. Filters: genre and region together; the empty state with the active filters and Clear link.
+check_filters() {
+  local html
+  html="$(page "$BASE/?genre=Puzzle&region=EU" | text_of)"
+  expect_text "genre+region filter" "$html" "Quiet Harbor Lights"
+  html="$(page "$BASE/?q=zzzz" | text_of)"
+  expect_text "empty state" "$html" "No games matched"
+  expect_text "active filter listed" "$html" "Search: zzzz"
+  expect_text "clear filters link" "$html" "Clear filters"
+}
+
+# 3. A game page while signed out names the plan and offers Register.
+check_game_signed_out() {
+  local html
+  html="$(page "$BASE/games/$EMBER_ID" | text_of)"
+  expect_text "game page signed out" "$html" "This game needs the Premium plan or higher."
+  expect_text "register button" "$html" "Register"
+}
+
+# 4. Register: a field error from the 400, success, then the 409 for a taken email.
+check_register() {
+  local html result
+  html="$(page --data-urlencode "username=$USERNAME" --data-urlencode "email=$EMAIL" \
+    -d "password=short&region=EU" "$BASE/register" | text_of)"
+  expect_text "register field error" "$html" "size must be between 12 and 64"
+  result="$(status_of --data-urlencode "username=$USERNAME" --data-urlencode "email=$EMAIL" \
+    -d "password=$PASSWORD&region=EU" "$BASE/register")"
+  expect_status "register" "$result" "302" "/login?registered"
+  html="$(page --data-urlencode "username=x${USERNAME}" --data-urlencode "email=$EMAIL" \
+    -d "password=$PASSWORD&region=EU" "$BASE/register" | text_of)"
+  expect_text "register 409 message" "$html" "Email already registered"
+}
+
+# 5. Sign in: the generic 401 message, then success with the HttpOnly SameSite=Strict cookie.
+check_sign_in() {
+  local html result headers
+  html="$(page --data-urlencode "email=$EMAIL" -d "password=wrong-password-99" "$BASE/login" | text_of)"
+  expect_text "generic login failure" "$html" "Invalid email or password"
+  headers="$(curl -s --max-time 20 -o /dev/null -D - -b "$JAR" -c "$JAR" \
+    --data-urlencode "email=$EMAIL" -d "password=$PASSWORD" "$BASE/login")"
+  result="$(printf '%s' "$headers" | head -1)"
+  expect_text "sign in redirects" "$result" "302"
+  expect_text "cookie is HttpOnly" "$headers" "HttpOnly"
+  expect_text "cookie is SameSite=Strict" "$headers" "SameSite=Strict"
+  html="$(page "$BASE/games/$EMBER_ID" | text_of)"
+  expect_text "game page, no plan" "$html" "You do not have a plan yet."
+}
+
+# 6. Subscribe: prices in EUR, the exact acknowledgement text, the 400 when unticked,
+#    the simulated payment page, Pay, and the account page afterwards.
+check_subscribe() {
+  local html result pay_url
+  html="$(page "$BASE/plans" | text_of)"
+  expect_text "plans in region currency" "$html" "14.99 EUR per month"
+  html="$(page "$BASE/checkout?planId=2&interval=MONTHLY" | text_of)"
+  expect_text "acknowledgement text" "$html" "I request that GameFlix begin providing service immediately. I understand that I lose my 14-day right of withdrawal once the service begins."
+  html="$(page -d "planId=2&interval=MONTHLY" "$BASE/checkout" | text_of)"
+  expect_text "unticked acknowledgement refused" "$html" "You must accept the withdrawal acknowledgement"
+  result="$(status_of -d "planId=2&interval=MONTHLY&withdrawalAcknowledged=true" "$BASE/checkout")"
+  expect_status "checkout" "$result" "302" "/pay"
+  pay_url="${result#*-> }"
+  html="$(page "$pay_url" | text_of)"
+  expect_text "simulated payment label" "$html" "Simulated payment. No card is charged."
+  result="$(status_of -d "outcome=PAID" "$pay_url")"
+  expect_status "pay" "$result" "302" "/account?paid"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "account plan" "$html" "Premium (MONTHLY, EUR)"
+  expect_text "account region" "$html" "EU"
+  expect_text "account username" "$html" "$USERNAME"
+}
+
+# 7. Game pages by plan: included (tier 2 on Premium) and upgrade (tier 3).
+check_game_by_plan() {
+  local html
+  html="$(page "$BASE/games/$EMBER_ID" | text_of)"
+  expect_text "plan covers tier" "$html" "Included in your plan"
+  html="$(page "$BASE/games/$STARFALL_ID" | text_of)"
+  expect_text "plan too low" "$html" "Upgrade to Ultimate to play"
+}
+
+# 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and
+#    REGION_BLOCKED messages with the links that fit them.
+check_play() {
+  local html
+  html="$(page -X POST "$BASE/play/$EMBER_ID" | text_of)"
+  expect_text "play granted" "$html" "Now playing Ember Wastes Run"
+  expect_text "end session button" "$html" "End session"
+  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+  expect_text "play tier-1 game" "$html" "Now playing Lantern Moth Puzzleworks"
+  html="$(page -X POST "$BASE/play/$VELOCITY_ID" | text_of)"
+  expect_text "session limit message" "$html" "Your plan allows 2 people playing at once. End another session to continue."
+  expect_text "session limit link" "$html" "Go to your account to end a session"
+  html="$(page -X POST "$BASE/play/$STARFALL_ID" | text_of)"
+  expect_text "tier too low message" "$html" "This game is included with Ultimate. Upgrade to play."
+  expect_text "plans link" "$html" "See the plans"
+  html="$(page -X POST "$BASE/play/$CLOCKWORK_ID" | text_of)"
+  expect_text "region blocked message" "$html" "This game isn't available in your region."
+}
+
+# 9. End a session from the account page's table.
+check_end_session() {
+  local html end_path result
+  html="$(page "$BASE/account")"
+  expect_text "sessions table" "$(printf '%s' "$html" | text_of)" "Ember Wastes Run"
+  end_path="$(printf '%s' "$html" | grep -o '/account/sessions/[0-9]*/end' | head -1)"
+  result="$(status_of -X POST "$BASE$end_path")"
+  expect_status "end session" "$result" "302" "/account?ended"
+}
+
+# 10. Errors: sign-in needed, an invalid token (cookie cleared, /login?expired),
+#     an unknown game, an unknown page.
+check_errors() {
+  local result headers html
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' "$BASE/account")"
+  expect_status "account needs sign-in" "$result" "302" "/login"
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' -b 'gf_token=not.a.valid-token' "$BASE/account")"
+  expect_status "invalid token redirects" "$result" "302" "/login?expired"
+  headers="$(curl -s --max-time 20 -o /dev/null -D - -b 'gf_token=not.a.valid-token' "$BASE/account")"
+  expect_text "invalid token clears cookie" "$headers" "Max-Age=0"
+  html="$(curl -s --max-time 20 -H 'Accept: text/html' "$BASE/games/999999" | text_of)"
+  expect_text "unknown game page" "$html" "We could not find that page."
+  html="$(curl -s --max-time 20 -H 'Accept: text/html' "$BASE/no-such-page" | text_of)"
+  expect_text "unknown URL page" "$html" "Something went wrong. Please try again."
+}
+
+# 11. Sign out: the cookie is gone and the navigation offers "Sign in" again.
+check_sign_out() {
+  local result html
+  result="$(status_of -X POST "$BASE/logout")"
+  expect_status "sign out" "$result" "302" "/"
+  html="$(page "$BASE/" | text_of)"
+  expect_text "signed-out navigation" "$html" "Sign in"
+}
+
+# ------------------------------------------------------------------ run
+
+echo "Flow check against $BASE as $USERNAME"
+
+# Look up the seeded games by title. If the catalog cannot be reached these are
+# empty and the checks that need them fail.
+EMBER_ID="$(game_id "Ember Wastes Run")"
+STARFALL_ID="$(game_id "Starfall Cartographers")"
+LANTERN_ID="$(game_id "Lantern Moth Puzzleworks")"
+VELOCITY_ID="$(game_id "Velocity Pebble Rally")"
+CLOCKWORK_ID="$(game_id "Clockwork Greenhouse")"
+if [ -n "$EMBER_ID" ] && [ -n "$STARFALL_ID" ] && [ -n "$LANTERN_ID" ] && [ -n "$VELOCITY_ID" ] && [ -n "$CLOCKWORK_ID" ]; then
+  pass "seeded games found on the catalog page"
+else
+  fail "seeded games found on the catalog page (catalog unreachable or seeds missing)"
+fi
+
+check_browse
+check_filters
+check_game_signed_out
+check_register
+check_sign_in
+check_subscribe
+check_game_by_plan
+check_play
+check_end_session
+check_errors
+check_sign_out
+
+echo "TOTAL: $PASSED passed, $FAILED failed"
+if [ "$FAILED" -gt 0 ]; then
+  exit 1
+fi
+exit 0
