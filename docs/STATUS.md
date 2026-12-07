@@ -42,6 +42,7 @@ scripts/demo-reset.sh
 | 15-subscription-states | done: lifecycle statuses, invoices, cancel at period end, billing history | `work/done/15-subscription-states/result.md`, `docs/evidence/run-15-subscription-states.txt` |
 | 16-renewal-and-grace | done: lifecycle job (renewal, grace, past due, expiry), recovery, grace banner, demo time travel | `work/done/16-renewal-and-grace/result.md`, `docs/evidence/run-16-renewal-and-grace.txt` |
 | 17-plan-changes | done: prorated upgrades now, downgrades at renewal, plans and upgrade pages | `work/done/17-plan-changes/result.md`, `docs/evidence/run-17-plan-changes.txt` |
+| 18-sessions-and-heartbeat | done: sessions per profile and device, heartbeat re-checking access, stale sessions closed, plays recorded in History | `work/done/18-sessions-and-heartbeat/result.md`, `docs/evidence/run-18-sessions-and-heartbeat.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -83,6 +84,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
+- Run 18: keep a playing page open in a browser for a few minutes (the heartbeat keeps the session on the account page); with a screen reader, the heartbeat status is announced.
 - Run 16: try the grace banner and `/account/payment` in a browser; the demo uses `scripts/demo-time-travel.sh <username> renew-due` and `grace-over` (D-95 sets the job to 5 s locally).
 - Run 13: try the favorite buttons and `/favorites` in a browser, with a keyboard and a screen reader.
 - Run 11: run `scripts/demo-reset.sh` once after pulling (and within ten days before recording) so Hollow Crown of Vael shows "Moves to Premium on …"; an older volume makes that flow check fail.

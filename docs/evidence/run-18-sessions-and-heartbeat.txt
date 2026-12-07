@@ -1,0 +1,38 @@
+Run 18-sessions-and-heartbeat evidence. 2026-12-07 16:58 EST.
+
+$ SELECT end_reason, COUNT(*) FROM subscription.play_session GROUP BY end_reason
+end_reason	COUNT(*)
+STALE	22
+NULL	25
+USER_ENDED	10
+
+$ wc -l web-frontend/src/main/resources/static/js/heartbeat.js
+      37 web-frontend/src/main/resources/static/js/heartbeat.js
+
+$ scripts/flow-check.sh (heartbeat and history checks, from the full verify)
+PASS playing page loads the heartbeat script: found "/js/heartbeat.js"
+PASS heartbeat answered: found "lastSeenAt"
+PASS played game on the history page: found "Ember Wastes Run"
+PASS history page: 200 -> 
+
+$ work/active/18-sessions-and-heartbeat/acceptance.sh
+PASS contract: subscription-service/src/main/resources/db/migration/V6__session_profile_device.sql exists
+PASS contract: V6 adds column profile_id
+PASS contract: V6 adds column device
+PASS contract: V6 adds column end_reason
+PASS AC-4: web-frontend/src/main/resources/static/js/heartbeat.js exists
+PASS AC-4: heartbeat.js has 37 lines (under 40)
+PASS AC-4: play.html references /js/heartbeat.js
+PASS records: docs/walkthroughs/sessions-and-heartbeat.md exists
+PASS live AC-1: POST /api/v1/sessions/1/heartbeat without a token is 401
+PASS live AC-4: GET /js/heartbeat.js is 200
+TOTAL: 10 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 108 passed, 0 failed
+VERIFY FULL: PASS
+Unit tests (subscription and web re-run): tests 357 failures 0 errors 0 skipped 0 {'subscription-service': 178, 'web-frontend': 179}; auth 122 and catalog 141 unchanged.
