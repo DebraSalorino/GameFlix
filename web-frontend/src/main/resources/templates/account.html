@@ -88,7 +88,8 @@
         <tr th:each="s : ${sessions}">
             <td th:text="${s.gameTitle}">Game</td>
             <!-- Profile and device (run 18); "—" for older sessions that have neither. -->
-            <td th:text="${profileNames[s.profileId] ?: '—'}">Kid</td>
+            <!-- Checked for null first: a map lookup with a null key fails (run 18 review). -->
+            <td th:text="${s.profileId != null and profileNames[s.profileId] != null ? profileNames[s.profileId] : '—'}">Kid</td>
             <td th:text="${s.device ?: '—'}">Chrome on macOS</td>
             <td th:text="${#temporals.format(s.startedAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>
             <td th:text="${#temporals.format(s.lastSeenAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>

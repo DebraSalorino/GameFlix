@@ -823,11 +823,35 @@ class EntitlementServiceTest {
         verify(playSessionRepository, never()).save(any(PlaySession.class));
     }
 
+    /**
+     * Run 18 review. Rule (D-98): a game that is no longer published at all (Catalog answers 404
+     * to its access rules) has left the catalog, so the heartbeat ends the session like an
+     * expired license.
+     * Sends: heartbeat for the user's open session while getAccessRules throws ApiException 404.
+     * Expects: PlayDeniedException LICENSE_EXPIRED; the session ended at NOW with that reason; saved.
+     */
+    @Test
+    void heartbeat_gameNoLongerPublished_endsAsLicenseExpired() {
+        PlaySession session = givenOwnOpenSession();
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenThrow(
+                new ApiException(HttpStatus.NOT_FOUND, "Game not found"));
+
+        PlayDeniedException denied = assertThrows(PlayDeniedException.class,
+                () -> entitlementService.heartbeat(US_USER, SESSION_ID, AUTH_HEADER));
+
+        assertEquals(ReasonCode.LICENSE_EXPIRED, denied.getReasonCode());
+        assertEquals(NOW, session.getEndedAt());
+        assertEquals("LICENSE_EXPIRED", session.getEndReason());
+        verify(playSessionRepository).save(session);
+    }
+
     // ------------------------------------------- run 18: closeStale, end reasons, end all (AC-3)
 
     /**
-     * Run 18, AC-3 (idea.md "Done when" 4). Rule (SPEC-R2 7.6, REQ-ENT-018): closeStale ends,
-     * with STALE, the open sessions last seen before now - 180 s; one idle 179 s is left alone.
+     * Run 18, AC-3 (idea.md "Done when" 4). Rule (SPEC-R2 7.6, REQ-ENT-018): closeStale asks the
+     * repository for open sessions last seen before exactly now - 180 s and ends each returned one
+     * with STALE. (Which sessions match is the database's job: this test proves the moment asked
+     * for and the handling, not the query itself; run 18 review.)
      * Sends: closeStale(NOW); the query for "open and last seen before NOW - 180 s" returns the
      * session idle 181 s (the one idle 179 s does not match it).
      * Expects: the query is asked with exactly NOW - 180 s; the 181 s session has endedAt NOW,

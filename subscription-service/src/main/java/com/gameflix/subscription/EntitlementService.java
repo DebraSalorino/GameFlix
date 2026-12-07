@@ -161,7 +161,19 @@ public class EntitlementService {
         }
 
         // The rules again; a 503 here leaves the session untouched.
-        CatalogAccessRules rules = catalogClient.getAccessRules(session.getGameId(), authorizationHeader);
+        CatalogAccessRules rules;
+        try {
+            rules = catalogClient.getAccessRules(session.getGameId(), authorizationHeader);
+        } catch (ApiException catalogAnswer) {
+            if (catalogAnswer.getStatus() != HttpStatus.NOT_FOUND) {
+                throw catalogAnswer;
+            }
+            // 404: the game is no longer published at all, so it has left the catalog: end the
+            // session like an expired license (run 18 review; D-98).
+            session.end(now, ReasonCode.LICENSE_EXPIRED.name());
+            playSessionRepository.save(session);
+            throw new PlayDeniedException(ReasonCode.LICENSE_EXPIRED, "This game has left the GameFlix catalog.");
+        }
         try {
             checkConditionsOneToFour(user, rules, now);
         } catch (PlayDeniedException denied) {
@@ -205,8 +217,11 @@ public class EntitlementService {
     public void endAllSessions(CurrentUser user) {
         Instant now = clock.instant();
         for (PlaySession session : playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(user.userId())) {
-            session.end(now, "USER_ENDED");
-            playSessionRepository.save(session);
+            // Only active ones: a stale session is left for closeStale to mark STALE (run 18 review).
+            if (isActive(session, now)) {
+                session.end(now, "USER_ENDED");
+                playSessionRepository.save(session);
+            }
         }
     }
 

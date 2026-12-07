@@ -13,9 +13,9 @@ SPEC-R2 7.6, 8.5; REQ-ACC-039; REQ-ENT-015 to 023; REQ-CAT-008; rules E-3, E-6; 
 | Step | File · method | What happens |
 |---|---|---|
 | 1 | `static/js/heartbeat.js` | Reads `data-session-id` and `data-interval-seconds` from its own `<script>` tag; `setInterval` posts `/play/sessions/{id}/heartbeat`. |
-| 2 | web `SubscriptionPageController.heartbeat` | Forwards with the cookie's token; passes 200/403/409 and their JSON through; 401 → "Please sign in again"; 5xx → 503. |
+| 2 | web `SubscriptionPageController.heartbeat` | Forwards with the cookie's token (the script never sees it); passes 200 and every 4xx with its JSON through; 401 → "Please sign in again"; 5xx → 503. |
 | 3 | `EntitlementService.heartbeat` | Owner only; ended or stale → 409 "This session has ended". Rules again (503 leaves the session alone); `checkConditionsOneToFour`: a failure ends the session with that reason code (`end_reason`) and answers 403; otherwise `PlaySession.seen(now)` updates only `last_seen_at` (E-6). |
-| 4 | `heartbeat.js` | 403 → shows the message and stops; 409 → "This session has ended." and stops; 401 → stops; network error or 5xx → tries again next time. |
+| 4 | `heartbeat.js` | 403 → shows the message and stops; 401 → "Please sign in again."; 409 or any other 4xx → "This session has ended." and stops; network error or 5xx → tries again next time. A game no longer published at all ends as LICENSE_EXPIRED (403). |
 
 ## Stale sessions
 `LifecycleJob.run` → `EntitlementService.closeStale(now)`: open sessions last seen before

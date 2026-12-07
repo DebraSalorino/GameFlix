@@ -364,6 +364,8 @@ public class SubscriptionPageController {
     // @PostMapping: handles POST. @ResponseBody is not needed: a ResponseEntity is written as is.
     @PostMapping("/play/sessions/{sessionId}/heartbeat")
     public ResponseEntity<String> heartbeat(@PathVariable Long sessionId, HttpServletRequest request) {
+        // SECURITY: the token stays on the server; the script only ever sees the cookie-less
+        // answer, never the token itself (D-98).
         String token = tokenCookie.read(request);
         if (token == null) {
             return json(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN);
@@ -374,7 +376,8 @@ public class SubscriptionPageController {
         } catch (HttpClientErrorException.Unauthorized expired) {
             return json(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN);
         } catch (HttpClientErrorException clientError) {
-            // 403 {"reasonCode","message"} and 409 {"message"}: Subscription's own words.
+            // 403 {"reasonCode","message"}, 409 {"message"} and any other 4xx: Subscription's own
+            // words and status; the script stops on every 4xx (run 18 review).
             return ResponseEntity.status(clientError.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
                     .body(clientError.getResponseBodyAsString());
         } catch (RestClientException serviceDown) {
@@ -426,6 +429,8 @@ public class SubscriptionPageController {
     }
 
     /**
+     * Builds a small JSON answer for heartbeat.js with one fixed message.
+     *
      * @param status  the HTTP status
      * @param message the message for the script
      * @return a JSON answer {@code {"message": ...}}

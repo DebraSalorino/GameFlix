@@ -20,11 +20,13 @@
       .then(function (response) {
         if (response.status === 403) {
           // Access was lost (for example the plan ended): show the server's own message.
-          response.json().then(function (body) { stop(body.message); });
-        } else if (response.status === 409) {
-          stop("This session has ended.");
-        } else if (response.status === 401) {
+          return response.json().catch(function () { return {}; })
+            .then(function (body) { stop(body.message || "You cannot play this game right now."); });
+        }
+        if (response.status === 401) {
           stop("Please sign in again.");
+        } else if (response.status >= 400 && response.status < 500) {
+          stop("This session has ended."); // 409, or any other refusal: stop beating.
         }
         // 200: all good. 5xx: try again at the next beat.
       })

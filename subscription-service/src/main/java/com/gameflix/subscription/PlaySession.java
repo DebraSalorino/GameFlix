@@ -16,8 +16,9 @@ import java.time.Instant;
  * active ones for the session limit, lists them and ends them.
  *
  * <p>Satisfies docs/SPEC.md section 7 (table {@code play_session}; M-05, M-06) and rule E-6
- * ({@code last_seen_at} is set at the start and is the only column the active-session rule reads,
- * so a heartbeat endpoint can later just update it). {@code user_id} and {@code game_id} are plain
+ * ({@code last_seen_at} is the only column the active-session rule reads, and the only one a
+ * heartbeat changes). Release 2 adds the profile, the device and why the session ended
+ * (docs/SPEC-R2.md section 7.6). {@code user_id}, {@code profile_id} and {@code game_id} are plain
  * numbers with no foreign key: they belong to other services.
  */
 @Entity

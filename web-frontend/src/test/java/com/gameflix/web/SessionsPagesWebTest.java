@@ -138,6 +138,30 @@ class SessionsPagesWebTest {
         assertTrue(table.contains("Chrome on macOS"), "device missing from the sessions table: " + table);
     }
 
+    /**
+     * Run 18 review. Rule (spec.md Account page; assumptions 7): a session without a profile or
+     * device (older sessions) shows "—" and the page still renders.
+     * Sends: GET /account with gf_token=T; one active session with profileId null and device null.
+     * Expects: 200; the sessions table contains "—".
+     */
+    @Test
+    void account_sessionWithoutProfile_showsDash() throws Exception {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(null, 1));
+        when(authClient.listProfiles("T", ACCOUNT_ID)).thenReturn(List.of(KID));
+        when(subscriptionClient.currentSubscription("T")).thenReturn(Optional.empty());
+        when(subscriptionClient.listSessions("T")).thenReturn(List.of(new ActiveSession(12L, 5L, "Ember Wastes Run",
+                STARTED, STARTED.plusSeconds(60), null, null)));
+        when(subscriptionClient.listInvoices("T")).thenReturn(List.of());
+
+        String html = mockMvc.perform(get("/account")
+                        .cookie(new Cookie("gf_token", "T"))
+                        .accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(sessionsTable(html).contains("—"), "a missing profile must show a dash");
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**

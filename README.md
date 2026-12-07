@@ -98,12 +98,11 @@ CycloneDX SBOM per image (Syft) and fails on any CRITICAL Trivy finding.
 GameFlix is a course build, not a production service. The main limits:
 - **No real payment.** Checkout ends on a simulated payment page (Pay / Decline).
 - **No HTTPS**, so the sign-in cookie has no `Secure` flag; run it on your own machine only.
-- **No email** (no verification, no password reset), no account lockout, no rate limiting, no
-  refresh tokens: sign in again after 15 minutes.
-- **Play sessions expire 180 seconds after they start** unless ended sooner (there is no
-  heartbeat); raise `SESSION_STALE_SECONDS` for a demo.
-- No plan changes, cancellation or renewal; no administrator screens; search matches title text
-  only (no typo tolerance).
+- **No email** (no verification, no password reset, no payment-failure notices).
+- **Payment and renewal are simulated**; the demo moves dates with `scripts/demo-time-travel.sh`.
+- **Play sessions** stay counted while the playing page sends its heartbeat (every 60 seconds)
+  and stop counting 180 seconds after the last one.
+- Release 2 is being built run by run (`work/backlog.md`); `docs/STATUS.md` says which parts exist.
 
 The full list, with SRS numbers and how each would be added: `docs/KNOWN_LIMITATIONS.md`.
 Shortcuts taken on purpose: `docs/TECH_DEBT.md`.
