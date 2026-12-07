@@ -150,4 +150,15 @@ public class GlobalExceptionHandler {
         // SECURITY: one message for every reason, so nobody can probe which tokens exist.
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("Please sign in again"));
     }
+
+    /**
+     * A password change gave the wrong current password (docs/SPEC-R2.md section 4.3).
+     *
+     * @param ex the refusal
+     * @return 400 with {@code {"message":"Current password is incorrect"}}
+     */
+    @ExceptionHandler(CurrentPasswordIncorrectException.class)
+    public ResponseEntity<ErrorResponse> handleCurrentPasswordIncorrect(CurrentPasswordIncorrectException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("Current password is incorrect"));
+    }
 }

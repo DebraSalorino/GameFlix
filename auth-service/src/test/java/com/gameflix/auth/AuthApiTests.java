@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -40,9 +41,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The 20 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
- * legacy-endpoint tests, one account-lockout test (run 05-lockout) and three refresh-token tests
- * (run 06-refresh-tokens). Together they are the evidence for the
+ * The 26 automated integration tests: the 12 from the auth repository's SPEC.md section 6, plus four
+ * legacy-endpoint tests, one account-lockout test (run 05-lockout), four refresh-token tests
+ * (run 06-refresh-tokens) and four password-change and marketing-consent tests (run
+ * 07-password-and-consent). Together they are the evidence for the
  * assignment's six required cases (successful registration, duplicate email, successful login,
  * wrong password, /me with a valid token, /me with a tampered token) plus the hashed-password,
  * expired-token and CORS checks. The final build adds the account region to several of them and
@@ -662,6 +664,170 @@ class AuthApiTests {
                 .andExpect(status().isNoContent());
     }
 
+    // ------------------------------------------------------------------ password and consent (run 07)
+
+    /**
+     * Run 07-password-and-consent AC-3 (with AC-1; SPEC-R2 section 4.3, REQ-ACC-029, 031): a
+     * password change ends every sign-in and swaps which password works.
+     * Sends: register; login (access token A, refresh token R); PUT /api/v1/users/me/password with
+     * Bearer A and {"currentPassword":PASSWORD,"newPassword":"new-horse-battery-22"}; then POST
+     * /api/v1/auth/refresh with R; then login with the old password; then with the new one.
+     * Expects: 204; then 401 for the refresh (R was revoked); 401 for the old password; 200 for
+     * the new password.
+     */
+    @Test
+    void changePassword_revokesRefreshTokens_oldPasswordFails_newPasswordWorks() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String loginBody = loginResult.getResponse().getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.accessToken");
+        String refreshToken = JsonPath.read(loginBody, "$.refreshToken");
+
+        // The change itself: 204, no body. (No print(): the request holds passwords.)
+        mockMvc.perform(put("/api/v1/users/me/password")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordJson(PASSWORD, "new-horse-battery-22")))
+                .andExpect(status().isNoContent());
+
+        // SECURITY: the refresh token issued before the change no longer works.
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshToken)))
+                .andDo(print())
+                .andExpect(status().isUnauthorized());
+
+        // The old password no longer signs in.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, PASSWORD)))
+                .andExpect(status().isUnauthorized());
+
+        // The new password does.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(EMAIL, "new-horse-battery-22")))
+                .andExpect(status().isOk());
+    }
+
+    /**
+     * Run 07-password-and-consent AC-2: a wrong current password and a too-short new password
+     * are both refused with 400.
+     * Sends: PUT /api/v1/users/me/password with a valid token and (1) a wrong current password;
+     * (2) the right current password and the 11-character new password "elevenchars".
+     * Expects: (1) 400 with exactly {"message":"Current password is incorrect"}; (2) 400 with
+     * "Invalid input" and an error for the newPassword field. The original password still signs in.
+     */
+    @Test
+    void changePassword_wrongCurrentOrShortNew_returns400() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+        String token = loginAndGetToken(EMAIL, PASSWORD);
+
+        // Request 1: wrong current password.
+        mockMvc.perform(put("/api/v1/users/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordJson("wrong-password-123", "new-horse-battery-22")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("{\"message\":\"Current password is incorrect\"}"));
+
+        // Request 2: "elevenchars" is 11 characters, one below the minimum of 12.
+        mockMvc.perform(put("/api/v1/users/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordJson(PASSWORD, "elevenchars")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid input"))
+                .andExpect(jsonPath("$.errors.newPassword").exists());
+
+        // Nothing changed: the original password still signs in.
+        loginAndGetToken(EMAIL, PASSWORD);
+    }
+
+    /**
+     * Run 07-password-and-consent AC-4 (SPEC-R2 section 4.5, REQ-DAT-016): registration accepts
+     * an optional marketingConsent, default false, and /me shows it.
+     * Sends: register with "marketingConsent":true; GET /api/users/me for that user; register a
+     * second user without the field.
+     * Expects: the first register response and /me have marketingConsent true; the second
+     * register response has marketingConsent false.
+     */
+    @Test
+    void register_marketingConsent_optional_defaultFalse_shownOnMe() throws Exception {
+        // With consent ticked.
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + USERNAME + "\",\"email\":\"" + EMAIL
+                                + "\",\"password\":\"" + PASSWORD + "\",\"marketingConsent\":true}"))
+                .andDo(print())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.marketingConsent").value(true));
+        String token = loginAndGetToken(EMAIL, PASSWORD);
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + token))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.marketingConsent").value(true));
+
+        // Without the field: no consent.
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson("second_user", "second@example.com", PASSWORD)))
+                .andDo(print())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.marketingConsent").value(false));
+    }
+
+    /**
+     * Run 07-password-and-consent AC-5 (SPEC-R2 section 4.5, REQ-DAT-017 to 019): consent can be
+     * withdrawn and granted again on its own endpoint; both settings endpoints need a token.
+     * Sends: PUT /api/v1/users/me/marketing-consent {"granted":false}, then {"granted":true}, with
+     * a valid token; then both PUT endpoints with no Authorization header.
+     * Expects: 200 {granted false, policyVersion "2026-12", changedAt present}; then 200 with
+     * granted true; then 401 for each request without a token.
+     */
+    @Test
+    void marketingConsent_toggle_returnsState_andBothEndpointsNeedToken() throws Exception {
+        registerUser(USERNAME, EMAIL, PASSWORD);
+        String token = loginAndGetToken(EMAIL, PASSWORD);
+
+        // Withdraw.
+        mockMvc.perform(put("/api/v1/users/me/marketing-consent")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"granted\":false}"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.granted").value(false))
+                .andExpect(jsonPath("$.policyVersion").value("2026-12"))
+                .andExpect(jsonPath("$.changedAt").value(notNullValue()));
+
+        // Grant.
+        mockMvc.perform(put("/api/v1/users/me/marketing-consent")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"granted\":true}"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.granted").value(true))
+                .andExpect(jsonPath("$.policyVersion").value("2026-12"))
+                .andExpect(jsonPath("$.changedAt").value(notNullValue()));
+
+        // SECURITY: without a token, both settings endpoints are refused.
+        mockMvc.perform(put("/api/v1/users/me/marketing-consent")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"granted\":true}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/v1/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changePasswordJson(PASSWORD, "new-horse-battery-22")))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**
@@ -707,6 +873,11 @@ class AuthApiTests {
     /** @return a refresh or logout request body as JSON text (run 06-refresh-tokens) */
     private String refreshJson(String refreshToken) {
         return "{\"refreshToken\":\"" + refreshToken + "\"}";
+    }
+
+    /** @return a change-password request body as JSON text (run 07-password-and-consent) */
+    private String changePasswordJson(String currentPassword, String newPassword) {
+        return "{\"currentPassword\":\"" + currentPassword + "\",\"newPassword\":\"" + newPassword + "\"}";
     }
 
     /** @return a login request body as JSON text */

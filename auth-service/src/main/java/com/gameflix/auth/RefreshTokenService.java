@@ -167,6 +167,23 @@ public class RefreshTokenService {
     }
 
     /**
+     * Signs an account out everywhere: revokes every refresh token of the user that is not revoked
+     * yet (password change, docs/SPEC-R2.md section 4.3; later account deletion).
+     *
+     * @param userId the account
+     */
+    public void revokeAllForUser(Long userId) {
+        Instant now = clock.instant();
+        List<RefreshToken> tokens = repository.findByUserId(userId);
+        for (RefreshToken token : tokens) {
+            if (token.getRevokedAt() == null) {
+                token.revoke(now);
+            }
+        }
+        repository.saveAll(tokens);
+    }
+
+    /**
      * Revokes every token of a family that is not revoked yet.
      *
      * @param familyId the family

@@ -43,6 +43,39 @@
         </tr>
         </tbody>
     </table>
+
+    <!-- Security (docs/SPEC-R2.md sections 4.3, 8.2): change the password; afterwards every device
+         must sign in again. -->
+    <section class="mt-5" aria-labelledby="security-heading">
+        <h2 class="h4" id="security-heading">Security</h2>
+        <p class="alert alert-danger" role="alert" th:if="${param.passwordError != null and param.passwordError[0] == 'current'}">Current password is incorrect</p>
+        <p class="alert alert-danger" role="alert" th:if="${param.passwordError != null and param.passwordError[0] == 'invalid'}">The new password must be 12 to 64 characters.</p>
+        <form th:action="@{/account/password}" method="post" style="max-width: 28rem">
+            <div class="mb-2">
+                <label for="currentPassword" class="form-label">Current password</label>
+                <input type="password" id="currentPassword" name="currentPassword" class="form-control" autocomplete="current-password" required>
+            </div>
+            <div class="mb-2">
+                <label for="newPassword" class="form-label">New password</label>
+                <input type="password" id="newPassword" name="newPassword" class="form-control" autocomplete="new-password"
+                       aria-describedby="new-password-help" required>
+                <div id="new-password-help" class="form-text">12 to 64 characters. You will be signed out of every device.</div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Change password</button>
+        </form>
+    </section>
+
+    <!-- Privacy (docs/SPEC-R2.md sections 4.5, 8.2): marketing consent. -->
+    <section class="mt-5" aria-labelledby="privacy-heading">
+        <h2 class="h4" id="privacy-heading">Privacy</h2>
+        <p class="alert alert-success" role="status" th:if="${param.consentSaved}">Your choice was saved.</p>
+        <p th:text="${user.marketingConsent} ? 'You receive GameFlix news and offers.' : 'You do not receive GameFlix news and offers.'">You do not receive GameFlix news and offers.</p>
+        <form th:action="@{/account/marketing-consent}" method="post">
+            <input type="hidden" name="granted" th:value="${!user.marketingConsent}" value="true">
+            <button type="submit" class="btn btn-outline-secondary"
+                    th:text="${user.marketingConsent} ? 'Stop sending me news and offers' : 'Send me GameFlix news and offers'">Send me GameFlix news and offers</button>
+        </form>
+    </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

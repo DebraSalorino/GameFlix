@@ -39,6 +39,9 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    // The marketing-consent wording users agree to (docs/SPEC-R2.md section 4.5).
+    static final String MARKETING_POLICY_VERSION = "2026-12";
+
     // The region an account gets when none is chosen (docs/SPEC.md section 5).
     private static final String DEFAULT_REGION = "US";
 
@@ -120,7 +123,20 @@ public class AuthService {
         // requests could both pass that check at the same moment. The unique constraint in the
         // database is the only check that cannot be raced, so we let it decide and let the
         // exception travel to GlobalExceptionHandler.
+        // Marketing consent ticked at registration (docs/SPEC-R2.md section 4.5): record when and
+        // under which policy wording, before the insert.
+        if (Boolean.TRUE.equals(request.marketingConsent())) {
+            newUser.grantMarketingConsent(clock.instant(), MARKETING_POLICY_VERSION);
+        }
+
         User savedUser = userRepository.saveAndFlush(newUser);
+
+        // Audit the consent once the account has its id (docs/SPEC-R2.md section 3.2).
+        if (savedUser.hasMarketingConsent()) {
+            auditService.record(new AuditActor(savedUser.getId(), savedUser.getRole().name()), "CONSENT_GRANTED",
+                    "USER", String.valueOf(savedUser.getId()), AuditOutcome.SUCCESS, null,
+                    Map.of("policyVersion", MARKETING_POLICY_VERSION));
+        }
 
         return UserResponse.from(savedUser);
     }

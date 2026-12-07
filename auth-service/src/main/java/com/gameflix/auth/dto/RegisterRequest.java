@@ -22,6 +22,8 @@ import jakarta.validation.constraints.Size;
  * @param email    a valid email address of at most 254 characters
  * @param password 12 to 64 characters; never trimmed or changed
  * @param region   optional: "US", "EU" or "UK"; missing means "US" (docs/SPEC.md section 5, M-01)
+ * @param marketingConsent optional: true if the "Send me GameFlix news and offers" box was ticked;
+ *                         missing means false (docs/SPEC-R2.md section 4.5)
  */
 public record RegisterRequest(
         // @NotBlank: must be present and not just spaces. @Pattern: must match the regular expression.
@@ -46,5 +48,20 @@ public record RegisterRequest(
         // Optional, so there is no @NotBlank: a missing region (null) passes and AuthService uses
         // "US". Any value that is present must be exactly US, EU or UK (lower case "us" is refused).
         @Pattern(regexp = "US|EU|UK", message = "must be US, EU or UK")
-        String region) {
+        String region,
+
+        // Optional (no annotation): null counts as "no".
+        Boolean marketingConsent) {
+
+    /**
+     * A registration without a marketing-consent answer (the release 1 shape).
+     *
+     * @param username the username
+     * @param email    the email
+     * @param password the password
+     * @param region   the region, or null for US
+     */
+    public RegisterRequest(String username, String email, String password, String region) {
+        this(username, email, password, region, null);
+    }
 }

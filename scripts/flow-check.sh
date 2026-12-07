@@ -302,6 +302,41 @@ check_refresh() {
   expect_text "new access cookie issued" "$(cat "$JAR")" "gf_token"
 }
 
+# 14. Marketing consent (run 07, SPEC-R2 4.5): off after registration; the account page's
+#     Privacy button turns it on and off again.
+check_consent() {
+  local html result
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "consent off after registration" "$html" "You do not receive GameFlix news and offers."
+  result="$(status_of -d "granted=true" "$BASE/account/marketing-consent")"
+  expect_status "consent turned on" "$result" "302" "/account?consentSaved"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "consent shown as on" "$html" "You receive GameFlix news and offers."
+  result="$(status_of -d "granted=false" "$BASE/account/marketing-consent")"
+  expect_status "consent turned off" "$result" "302" "/account?consentSaved"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "consent shown as off" "$html" "You do not receive GameFlix news and offers."
+}
+
+# 15. Password change (run 07, SPEC-R2 4.3): signs the browser out; the old password no longer
+#     works and the new one does.
+check_password_change() {
+  local html result new_password
+  new_password="flowcheck-new-pass"
+  result="$(status_of -d "currentPassword=wrong-password-99&newPassword=$new_password" "$BASE/account/password")"
+  expect_status "wrong current password refused" "$result" "302" "/account?passwordError=current"
+  result="$(status_of -d "currentPassword=$PASSWORD&newPassword=$new_password" "$BASE/account/password")"
+  expect_status "password changed" "$result" "302" "/login?passwordChanged"
+  result="$(status_of "$BASE/account")"
+  expect_status "signed out after password change" "$result" "302" "/login"
+  html="$(page --data-urlencode "email=$EMAIL" -d "password=$PASSWORD" "$BASE/login" | text_of)"
+  expect_text "old password no longer works" "$html" "Invalid email or password"
+  result="$(status_of --data-urlencode "email=$EMAIL" -d "password=$new_password" "$BASE/login")"
+  expect_status "new password signs in" "$result" "302" "$BASE/"
+  html="$(page "$BASE/account" | text_of)"
+  expect_text "account page with the new password" "$html" "$USERNAME"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -332,6 +367,8 @@ check_game_by_plan
 check_play
 check_end_session
 check_refresh
+check_consent
+check_password_change
 check_errors
 check_sign_out
 check_correlation

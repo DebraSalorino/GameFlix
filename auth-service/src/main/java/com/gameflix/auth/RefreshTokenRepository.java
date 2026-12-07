@@ -26,4 +26,10 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      * @return every token of that family
      */
     List<RefreshToken> findByFamilyId(String familyId);
+
+    /**
+     * @param userId an account
+     * @return every refresh token of that account (used to sign it out everywhere)
+     */
+    List<RefreshToken> findByUserId(Long userId);
 }

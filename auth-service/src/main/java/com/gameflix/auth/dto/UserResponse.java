@@ -19,10 +19,12 @@ import java.time.Instant;
  * @param email     the normalized email (null for an account made through the legacy POST /register)
  * @param role      the role name, "USER" or "ADMIN"
  * @param region    the region code, "US", "EU" or "UK" (docs/SPEC.md section 5, M-01)
+ * @param marketingConsent whether the user currently agrees to marketing (docs/SPEC-R2.md 4.5)
  * @param createdAt when the account was created (UTC), written as an ISO-8601 string
  */
 // SECURITY: there is deliberately no password field, so the hash can never be sent to a client.
-public record UserResponse(Long id, String username, String email, String role, String region, Instant createdAt) {
+public record UserResponse(Long id, String username, String email, String role, String region,
+                           boolean marketingConsent, Instant createdAt) {
 
     /**
      * Copies the safe fields of a {@link User} into a response.
@@ -37,6 +39,7 @@ public record UserResponse(Long id, String username, String email, String role, 
                 user.getEmail(),
                 user.getRole().name(),
                 user.getRegion(),
+                user.hasMarketingConsent(),
                 user.getCreatedAt());
     }
 }

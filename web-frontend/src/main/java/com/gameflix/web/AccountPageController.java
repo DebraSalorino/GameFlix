@@ -64,10 +64,12 @@ public class AccountPageController {
      */
     // @PostMapping: handles the form's POST. Each @RequestParam is one form field, by its name.
     @PostMapping("/register")
+    // @RequestParam(defaultValue = "false"): an unticked checkbox sends nothing, which means "no".
     public String register(@RequestParam String username, @RequestParam String email,
-                           @RequestParam String password, @RequestParam String region, Model model) {
+                           @RequestParam String password, @RequestParam String region,
+                           @RequestParam(defaultValue = "false") boolean marketingConsent, Model model) {
         try {
-            authClient.register(username, email, password, region);
+            authClient.register(username, email, password, region, marketingConsent);
         } catch (HttpClientErrorException.BadRequest invalid) {
             // 400: show each field's problem next to that field. getResponseBodyAs reads the JSON body.
             ApiError error = invalid.getResponseBodyAs(ApiError.class);
@@ -187,6 +189,58 @@ public class AccountPageController {
         }
         subscriptionClient.endSession(token, sessionId);
         return "redirect:/account?ended";
+    }
+
+    /**
+     * Changes the password from the account page's Security section. On success the user is signed
+     * out everywhere and asked to sign in with the new password (docs/SPEC-R2.md sections 4.3, 8.2).
+     *
+     * @param currentPassword the password now in use
+     * @param newPassword     the new password
+     * @param request         the browser's request (for the cookie)
+     * @param response        the response (both cookies are deleted on success)
+     * @return {@code /login?passwordChanged}, or the account page with an error code
+     */
+    @PostMapping("/account/password")
+    public String changePassword(@RequestParam String currentPassword, @RequestParam String newPassword,
+                                 HttpServletRequest request, HttpServletResponse response) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            authClient.changePassword(token, currentPassword, newPassword);
+        } catch (HttpClientErrorException.BadRequest refused) {
+            // Wrong current password, or a new password that breaks the 12-to-64 rule. The code in
+            // the address picks the message on the account page (no session to carry it).
+            // The body is {"message":"..."}; looking for the fixed text is enough here.
+            String body = refused.getResponseBodyAsString();
+            if (body.contains("Current password is incorrect")) {
+                return "redirect:/account?passwordError=current";
+            }
+            return "redirect:/account?passwordError=invalid";
+        }
+        // SECURITY: every refresh token was revoked; forget this browser's tokens too.
+        tokenCookie.clear(response);
+        return "redirect:/login?passwordChanged";
+    }
+
+    /**
+     * Turns marketing consent on or off from the account page's Privacy section
+     * (docs/SPEC-R2.md sections 4.5, 8.2).
+     *
+     * @param granted true to agree, false to withdraw
+     * @param request the browser's request (for the cookie)
+     * @return the account page with a confirmation
+     */
+    @PostMapping("/account/marketing-consent")
+    public String setMarketingConsent(@RequestParam boolean granted, HttpServletRequest request) {
+        String token = tokenCookie.read(request);
+        if (token == null) {
+            return "redirect:/login";
+        }
+        authClient.setMarketingConsent(token, granted);
+        return "redirect:/account?consentSaved";
     }
 
     /**

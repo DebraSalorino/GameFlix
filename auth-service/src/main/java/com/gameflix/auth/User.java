@@ -87,6 +87,18 @@ public class User {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    // Marketing consent (docs/SPEC-R2.md section 4.5, V7__marketing_consent.sql): when it was given
+    // and under which policy wording, and when it was withdrawn. Changed only through the methods
+    // below; null means "never".
+    @Column(name = "marketing_consent_at")
+    private Instant marketingConsentAt;
+
+    @Column(name = "marketing_consent_policy_version", length = 20)
+    private String marketingConsentPolicyVersion;
+
+    @Column(name = "marketing_consent_withdrawn_at")
+    private Instant marketingConsentWithdrawnAt;
+
     // @Version: optimistic locking (run 05 review, V4__users_version.sql). Hibernate adds 1 on every
     // update and refuses to save a copy of the row that is older than the database's, so parallel
     // logins cannot overwrite each other's failure count or erase a lock.
@@ -209,6 +221,61 @@ public class User {
     public void clearFailedLogins() {
         this.failedLoginCount = 0;
         this.failedLoginWindowStart = null;
+    }
+
+    /** @return when marketing consent was last given, or null */
+    public Instant getMarketingConsentAt() {
+        return marketingConsentAt;
+    }
+
+    /** @return the policy version consent was given under, or null */
+    public String getMarketingConsentPolicyVersion() {
+        return marketingConsentPolicyVersion;
+    }
+
+    /** @return when consent was withdrawn, or null */
+    public Instant getMarketingConsentWithdrawnAt() {
+        return marketingConsentWithdrawnAt;
+    }
+
+    /**
+     * Whether the user currently agrees to marketing (docs/SPEC-R2.md section 4.5).
+     *
+     * @return true when consent was given and not withdrawn since
+     */
+    public boolean hasMarketingConsent() {
+        return marketingConsentAt != null && marketingConsentWithdrawnAt == null;
+    }
+
+    /**
+     * Records that the user agreed to marketing; clears an earlier withdrawal.
+     *
+     * @param when          the moment of agreement
+     * @param policyVersion the wording agreed to, for example "2026-12"
+     */
+    public void grantMarketingConsent(Instant when, String policyVersion) {
+        this.marketingConsentAt = when;
+        this.marketingConsentPolicyVersion = policyVersion;
+        this.marketingConsentWithdrawnAt = null;
+    }
+
+    /**
+     * Records that the user withdrew marketing consent; the time of the earlier agreement is kept
+     * as history (REQ-CMP-004 to 006).
+     *
+     * @param when the moment of withdrawal
+     */
+    public void withdrawMarketingConsent(Instant when) {
+        this.marketingConsentWithdrawnAt = when;
+    }
+
+    /**
+     * Replaces the stored password hash after a password change (docs/SPEC-R2.md section 4.3).
+     *
+     * @param newHash the bcrypt hash of the new password (never the password itself)
+     */
+    public void changePasswordHash(String newHash) {
+        this.password = newHash;
     }
 
     /** @return when the account was created (UTC) */

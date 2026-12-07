@@ -55,15 +55,18 @@ public class AuthClient {
      * @param email    the email typed in the form
      * @param password the password typed in the form (sent once, never stored or logged here)
      * @param region   US, EU or UK
+     * @param marketingConsent true only if the "Send me GameFlix news and offers" box was ticked
      * @throws org.springframework.web.client.HttpClientErrorException 400 (field errors) or 409
      */
-    public void register(String username, String email, String password, String region) {
-        // A Map becomes the JSON object {"username":...,"email":...,"password":...,"region":...}.
-        Map<String, String> body = new LinkedHashMap<>();
+    public void register(String username, String email, String password, String region, boolean marketingConsent) {
+        // A Map becomes the JSON object {"username":...,"email":...,"password":...,"region":...,
+        // "marketingConsent":...} (docs/SPEC-R2.md section 4.5).
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", username);
         body.put("email", email);
         body.put("password", password);
         body.put("region", region);
+        body.put("marketingConsent", marketingConsent);
         // toBodilessEntity(): send the request and ignore the response body (only success matters).
         restClient.post().uri("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -118,6 +121,46 @@ public class AuthClient {
         Map<String, String> body = new LinkedHashMap<>();
         body.put("refreshToken", refreshToken);
         restClient.post().uri("/api/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Changes the signed-in user's password. {@code PUT /api/v1/users/me/password} (204).
+     * Afterwards every refresh token of the user is revoked (docs/SPEC-R2.md section 4.3).
+     *
+     * @param token           the access token
+     * @param currentPassword the password now in use
+     * @param newPassword     the new password
+     * @throws org.springframework.web.client.HttpClientErrorException 400 with "Current password is
+     *         incorrect" or with field errors
+     */
+    public void changePassword(String token, String currentPassword, String newPassword) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("currentPassword", currentPassword);
+        body.put("newPassword", newPassword);
+        restClient.put().uri("/api/v1/users/me/password")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Gives or withdraws marketing consent. {@code PUT /api/v1/users/me/marketing-consent}
+     * (docs/SPEC-R2.md section 4.5).
+     *
+     * @param token   the access token
+     * @param granted true to agree, false to withdraw
+     */
+    public void setMarketingConsent(String token, boolean granted) {
+        Map<String, Boolean> body = new LinkedHashMap<>();
+        body.put("granted", granted);
+        restClient.put().uri("/api/v1/users/me/marketing-consent")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()

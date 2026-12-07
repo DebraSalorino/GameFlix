@@ -16,7 +16,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * @param email    the email (null for legacy accounts)
  * @param role     USER or ADMIN
  * @param region   US, EU or UK
+ * @param marketingConsent whether the user currently agrees to marketing (docs/SPEC-R2.md 4.5)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record UserProfile(Long id, String username, String email, String role, String region) {
+public record UserProfile(Long id, String username, String email, String role, String region,
+                          boolean marketingConsent) {
 }

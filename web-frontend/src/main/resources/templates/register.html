@@ -41,6 +41,12 @@
             </select>
             <div id="region-error" class="invalid-feedback" th:text="${fieldErrors?.get('region')}"></div>
         </div>
+        <!-- Marketing consent (docs/SPEC-R2.md section 4.5): its own box, never ticked in advance and
+             separate from everything else; leaving it unticked means "no". -->
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="marketingConsent" name="marketingConsent" value="true">
+            <label class="form-check-label" for="marketingConsent">Send me GameFlix news and offers</label>
+        </div>
         <button type="submit" class="btn btn-primary">Register</button>
     </form>
     <p class="mt-3">Already have an account? <a th:href="@{/login}">Sign in</a></p>
