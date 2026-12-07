@@ -237,7 +237,7 @@ class ProfileServiceTest {
      * from every refresh token that had selected it.
      * Sends: delete(7, 7, "USER", 41) when the account has two profiles and 41 is "Kid".
      * Expects: a delete call on the repository; audit record(actor user 7, "PROFILE_DELETED",
-     * "PROFILE", "41", SUCCESS, before {"name":"Kid"}, ...); clearSelectedProfile(41).
+     * "PROFILE", "41", SUCCESS, before {"name":"Kid"}, ...); clearSelectedProfile(7, 41).
      *
      * @throws Exception if the profile id cannot be set by reflection
      */
@@ -250,7 +250,7 @@ class ProfileServiceTest {
         service.delete(7L, 7L, "USER", 41L);
 
         assertTrue(anyDeleteCalled(), "the profile must be deleted");
-        verify(refreshTokenService).clearSelectedProfile(41L);
+        verify(refreshTokenService).clearSelectedProfile(7L, 41L);
 
         ArgumentCaptor<AuditActor> actor = ArgumentCaptor.forClass(AuditActor.class);
         ArgumentCaptor<Map<String, Object>> before = mapCaptor();

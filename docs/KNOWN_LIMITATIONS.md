@@ -51,6 +51,7 @@ so the addition does not force a rewrite.
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
 | Deleting a profile does not yet delete its favorites and play history in Catalog (and so never answers 503). | Auth (run 09) | Wired in run 14. |
+| After a profile is deleted, access tokens that carry it keep working (and `/api/users/me` shows its id) for up to 15 minutes; the next refresh drops it. If the profile insert at registration failed on its own, the account would have no profile. | Auth (run 09) | Registration is not one transaction (SPEC.md 3). |
 | Rate limits live only in the web frontend's memory: counts are lost on restart, are per container, and the services' own APIs (for example `POST /api/auth/login` on port 8080) are not limited. All browsers behind one address share the per-address limit. | Web frontend (run 08, D-72) | Local `.env` raises the limits (D-87). |
 | GameFlix records marketing consent but never sends marketing (no email system, D-65), so REQ-DAT-019 holds by construction. No password-change notice is sent. | Auth (run 07) | REQ-ACC-030 (notice email) not built. |
 | After a password change, access tokens already issued to other devices keep working for up to 15 minutes; a refresh that was already in progress at that very moment can still hand out one new refresh token. | Auth (run 07) | Every refresh token is revoked in one statement. |

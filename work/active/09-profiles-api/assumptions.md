@@ -15,8 +15,12 @@
 6. **`select` refuses a used, revoked, expired or other account's refresh token with 401**
    "Please sign in again", the same message as refresh. (D-89)
 7. **`ProfileService.countProfiles`** was added beyond the contract, for `GET /api/users/me`.
-8. **Registration (both contracts) and the account's first profile are one transaction**
-   (`@Transactional` on `register`/`legacyRegister`); the seeded administrator also gets a profile.
+8. **Registration and the first profile are two separate inserts** (review finding 1):
+   SPEC.md section 3 keeps AuthService free of `@Transactional`, so the duplicate-email 409 still
+   comes from `saveAndFlush`'s own transaction. If the profile insert alone failed, the account
+   would have no profile (KNOWN_LIMITATIONS). The seeded administrator works the same way.
 9. **Fixtures:** three unit tests construct `AuthService` with a mocked `ProfileService` whose
    `singleProfileId` returns null (Mockito's default for `Long` is 0); `AuthApiTests` deletes
    profiles before users; `findUserById(999L)` became `findUserById(999L, null)`. No assertion changed.
+10. **Review fixture change:** `ProfileServiceTest` verifies `clearSelectedProfile(7L, 41L)`
+    (the method now takes the account too, review finding 3); the assertion is stricter, not weaker.

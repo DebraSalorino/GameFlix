@@ -60,11 +60,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      * Forgets a deleted profile on every refresh token that had selected it, so the next refresh
      * gives a token without {@code profileId} (run 09).
      *
+     * @param userId    the profile's account; its index keeps the update (and its locks) to that
+     *                  account's rows only (run 09 review)
      * @param profileId the deleted profile
      * @return how many tokens changed
      */
     @Modifying
     @Transactional
-    @Query("UPDATE VERSIONED RefreshToken t SET t.selectedProfileId = NULL WHERE t.selectedProfileId = :profileId")
-    int clearSelectedProfile(@Param("profileId") Long profileId);
+    @Query("UPDATE VERSIONED RefreshToken t SET t.selectedProfileId = NULL WHERE t.userId = :userId AND t.selectedProfileId = :profileId")
+    int clearSelectedProfile(@Param("userId") Long userId, @Param("profileId") Long profileId);
 }

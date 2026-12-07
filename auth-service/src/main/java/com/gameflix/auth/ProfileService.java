@@ -159,6 +159,8 @@ public class ProfileService {
      * @param request   the new name and avatar
      * @return the changed profile
      */
+    // @Transactional: read and save in one transaction, so a parallel delete gives 404, not 500.
+    @Transactional
     public ProfileResponse update(Long accountId, Long callerId, Long profileId, ProfileRequest request) {
         requireOwnAccount(accountId, callerId);
         String name = checkedName(request.name());
@@ -189,7 +191,7 @@ public class ProfileService {
         }
 
         // Sign-ins that had chosen this profile go back to "no profile selected".
-        refreshTokenService.clearSelectedProfile(profileId);
+        refreshTokenService.clearSelectedProfile(accountId, profileId);
         profileRepository.delete(profile);
 
         // Audit (SPEC-R2 3.2: "profile deleted"); the name is kept as the "before" value.
@@ -209,8 +211,12 @@ public class ProfileService {
      * @param refreshToken the sign-in's current refresh token
      * @return the new access token and its lifetime
      */
+    // @Transactional + the account lock: a parallel delete of this profile waits (or runs first and
+    // this answers 404), so a deleted profile is never stored on a sign-in (run 09 review).
+    @Transactional
     public SelectProfileResponse select(Long accountId, Long callerId, Long profileId, String refreshToken) {
         requireOwnAccount(accountId, callerId);
+        lockAccount(accountId);
         findOwnProfile(accountId, profileId);
 
         // SECURITY: the refresh token must be this account's, live and unused (else 401), so a

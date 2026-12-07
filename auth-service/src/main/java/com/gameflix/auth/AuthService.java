@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -106,8 +105,6 @@ public class AuthService {
      * @throws org.springframework.dao.DataIntegrityViolationException if the email or username is
      *         already taken; {@link GlobalExceptionHandler} turns it into 409
      */
-    // @Transactional: the account and its first profile are saved together or not at all.
-    @Transactional
     public UserResponse register(RegisterRequest request) {
         // Store emails in one form so "Debra@Example.com " and "debra@example.com" are the same account.
         String normalizedEmail = normalizeEmail(request.email());
@@ -138,7 +135,8 @@ public class AuthService {
 
         User savedUser = userRepository.saveAndFlush(newUser);
 
-        // Every account starts with one profile, named after the username (SPEC-R2 4.4).
+        // Every account starts with one profile, named after the username (SPEC-R2 4.4). This is a
+        // second, separate insert (no @Transactional here, SPEC.md section 3); see KNOWN_LIMITATIONS.
         profileService.createDefault(savedUser);
 
         // Audit the consent once the account has its id (docs/SPEC-R2.md section 3.2).
@@ -199,7 +197,6 @@ public class AuthService {
      *         taken in any letter case; {@link GlobalExceptionHandler} turns it into
      *         409 "Username already exists"
      */
-    @Transactional
     public void legacyRegister(LegacyRegisterRequest request) {
         // SECURITY: store only the bcrypt hash, as the main registration does.
         String passwordHash = passwordEncoder.encode(request.password());

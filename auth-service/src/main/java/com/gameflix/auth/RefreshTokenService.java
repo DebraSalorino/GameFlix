@@ -206,10 +206,11 @@ public class RefreshTokenService {
     /**
      * Forgets a deleted profile on every refresh token that selected it (run 09).
      *
+     * @param userId    the profile's account
      * @param profileId the deleted profile
      */
-    public void clearSelectedProfile(Long profileId) {
-        repository.clearSelectedProfile(profileId);
+    public void clearSelectedProfile(Long userId, Long profileId) {
+        repository.clearSelectedProfile(userId, profileId);
     }
 
     /**
