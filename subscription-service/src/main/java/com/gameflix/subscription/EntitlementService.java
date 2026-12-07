@@ -254,20 +254,19 @@ public class EntitlementService {
             plan = subscription.getPlan();
         }
 
-        // An unexpired support override for this game makes conditions 1 and 2 pass
-        // (docs/SPEC-R2.md section 7.8); the license and region below still apply.
-        if (!hasOverride(user, rules.gameId(), now)) {
-            // Condition 1: the user's current subscription grants access now (ACTIVE or CANCELED
-            // before the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1).
+        // Conditions 1 and 2: a current subscription that grants access now (ACTIVE or CANCELED
+        // before the period ends, GRACE within 7 days; docs/SPEC-R2.md section 7.1) and a plan tier
+        // that reaches the game's tier.
+        boolean planCovers = plan != null && tierCovers(plan, rules);
+        // SECURITY: only when the plan alone would refuse, an unexpired support override for this
+        // very user and this very game lets conditions 1 and 2 pass (docs/SPEC-R2.md section 7.8);
+        // the license and region below still apply to everyone.
+        if (!planCovers && !hasOverride(user, rules.gameId(), now)) {
             if (plan == null) {
                 throw new PlayDeniedException(ReasonCode.NO_SUBSCRIPTION, "Subscribe to play this game.");
             }
-
-            // Condition 2: the plan's tier reaches the game's tier.
-            if (!tierCovers(plan, rules)) {
-                throw new PlayDeniedException(ReasonCode.TIER_TOO_LOW,
-                        "This game is included with " + requiredPlanName(rules) + ". Upgrade to play.");
-            }
+            throw new PlayDeniedException(ReasonCode.TIER_TOO_LOW,
+                    "This game is included with " + requiredPlanName(rules) + ". Upgrade to play.");
         }
 
         // Condition 3: the game is inside its licensing window.

@@ -13,7 +13,9 @@
 #
 # Prints one PASS or FAIL line per check and a total; exits 1 if any check
 # failed. It only reads and creates data through the pages; it leaves the
-# stack running. Later runs ADD checks here and never remove one.
+# stack running. Once (run 19) it stops this project's catalog-service for a few
+# seconds to prove the access-rules cache, and always starts it again, also if the
+# script is interrupted. Later runs ADD checks here and never remove one.
 # Uses only bash, curl and standard text tools (sed, grep, tr).
 #
 # Rate limits (run 08, D-87): one run posts the registration form 3 times (a field error, a
@@ -37,7 +39,16 @@ PASSWORD="flowcheck123"
 JAR="$(mktemp)"
 PASSED=0
 FAILED=0
-trap 'rm -f "$JAR"' EXIT
+# Set while check_rules_cache has stopped catalog-service, so the exit trap starts it again even
+# if the script is interrupted at that moment (run 19 review).
+CATALOG_STOPPED=0
+on_exit() {
+  rm -f "$JAR"
+  if [ "$CATALOG_STOPPED" = "1" ]; then
+    (cd "$(dirname "$0")/.." && docker compose start catalog-service) > /dev/null 2>&1
+  fi
+}
+trap on_exit EXIT INT TERM
 
 # ------------------------------------------------------------------ helpers
 
@@ -299,20 +310,36 @@ check_heartbeat_and_history() {
 # project's catalog-service, play the same game again at once (granted from the cache), then start
 # the service again and wait until it is healthy. Only this project's own Compose service is touched.
 check_rules_cache() {
-  local html tries
+  local html tries code healthy
   end_all_sessions
   html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
   expect_text "play caches the rules" "$html" "Now playing Lantern Moth Puzzleworks"
+  CATALOG_STOPPED=1
   (cd "$(dirname "$0")/.." && docker compose stop catalog-service) > /dev/null 2>&1
-  html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
-  expect_text "play with Catalog stopped (rules from the cache)" "$html" "Now playing Lantern Moth Puzzleworks"
+  # Prove Catalog is really down before trusting the next play (run 19 review): no answer at all.
+  code="$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' "$CATALOG_URL/actuator/health")"
+  if [ "$code" = "000" ]; then
+    pass "catalog-service stopped for the cache check"
+    html="$(page -X POST "$BASE/play/$LANTERN_ID" | text_of)"
+    expect_text "play with Catalog stopped (rules from the cache)" "$html" "Now playing Lantern Moth Puzzleworks"
+  else
+    fail "catalog-service stopped for the cache check (it still answers $code)"
+  fi
   (cd "$(dirname "$0")/.." && docker compose start catalog-service) > /dev/null 2>&1
+  healthy=0
   for tries in $(seq 1 60); do
     if [ "$(cd "$(dirname "$0")/.." && docker compose ps --format '{{.Health}}' catalog-service)" = "healthy" ]; then
+      healthy=1
       break
     fi
     sleep 2
   done
+  CATALOG_STOPPED=0
+  if [ "$healthy" = "1" ]; then
+    pass "catalog-service healthy again"
+  else
+    fail "catalog-service healthy again (not healthy after 120 seconds)"
+  fi
   end_all_sessions
 }
 

@@ -109,9 +109,11 @@ class CatalogClientCacheTest {
     }
 
     /**
-     * Rule (SPEC-R2 7.7, REQ-ENT-026): Catalog down while a fresh entry exists → the entry is served.
-     * Sends: getAccessRules(3) at 12:00:00 (Catalog answers 200); Catalog then has no further
-     * answer at all (any call would fail the test); getAccessRules(3) again at 12:00:30.
+     * Rule (SPEC-R2 7.7, REQ-ENT-026): while an entry is fresh no request is made at all, so
+     * Catalog being down after the first fetch does not matter. (The fake Catalog offers no second
+     * answer, so any second call would fail the test; the real outage is shown by the flow check's
+     * check_rules_cache. Run 19 review: wording made exact.)
+     * Sends: getAccessRules(3) at 12:00:00 (Catalog answers 200); getAccessRules(3) again at 12:00:30.
      * Expects: the second call returns the cached rules; only the first request reached Catalog.
      */
     @Test
@@ -126,6 +128,25 @@ class CatalogClientCacheTest {
 
         assertEquals("Cached Game", served.title());
         assertEquals(1, served.tierRank());
+        catalog.verify();
+    }
+
+    /**
+     * Run 19 review. EDGE CASE. Rule (SPEC-R2 7.7): an entry is fresh for less than 60 seconds;
+     * at exactly 60 seconds it is fetched again.
+     * Sends: getAccessRules(3) at 12:00:00, then at exactly 12:01:00.
+     * Expects: two requests to Catalog.
+     */
+    @Test
+    void entryExactlySixtySecondsOld_isFetchedAgain() {
+        CatalogClient client = clientWithCacheSeconds(CACHE_SECONDS);
+        catalog.expect(ExpectedCount.times(2), requestTo(RULES_URL))
+                .andRespond(withSuccess(RULES_JSON, MediaType.APPLICATION_JSON));
+
+        client.getAccessRules(GAME_ID, AUTH_HEADER);
+        clock.advance(Duration.ofSeconds(60));
+        client.getAccessRules(GAME_ID, AUTH_HEADER);
+
         catalog.verify();
     }
 

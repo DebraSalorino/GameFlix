@@ -110,6 +110,8 @@ public class CatalogClient {
 
         // A fresh cache entry is used without calling Catalog (docs/SPEC-R2.md section 7.7), so a
         // brief Catalog outage does not stop play. Rules are the same for every user of a game.
+        // SECURITY: only an entry younger than cacheSeconds is served, never an older one, even
+        // when Catalog is down; the caller's token is still checked by this service itself.
         CachedRules cached = cache.get(gameId);
         if (cacheSeconds > 0 && cached != null && cached.fetchedAt().plusSeconds(cacheSeconds).isAfter(now)) {
             return cached.rules();

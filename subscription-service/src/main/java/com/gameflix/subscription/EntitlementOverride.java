@@ -29,6 +29,7 @@ public class EntitlementOverride {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // @Column: names the table column and its rules (NOT NULL, length).
     // The user and game it is for (ids from Auth and Catalog; no foreign keys across services).
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;

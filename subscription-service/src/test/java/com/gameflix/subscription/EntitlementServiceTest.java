@@ -1224,8 +1224,9 @@ class EntitlementServiceTest {
     }
 
     /**
-     * The same as {@link #givenNoSubscriptionFor} but lenient: a denial for license or region may
-     * come before the subscription is read.
+     * The same as {@link #givenNoSubscriptionFor} but lenient (Mockito does not complain if it is
+     * unused). The service reads the subscription first today; the leniency only keeps these tests
+     * independent of that order (run 19 review: comment corrected).
      */
     private void lenientNoSubscriptionFor(Long userId) {
         lenient().when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(userId), anyCollection()))
