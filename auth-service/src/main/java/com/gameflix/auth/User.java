@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -85,6 +86,13 @@ public class User {
 
     @Column(name = "locked_until")
     private Instant lockedUntil;
+
+    // @Version: optimistic locking (run 05 review, V4__users_version.sql). Hibernate adds 1 on every
+    // update and refuses to save a copy of the row that is older than the database's, so parallel
+    // logins cannot overwrite each other's failure count or erase a lock.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     // When the account was created, in UTC. updatable = false: never changed after the insert.
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -169,7 +177,7 @@ public class User {
         return failedLoginWindowStart;
     }
 
-    /** @return until when the account is locked, or null if it never was or was cleared */
+    /** @return until when the account is locked (a past time means the lock is over), or null if it never was */
     public Instant getLockedUntil() {
         return lockedUntil;
     }

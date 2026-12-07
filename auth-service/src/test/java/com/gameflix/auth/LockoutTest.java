@@ -1,5 +1,9 @@
 package com.gameflix.auth;
 
+import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import java.util.Map;
 import com.gameflix.auth.dto.LegacyLoginRequest;
 import com.gameflix.auth.dto.LoginRequest;
 import com.gameflix.auth.dto.TokenResponse;
@@ -349,5 +353,114 @@ class LockoutTest {
         assertEquals("Invalid email or password", error.getMessage());
         verify(userRepository, never()).save(any());
         verifyNoInteractions(auditService);
+    }
+
+    // ------------------------------------------------------------------ added after the review
+
+    /**
+     * D-83. Rule: a wrong password during a lock is refused but not counted and does not extend it.
+     * Sends: ten wrong passwords (locks), then one more wrong password one minute later.
+     * Expects: lock time unchanged, count 0, no window, no extra save, still one audit row.
+     */
+    @Test
+    void wrongPasswordDuringLock_isNotCounted_andDoesNotExtendLock() {
+        Instant tenth = tenWrongLogins();
+        Instant lockedUntil = user.getLockedUntil();
+        clearInvocations(userRepository, auditService);
+
+        wrongLoginAt(tenth.plus(Duration.ofMinutes(1)));
+
+        assertEquals(lockedUntil, user.getLockedUntil());
+        assertEquals(0, user.getFailedLoginCount());
+        assertNull(user.getFailedLoginWindowStart());
+        verify(userRepository, never()).save(any());
+        verify(auditService, never()).record(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    /**
+     * Boundary. Rule (assumptions.md item 3): a failure exactly 15 minutes after the window began
+     * still belongs to that window; one millisecond later a new window starts.
+     * Sends: a wrong password at T0, then one at T0 + 15 min, then one at T0 + 30 min + 1 ms.
+     * Expects: count 2 after the second, then 1 with a new window start after the third.
+     */
+    @Test
+    void failureAtExactlyFifteenMinutes_countsInSameWindow() {
+        wrongLoginAt(T0);
+        wrongLoginAt(T0.plus(Duration.ofMinutes(15)));
+        assertEquals(2, user.getFailedLoginCount());
+        assertEquals(T0, user.getFailedLoginWindowStart());
+
+        Instant later = T0.plus(Duration.ofMinutes(15)).plus(Duration.ofMinutes(15)).plusMillis(1);
+        wrongLoginAt(later);
+        assertEquals(1, user.getFailedLoginCount());
+        assertEquals(later, user.getFailedLoginWindowStart());
+    }
+
+    /**
+     * Rule: after a lock ends, the next wrong password starts a fresh count at 1.
+     * Sends: ten wrong passwords (locks), then one wrong password 31 minutes later.
+     * Expects: count 1, window starting at that attempt, not locked again.
+     */
+    @Test
+    void wrongPasswordAfterLockExpires_startsFreshCount() {
+        Instant tenth = tenWrongLogins();
+        Instant afterLock = tenth.plus(Duration.ofMinutes(31));
+
+        wrongLoginAt(afterLock);
+
+        assertEquals(1, user.getFailedLoginCount());
+        assertEquals(afterLock, user.getFailedLoginWindowStart());
+        assertTrue(user.getLockedUntil().isBefore(afterLock));
+    }
+
+    /**
+     * Rule 4: a success after failures is saved, so the cleared count reaches the database.
+     * Sends: one wrong password, then the right one.
+     * Expects: userRepository.save called for the success (twice in total).
+     */
+    @Test
+    void successAfterFailures_savesClearedCount() {
+        wrongLoginAt(T0);
+        clearInvocations(userRepository);
+
+        service(T0.plusSeconds(1)).login(new LoginRequest(EMAIL, RIGHT_PASSWORD));
+
+        verify(userRepository, times(1)).save(user);
+        assertEquals(0, user.getFailedLoginCount());
+    }
+
+    /**
+     * AC-7 pinned. Rule: the lock's audit row has the system as actor and the lock end as its only field.
+     * Sends: ten wrong passwords.
+     * Expects: record(system actor, ACCOUNT_LOCKED, USER, "7", SUCCESS, null, {lockedUntil: <tenth + 30 min>}).
+     */
+    @Test
+    void lockAuditRow_hasSystemActorAndLockEnd() {
+        Instant tenth = tenWrongLogins();
+
+        verify(auditService).record(eq(AuditActor.system()), eq("ACCOUNT_LOCKED"), eq("USER"), eq("7"),
+                eq(AuditOutcome.SUCCESS), isNull(),
+                eq(Map.of("lockedUntil", tenth.plus(Duration.ofMinutes(30)).toString())));
+    }
+
+    /**
+     * Review finding 1. Rule: when a parallel login saved the account first (optimistic locking),
+     * the failure is applied to a fresh copy, so every checked guess is counted.
+     * Sends: a wrong password whose first save is refused with ObjectOptimisticLockingFailureException;
+     * findById then returns a copy that already has 4 failures in the same window.
+     * Expects: the fresh copy is saved with count 5.
+     */
+    @Test
+    void parallelSaveConflict_reloadsAndCountsOnFreshCopy() throws Exception {
+        User fresh = new User(USERNAME, EMAIL, HASH, "US", Role.USER);
+        setId(fresh, 7L);
+        fresh.recordFailedLogin(T0, 4);
+        when(userRepository.save(user)).thenThrow(new ObjectOptimisticLockingFailureException(User.class, 7L));
+        when(userRepository.findById(7L)).thenReturn(Optional.of(fresh));
+
+        wrongLoginAt(T0.plusSeconds(5));
+
+        assertEquals(5, fresh.getFailedLoginCount());
+        verify(userRepository).save(fresh);
     }
 }

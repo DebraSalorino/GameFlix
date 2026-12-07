@@ -7,6 +7,7 @@ import com.gameflix.auth.dto.RegisterRequest;
 import com.gameflix.auth.dto.TokenResponse;
 import com.gameflix.auth.dto.UserResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -225,8 +226,9 @@ public class AuthService {
     private void checkPasswordWithLockout(User user, String password) {
         Instant now = clock.instant();
 
-        // SECURITY: exactly one bcrypt comparison, always, even while the account is locked, so
-        // the response time does not reveal whether an account is locked.
+        // SECURITY: exactly one bcrypt comparison, always, also while the account is locked, so the
+        // expensive step costs the same on every path. (A wrong password on an unlocked account
+        // also writes the failure count, a small difference recorded in KNOWN_LIMITATIONS.md.)
         boolean passwordMatches = passwordEncoder.matches(password, user.getPassword());
 
         // Locked: refuse, even with the right password. Attempts during the lock are not counted.
@@ -241,32 +243,78 @@ public class AuthService {
         if (passwordMatches) {
             if (user.getFailedLoginCount() > 0 || user.getFailedLoginWindowStart() != null) {
                 user.clearFailedLogins();
-                userRepository.save(user);
+                try {
+                    userRepository.save(user);
+                } catch (OptimisticLockingFailureException changedMeanwhile) {
+                    // A parallel login changed the row first; this login still succeeds, and the
+                    // next successful login clears the count.
+                }
             }
             return;
         }
 
-        // Wrong password: start a new window if there is none or the last one is over, else count on.
-        Instant windowStart = user.getFailedLoginWindowStart();
-        int count = user.getFailedLoginCount() + 1;
-        boolean windowOver = windowStart == null || windowStart.plus(Duration.ofMinutes(windowMinutes)).isBefore(now);
-        if (windowOver) {
-            windowStart = now;
-            count = 1;
-        }
-        user.recordFailedLogin(windowStart, count);
-
-        // The maxFailures-th failure inside one window locks the account and is audited.
-        if (count >= maxFailures) {
-            Instant lockedUntil = now.plus(Duration.ofMinutes(lockMinutes));
-            user.lockUntil(lockedUntil);
-            Map<String, Object> after = new LinkedHashMap<>();
-            after.put("lockedUntil", lockedUntil.toString());
-            auditService.record(AuditActor.system(), "ACCOUNT_LOCKED", "USER", String.valueOf(user.getId()),
-                    AuditOutcome.SUCCESS, null, after);
-        }
-        userRepository.save(user);
+        // Wrong password: count it, retrying if a parallel login saved the row first.
+        recordFailure(user, now);
         throw new InvalidCredentialsException();
+    }
+
+    /**
+     * Counts one failed password check, locking the account at {@code maxFailures}
+     * (docs/SPEC-R2.md section 4.2). If a parallel login saved the same account in between, the
+     * save is refused by optimistic locking ({@code User.version}); the account is then read again
+     * and the failure applied to the fresh copy, so every checked guess is counted and a lock is
+     * never overwritten (run 05 review).
+     *
+     * @param user the account as it was read for this login
+     * @param now  the moment of this attempt
+     */
+    private void recordFailure(User user, Instant now) {
+        User current = user;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            // A lock set by a parallel login in the meantime: nothing more to count.
+            if (current.getLockedUntil() != null && current.getLockedUntil().isAfter(now)) {
+                return;
+            }
+
+            // New window if there is none or the last one is over, otherwise count on.
+            Instant windowStart = current.getFailedLoginWindowStart();
+            int count = current.getFailedLoginCount() + 1;
+            boolean windowOver = windowStart == null
+                    || windowStart.plus(Duration.ofMinutes(windowMinutes)).isBefore(now);
+            if (windowOver) {
+                windowStart = now;
+                count = 1;
+            }
+            current.recordFailedLogin(windowStart, count);
+
+            // The maxFailures-th failure inside one window locks the account.
+            Instant lockedUntil = null;
+            if (count >= maxFailures) {
+                lockedUntil = now.plus(Duration.ofMinutes(lockMinutes));
+                current.lockUntil(lockedUntil);
+            }
+
+            try {
+                userRepository.save(current);
+            } catch (OptimisticLockingFailureException changedMeanwhile) {
+                // Someone saved this account first: read it again and apply the failure to that.
+                Optional<User> reloaded = userRepository.findById(user.getId());
+                if (reloaded.isEmpty()) {
+                    return;
+                }
+                current = reloaded.get();
+                continue;
+            }
+
+            // Audit the lock only once it is really stored.
+            if (lockedUntil != null) {
+                Map<String, Object> after = new LinkedHashMap<>();
+                after.put("lockedUntil", lockedUntil.toString());
+                auditService.record(AuditActor.system(), "ACCOUNT_LOCKED", "USER", String.valueOf(current.getId()),
+                        AuditOutcome.SUCCESS, null, after);
+            }
+            return;
+        }
     }
 
     /**

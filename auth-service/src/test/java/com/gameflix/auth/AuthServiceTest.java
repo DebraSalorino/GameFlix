@@ -66,7 +66,7 @@ class AuthServiceTest {
     @Mock
     private AuditService auditService;
 
-    /** The real class under test, built by hand from the three mocks. */
+    /** The real class under test, built by hand from the mocks, a fixed clock and the lockout settings. */
     private AuthService authService;
 
     /**
