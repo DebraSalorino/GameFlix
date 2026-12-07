@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- "Who's playing?" picker after sign-in, profile management page, and the selected profile in the navigation (run 10).
 - Accounts have up to five profiles (API): create, rename, delete, select; the token carries the selected profile (run 09).
 - Sign-in and registration are rate limited (15 per email and 30 per address in 15 minutes; 3 registrations per address per hour) with a "Too many attempts" page (run 08).
 - The account page can change the password (which signs out every device) and turn GameFlix news and offers on or off; registration has an unticked "Send me GameFlix news and offers" box (run 07).

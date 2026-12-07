@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- Profile management (docs/SPEC-R2.md section 8.2): rename and change the avatar of each
+     profile, delete one (after a confirmation page), create a new one. Auth's messages (for
+     example "An account can have up to five profiles") are shown under the form they belong to,
+     tied to the field with aria-describedby (section 8.4). No JavaScript. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Profiles')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 48rem">
+    <h1 class="h3 mb-3">Profiles</h1>
+    <p class="alert alert-success" role="status" th:if="${param.created != null}">Profile created.</p>
+    <p class="alert alert-success" role="status" th:if="${param.saved != null}">Profile saved.</p>
+    <p class="alert alert-success" role="status" th:if="${param.deleted != null}">Profile deleted.</p>
+    <p class="alert alert-danger" role="alert" th:if="${deleteError != null}" th:text="${deleteError}">You cannot delete your last profile</p>
+
+    <!-- One section per profile: its rename/avatar form and a link to the delete confirmation. -->
+    <section th:each="profile : ${profiles}" class="border rounded p-3 mb-3"
+             th:attr="aria-labelledby='profile-heading-' + ${profile.profileId}"
+             th:with="editing=${editProfileId != null and editProfileId == profile.profileId}">
+        <h2 class="h5 d-flex align-items-center gap-2" th:id="'profile-heading-' + ${profile.profileId}">
+            <span class="avatar" th:classappend="${profile.avatarId}" aria-hidden="true" th:text="${profile.initial()}">K</span>
+            <span th:text="${profile.name}">Kid</span>
+        </h2>
+        <form th:action="@{/account/profiles/{id}(id=${profile.profileId})}" method="post" novalidate>
+            <div class="mb-2">
+                <label class="form-label" th:for="'name-' + ${profile.profileId}">Name</label>
+                <input type="text" class="form-control" name="name" th:id="'name-' + ${profile.profileId}"
+                       th:value="${profile.name}" maxlength="30" required
+                       th:classappend="${editing} ? 'is-invalid'"
+                       th:attr="aria-describedby='edit-error-' + ${profile.profileId}">
+                <div class="invalid-feedback" role="alert" th:id="'edit-error-' + ${profile.profileId}"
+                     th:text="${editing} ? ${editError} : ''"></div>
+            </div>
+            <fieldset class="mb-2">
+                <legend class="form-label fs-6">Avatar</legend>
+                <div class="form-check form-check-inline" th:each="avatar : ${avatars}">
+                    <input class="form-check-input" type="radio" name="avatarId" th:value="${avatar}"
+                           th:id="${avatar} + '-' + ${profile.profileId}" th:checked="${avatar == profile.avatarId}">
+                    <label class="form-check-label" th:for="${avatar} + '-' + ${profile.profileId}">
+                        <span class="avatar avatar-sm" th:classappend="${avatar}" aria-hidden="true"></span>
+                        <span class="visually-hidden" th:text="${avatar}">avatar-1</span>
+                    </label>
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+            <a class="btn btn-link btn-sm text-danger" th:href="@{/account/profiles/{id}/delete(id=${profile.profileId})}">Delete</a>
+        </form>
+    </section>
+
+    <!-- Create a profile (up to five per account). -->
+    <section aria-labelledby="create-heading" class="border rounded p-3">
+        <h2 class="h5" id="create-heading">Add a profile</h2>
+        <form th:action="@{/account/profiles}" method="post" novalidate>
+            <div class="mb-2">
+                <label class="form-label" for="new-name">Name</label>
+                <input type="text" class="form-control" id="new-name" name="name" th:value="${name}"
+                       maxlength="30" required aria-describedby="new-name-help create-error"
+                       th:classappend="${createError != null} ? 'is-invalid'">
+                <div id="new-name-help" class="form-text">1 to 30 characters.</div>
+                <div id="create-error" class="invalid-feedback" role="alert" th:text="${createError}"></div>
+            </div>
+            <fieldset class="mb-2">
+                <legend class="form-label fs-6">Avatar</legend>
+                <div class="form-check form-check-inline" th:each="avatar, state : ${avatars}">
+                    <input class="form-check-input" type="radio" name="avatarId" th:value="${avatar}"
+                           th:id="'new-' + ${avatar}"
+                           th:checked="${avatarId != null ? avatar == avatarId : state.first}">
+                    <label class="form-check-label" th:for="'new-' + ${avatar}">
+                        <span class="avatar avatar-sm" th:classappend="${avatar}" aria-hidden="true"></span>
+                        <span class="visually-hidden" th:text="${avatar}">avatar-1</span>
+                    </label>
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary">Add profile</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

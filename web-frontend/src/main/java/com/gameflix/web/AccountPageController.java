@@ -129,6 +129,13 @@ public class AccountPageController {
         }
         // SECURITY: both tokens go straight into HttpOnly cookies; they are never put on a page.
         tokenCookie.write(response, tokens.accessToken(), tokens.refreshToken());
+
+        // Two or more profiles: ask "Who's playing?" first (docs/SPEC-R2.md section 8.2). With one,
+        // the token already carries it, so go straight home.
+        UserProfile me = authClient.me(tokens.accessToken());
+        if (me != null && me.profileCount() >= 2) {
+            return "redirect:/profiles";
+        }
         return "redirect:/";
     }
 

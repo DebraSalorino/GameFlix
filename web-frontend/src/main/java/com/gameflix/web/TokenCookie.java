@@ -82,6 +82,17 @@ public class TokenCookie {
     }
 
     /**
+     * Replaces only the access token, after a profile was selected (docs/SPEC-R2.md section 4.4);
+     * the refresh token stays the same.
+     *
+     * @param response    the response that will carry the Set-Cookie header
+     * @param accessToken the new access token
+     */
+    public void writeAccess(HttpServletResponse response, String accessToken) {
+        addCookie(response, ACCESS_COOKIE, accessToken, ACCESS_MAX_AGE_SECONDS);
+    }
+
+    /**
      * Makes a token refreshed during this request visible to {@link #read} until the request ends.
      *
      * @param request     the browser's request

@@ -13,6 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Unit tests for {@link ServiceErrorHandler} and {@link TokenCookie}: the 401 redirect, the error
@@ -24,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ServiceErrorHandlerTest {
 
     private final TokenCookie tokenCookie = new TokenCookie();
-    private final ServiceErrorHandler handler = new ServiceErrorHandler(tokenCookie);
+    // Run 10-profiles-pages: the handler also needs the profile check (for currentProfile).
+    private final ProfileCheck profileCheck = mock(ProfileCheck.class);
+    private final ServiceErrorHandler handler = new ServiceErrorHandler(tokenCookie, profileCheck);
 
     /**
      * Rule: any 401 from a service clears the cookies and redirects to /login?expired.

@@ -19,6 +19,20 @@
           crossorigin="anonymous">
     <style>
         .cover { aspect-ratio: 16 / 9; object-fit: cover; background: #dee2e6; }
+        /* Profile avatars (docs/SPEC-R2.md section 8.2): a coloured circle with the initial, no
+           image files. Each colour has at least 4.5:1 contrast with the white letter. */
+        .avatar { display: inline-flex; align-items: center; justify-content: center; width: 2rem;
+                  height: 2rem; border-radius: 50%; color: #fff; font-weight: 700; }
+        .avatar-sm { width: 1.5rem; height: 1.5rem; }
+        .avatar-lg { width: 4rem; height: 4rem; font-size: 1.75rem; }
+        .avatar-1 { background: #1d4ed8; }
+        .avatar-2 { background: #047857; }
+        .avatar-3 { background: #b91c1c; }
+        .avatar-4 { background: #7e22ce; }
+        .avatar-5 { background: #c2410c; }
+        .avatar-6 { background: #0f766e; }
+        .avatar-7 { background: #be185d; }
+        .avatar-8 { background: #374151; }
     </style>
 </head>
 
@@ -32,6 +46,14 @@
             <li class="nav-item"><a class="nav-link text-white" th:href="@{/plans}">Plans</a></li>
             <li class="nav-item" th:unless="${signedIn}"><a class="nav-link text-white" th:href="@{/register}">Register</a></li>
             <li class="nav-item" th:unless="${signedIn}"><a class="nav-link text-white" th:href="@{/login}">Sign in</a></li>
+            <!-- The selected profile (currentProfile comes from ServiceErrorHandler; run 10). -->
+            <li class="nav-item d-flex align-items-center text-white gap-2 me-2" th:if="${currentProfile != null}">
+                <span class="avatar" th:classappend="${currentProfile.avatarId}" aria-hidden="true"
+                      th:text="${currentProfile.initial()}">K</span>
+                <span th:text="${currentProfile.name}">Kid</span>
+            </li>
+            <li class="nav-item" th:if="${currentProfile != null}"><a class="nav-link text-white" th:href="@{/profiles}">Switch profile</a></li>
+            <li class="nav-item" th:if="${signedIn}"><a class="nav-link text-white" th:href="@{/account/profiles}">Profiles</a></li>
             <li class="nav-item" th:if="${signedIn}"><a class="nav-link text-white" th:href="@{/account}">Account</a></li>
             <li class="nav-item" th:if="${signedIn}">
                 <!-- Sign out is a POST form, so a link on another site cannot sign the user out. -->

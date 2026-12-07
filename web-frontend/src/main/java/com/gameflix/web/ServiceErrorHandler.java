@@ -1,5 +1,6 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.ProfileInfo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -33,10 +34,15 @@ public class ServiceErrorHandler {
     private static final Logger log = LoggerFactory.getLogger(ServiceErrorHandler.class);
 
     private final TokenCookie tokenCookie;
+    private final ProfileCheck profileCheck;
 
-    /** @param tokenCookie reads and clears the sign-in cookie */
-    public ServiceErrorHandler(TokenCookie tokenCookie) {
+    /**
+     * @param tokenCookie  reads and clears the sign-in cookie
+     * @param profileCheck finds the selected profile for the navigation bar (run 10)
+     */
+    public ServiceErrorHandler(TokenCookie tokenCookie, ProfileCheck profileCheck) {
         this.tokenCookie = tokenCookie;
+        this.profileCheck = profileCheck;
     }
 
     /**
@@ -51,6 +57,22 @@ public class ServiceErrorHandler {
     @ModelAttribute("signedIn")
     public boolean signedIn(HttpServletRequest request) {
         return tokenCookie.read(request) != null;
+    }
+
+    /**
+     * Adds {@code currentProfile} (name and avatar of the selected profile, or null) to every page,
+     * for the navigation bar (docs/SPEC-R2.md section 8.2).
+     *
+     * @param request the browser's request
+     * @return the selected profile, or null
+     */
+    @ModelAttribute("currentProfile")
+    public ProfileInfo currentProfile(HttpServletRequest request) {
+        // Only pages (GET) show a navigation bar; form posts end in a redirect, so skip the calls.
+        if (!"GET".equals(request.getMethod())) {
+            return null;
+        }
+        return profileCheck.selectedProfile(tokenCookie.read(request));
     }
 
     /**

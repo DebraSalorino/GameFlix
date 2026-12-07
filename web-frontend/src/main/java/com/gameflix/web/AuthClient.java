@@ -1,8 +1,11 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.ProfileInfo;
+import com.gameflix.web.dto.SelectedProfileToken;
 import com.gameflix.web.dto.TokenResult;
 import com.gameflix.web.dto.UserProfile;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -11,6 +14,7 @@ import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -178,5 +182,104 @@ public class AuthClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .body(UserProfile.class);
+    }
+
+    /**
+     * An account's profiles. {@code GET /api/v1/accounts/{accountId}/profiles} (docs/SPEC-R2.md 4.4).
+     *
+     * @param token     the access token
+     * @param accountId the account (the signed-in user's id)
+     * @return the profiles, oldest first
+     */
+    public List<ProfileInfo> listProfiles(String token, Long accountId) {
+        return restClient.get().uri("/api/v1/accounts/{accountId}/profiles", accountId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<ProfileInfo>>() { });
+    }
+
+    /**
+     * Creates a profile. {@code POST /api/v1/accounts/{accountId}/profiles}.
+     *
+     * @param token     the access token
+     * @param accountId the account
+     * @param name      the name typed in the form
+     * @param avatarId  the chosen avatar
+     * @throws org.springframework.web.client.HttpClientErrorException 400 (name or avatar) or 409 (a sixth)
+     */
+    public void createProfile(String token, Long accountId, String name, String avatarId) {
+        restClient.post().uri("/api/v1/accounts/{accountId}/profiles", accountId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(profileBody(name, avatarId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Renames a profile or changes its avatar. {@code PUT /api/v1/accounts/{accountId}/profiles/{profileId}}.
+     *
+     * @param token     the access token
+     * @param accountId the account
+     * @param profileId the profile
+     * @param name      the new name
+     * @param avatarId  the new avatar
+     * @throws org.springframework.web.client.HttpClientErrorException 400 or 404
+     */
+    public void updateProfile(String token, Long accountId, Long profileId, String name, String avatarId) {
+        restClient.put().uri("/api/v1/accounts/{accountId}/profiles/{profileId}", accountId, profileId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(profileBody(name, avatarId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Deletes a profile. {@code DELETE /api/v1/accounts/{accountId}/profiles/{profileId}}.
+     *
+     * @param token     the access token
+     * @param accountId the account
+     * @param profileId the profile
+     * @throws org.springframework.web.client.HttpClientErrorException 404 or 409 (the last profile)
+     */
+    public void deleteProfile(String token, Long accountId, Long profileId) {
+        restClient.delete().uri("/api/v1/accounts/{accountId}/profiles/{profileId}", accountId, profileId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Selects a profile for this sign-in. {@code POST .../profiles/{profileId}/select}.
+     *
+     * @param token        the access token
+     * @param accountId    the account
+     * @param profileId    the profile
+     * @param refreshToken the sign-in's refresh token (from the gf_refresh cookie)
+     * @return a new access token with {@code profileId}
+     * @throws org.springframework.web.client.HttpClientErrorException 401 (bad refresh token) or 404
+     */
+    public SelectedProfileToken selectProfile(String token, Long accountId, Long profileId, String refreshToken) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("refreshToken", refreshToken);
+        return restClient.post().uri("/api/v1/accounts/{accountId}/profiles/{profileId}/select", accountId, profileId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(SelectedProfileToken.class);
+    }
+
+    /**
+     * @param name     a profile name
+     * @param avatarId an avatar id
+     * @return the JSON body {@code {"name","avatarId"}}
+     */
+    private Map<String, String> profileBody(String name, String avatarId) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("name", name);
+        body.put("avatarId", avatarId);
+        return body;
     }
 }

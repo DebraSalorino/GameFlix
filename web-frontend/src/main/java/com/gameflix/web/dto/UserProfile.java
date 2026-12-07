@@ -17,8 +17,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * @param role     USER or ADMIN
  * @param region   US, EU or UK
  * @param marketingConsent whether the user currently agrees to marketing (docs/SPEC-R2.md 4.5)
+ * @param selectedProfileId the profile in the token, or null when none is selected (run 10)
+ * @param profileCount      how many profiles the account has (run 10)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record UserProfile(Long id, String username, String email, String role, String region,
-                          boolean marketingConsent) {
+                          boolean marketingConsent, Long selectedProfileId, long profileCount) {
 }

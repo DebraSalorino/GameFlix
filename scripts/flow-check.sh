@@ -344,6 +344,42 @@ check_password_change() {
 
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
+# Run 10: a second profile, the "Who's playing?" picker after sign-in, selecting it, deleting it.
+check_profiles() {
+  local html result kid_id password
+  # The password set by check_password_change, which runs just before.
+  password="flowcheck-new-pass"
+  html="$(page "$BASE/account/profiles" | text_of)"
+  expect_text "profiles page lists the first profile" "$html" "$USERNAME"
+  result="$(status_of -d "name=Kid&avatarId=avatar-3" "$BASE/account/profiles")"
+  expect_status "second profile created" "$result" "302" "/account/profiles?created"
+  # Sign out and in again: with two profiles, sign-in leads to the picker.
+  status_of -X POST "$BASE/logout" > /dev/null
+  result="$(status_of --data-urlencode "email=$EMAIL" -d "password=$password" "$BASE/login")"
+  expect_exact_status "sign in with two profiles goes to the picker" "$result" "302 -> $BASE/profiles"
+  html="$(page "$BASE/profiles")"
+  expect_text "picker heading" "$(printf '%s' "$html" | text_of)" "Who's playing?"
+  # Kid's id: the select form whose button contains "Kid".
+  kid_id="$(printf '%s' "$html" | tr -d '\n' | awk -v RS='<form' 'index($0, ">Kid<") { print }' \
+    | grep -o '/profiles/[0-9]*/select' | head -1 | grep -o '[0-9]*')"
+  result="$(status_of -X POST "$BASE/profiles/$kid_id/select")"
+  expect_exact_status "select Kid" "$result" "302 -> $BASE/"
+  html="$(page "$BASE/" | text_of)"
+  expect_text "navigation shows the selected profile" "$html" "Kid"
+  expect_text "navigation offers switching" "$html" "Switch profile"
+  html="$(page "$BASE/account/profiles/$kid_id/delete" | text_of)"
+  expect_text "delete confirmation" "$html" "This also deletes Kid's favorites and play history."
+  result="$(status_of -X POST "$BASE/account/profiles/$kid_id/delete")"
+  expect_status "Kid deleted" "$result" "302" "/account/profiles?deleted"
+  # The raw HTML: Kid's forms (their URLs contain Kid's id) must be gone.
+  html="$(page "$BASE/account/profiles")"
+  if [ -z "$kid_id" ] || printf '%s' "$html" | grep -qF -- "/profiles/$kid_id/"; then
+    fail "Kid no longer listed"
+  else
+    pass "Kid no longer listed"
+  fi
+}
+
 check_seed_lookup() {
   EMBER_ID="$(game_id "Ember Wastes Run")"
   STARFALL_ID="$(game_id "Starfall Cartographers")"
@@ -374,6 +410,7 @@ check_end_session
 check_refresh
 check_consent
 check_password_change
+check_profiles
 check_errors
 check_sign_out
 check_correlation

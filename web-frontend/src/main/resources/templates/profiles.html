@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- "Who's playing?" (docs/SPEC-R2.md section 8.2): one POST form per profile. Each button shows
+     the avatar (a coloured circle with the initial, CSS only) and the name. No JavaScript. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Who is playing')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 48rem">
+    <h1 class="h3 mb-4">Who's playing?</h1>
+    <ul class="list-unstyled d-flex flex-wrap gap-4">
+        <li th:each="profile : ${profiles}">
+            <!-- A form per profile: selecting changes the sign-in, so it is a POST, not a link. -->
+            <form th:action="@{/profiles/{id}/select(id=${profile.profileId})}" method="post">
+                <button type="submit" class="btn btn-outline-dark d-flex flex-column align-items-center p-3">
+                    <!-- aria-hidden: the name below already says who it is; the letter would repeat it. -->
+                    <span class="avatar avatar-lg" th:classappend="${profile.avatarId}" aria-hidden="true"
+                          th:text="${profile.initial()}">D</span>
+                    <span class="mt-2" th:text="${profile.name}">Debra</span>
+                </button>
+            </form>
+        </li>
+    </ul>
+    <a th:href="@{/account/profiles}">Manage profiles</a>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

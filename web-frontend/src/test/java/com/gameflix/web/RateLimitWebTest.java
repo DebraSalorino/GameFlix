@@ -50,9 +50,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // @WebMvcTest(AccountPageController.class): start only the web layer, with this one controller.
 @WebMvcTest(AccountPageController.class)
 // @Import: also create these beans in the slice (cookie helper, both interceptors, the limiter,
-// the configuration that registers the interceptors, the error advice and the fixed clock).
+// the configuration that registers the interceptors, the error advice and the fixed clock;
+// run 10: the profile check the error advice needs).
 @Import({TokenCookie.class, RefreshInterceptor.class, RateLimitInterceptor.class, RateLimiter.class,
-        WebConfig.class, ServiceErrorHandler.class, RateLimitWebTest.FixedClock.class})
+        WebConfig.class, ServiceErrorHandler.class, ProfileCheck.class, RateLimitWebTest.FixedClock.class})
 // @TestPropertySource: the SRS limits (15, 30, 3), stated here so the test does not depend on
 // the defaults in application.properties.
 @TestPropertySource(properties = {
