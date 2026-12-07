@@ -40,6 +40,7 @@ scripts/demo-reset.sh
 | 13-favorites | done: per-profile favorites (API, buttons, Favorites page) | `work/done/13-favorites/result.md`, `docs/evidence/run-13-favorites.txt` |
 | 14-play-history | done: play history and History page, "Popular on GameFlix", profile delete also deletes its library in Catalog | `work/done/14-play-history/result.md`, `docs/evidence/run-14-play-history.txt` |
 | 15-subscription-states | done: lifecycle statuses, invoices, cancel at period end, billing history | `work/done/15-subscription-states/result.md`, `docs/evidence/run-15-subscription-states.txt` |
+| 16-renewal-and-grace | done: lifecycle job (renewal, grace, past due, expiry), recovery, grace banner, demo time travel | `work/done/16-renewal-and-grace/result.md`, `docs/evidence/run-16-renewal-and-grace.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -81,6 +82,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
+- Run 16: try the grace banner and `/account/payment` in a browser; the demo uses `scripts/demo-time-travel.sh <username> renew-due` and `grace-over` (D-95 sets the job to 5 s locally).
 - Run 13: try the favorite buttons and `/favorites` in a browser, with a keyboard and a screen reader.
 - Run 11: run `scripts/demo-reset.sh` once after pulling (and within ten days before recording) so Hollow Crown of Vael shows "Moves to Premium on …"; an older volume makes that flow check fail.
 - Run 10: look at `/profiles` and `/account/profiles` in a browser (layout, keyboard use, screen reader reads the avatars as colours).

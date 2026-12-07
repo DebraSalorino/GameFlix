@@ -1,0 +1,45 @@
+Run 16-renewal-and-grace evidence. 2026-12-07 16:16 EST.
+
+$ SELECT kind, outcome, COUNT(*) FROM subscription.invoice GROUP BY kind, outcome
+kind	outcome	COUNT(*)
+INITIAL	PAID	7
+RENEWAL	FAILED	3
+RENEWAL	PAID	5
+
+$ scripts/flow-check.sh (renewal and grace checks, from the full verify)
+PASS payment method set to failing: 302 -> http://localhost:8081/account?paymentMethodSaved
+PASS grace banner: found "Your last payment failed. Your access ends on"
+PASS still playing during grace: found "Now playing Lantern Moth Puzzleworks"
+PASS past due after grace: found "PAST_DUE"
+PASS play denied when past due: found "Subscribe to play this game."
+PASS payment recovered: 302 -> http://localhost:8081/account?recovered
+PASS playing again after paying: found "Now playing Ember Wastes Run"
+
+$ work/active/16-renewal-and-grace/acceptance.sh
+PASS demo: scripts/demo-time-travel.sh exists
+PASS demo: scripts/demo-time-travel.sh is executable
+PASS demo: scripts/demo-time-travel.sh says "demo tool" in its first 15 lines
+PASS demo: README.md mentions demo-time-travel
+PASS records: docs/adr/ADR-007 exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/LifecycleJob.java exists
+PASS contract: LifecycleJob calls processDue
+PASS contract: subscription-service/src/main/resources/application.properties uses GAMEFLIX_JOBS_INTERVAL_SECONDS
+PASS contract: the interval setting has a comment line above it
+PASS AC-5: web-frontend/src/main/resources/templates/payment.html exists
+PASS AC-5: payment.html has a <main> landmark
+PASS AC-5: payment.html has no <script>
+PASS records: docs/walkthroughs/renewal-and-grace.md exists
+PASS AC-6: scripts/demo-time-travel.sh refuses another Compose project (exit 1, nothing changed)
+PASS AC-6: the script refuses a container whose Compose folder is not this one
+PASS demo: scripts/demo-time-travel.sh refuses a username with a quote (exit 1)
+PASS live AC-3: PUT /api/v1/subscriptions/current/simulated-payment-method without a token is 401
+TOTAL: 17 passed, 0 failed, 0 skipped
+
+$ scripts/verify.sh (summary)
+== 1/4 MySQL for the auth integration tests ==
+== 2/4 Tests: compile, unit tests, integration tests, package ==
+== 3/4 Build the JARs and start the whole stack ==
+== 4/4 End-to-end flow check ==
+TOTAL: 101 passed, 0 failed
+VERIFY FULL: PASS
+Tests: tests 0 failures 0 errors 0 skipped 0 {}

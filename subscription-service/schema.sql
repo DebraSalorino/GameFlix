@@ -39,6 +39,7 @@ CREATE TABLE `subscription` (
   `canceled_at` datetime(6) DEFAULT NULL,
   `grace_started_at` datetime(6) DEFAULT NULL,
   `payment_method_status` varchar(20) NOT NULL DEFAULT 'OK',
+  `version` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `FK8lkqdq029r91j37wwfkc4k5ci` (`plan_id`),
   CONSTRAINT `FK8lkqdq029r91j37wwfkc4k5ci` FOREIGN KEY (`plan_id`) REFERENCES `plan` (`id`)
