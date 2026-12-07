@@ -17,3 +17,13 @@
    the files were checked (they compiled except for the contract's symbols, acceptance 5 of 12)
    and committed before the code (6b1c88b). The existing 409 checkout test changed its expected
    text on purpose, as the idea requires.
+8. **Check of the stopped subagent (Debra's request after P-08).** The subagent Debra's pause
+   stopped was the run 15 acceptance-test writer. Its output was checked for completeness before
+   any production code: every item of its brief has tests (13 new `grantsAccess`/session tests in
+   `EntitlementServiceTest`, 12 new tests in `SubscriptionServiceTest` including the changed 409
+   text, 5 in `SubscriptionStatesControllerTest`, 5 in `AccountCancelPagesTest`, 5 in
+   `AccountCancelWebTest`, the fixture update in `CatalogPageControllerTest`); every test has its
+   Rule (or SECURITY), Sends and Expects lines; `acceptance.sh` has all 7 checks, its TOTAL line
+   and exit code; no file was cut off (test-compile errors were only the contract's missing
+   symbols). It was judged complete, so it was kept rather than redone; all of it passes against
+   the implementation. Only its final report to the builder was missing.

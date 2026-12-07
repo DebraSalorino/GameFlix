@@ -36,6 +36,9 @@ CREATE TABLE `subscription` (
   `user_id` bigint NOT NULL,
   `withdrawal_acknowledged_at` datetime(6) NOT NULL,
   `plan_id` bigint NOT NULL,
+  `canceled_at` datetime(6) DEFAULT NULL,
+  `grace_started_at` datetime(6) DEFAULT NULL,
+  `payment_method_status` varchar(20) NOT NULL DEFAULT 'OK',
   PRIMARY KEY (`id`),
   KEY `FK8lkqdq029r91j37wwfkc4k5ci` (`plan_id`),
   CONSTRAINT `FK8lkqdq029r91j37wwfkc4k5ci` FOREIGN KEY (`plan_id`) REFERENCES `plan` (`id`)
@@ -69,6 +72,22 @@ CREATE TABLE `audit_log` (
   `after_json` text,
   PRIMARY KEY (`id`),
   KEY `ix_audit_log_occurred_at` (`occurred_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+;
+
+CREATE TABLE `invoice` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `subscription_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `kind` varchar(20) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `currency_code` varchar(3) NOT NULL,
+  `outcome` varchar(20) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_invoice_user` (`user_id`),
+  KEY `fk_invoice_subscription` (`subscription_id`),
+  CONSTRAINT `fk_invoice_subscription` FOREIGN KEY (`subscription_id`) REFERENCES `subscription` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 
