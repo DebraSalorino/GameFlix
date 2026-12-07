@@ -506,7 +506,7 @@ public class GameService {
      * @param now  the current moment
      * @return the summary
      */
-    private GameSummaryResponse toSummary(Game game, Instant now) {
+    GameSummaryResponse toSummary(Game game, Instant now) {
         return new GameSummaryResponse(
                 game.getId(),
                 game.getTitle(),

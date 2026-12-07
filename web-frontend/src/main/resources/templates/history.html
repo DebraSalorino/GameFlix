@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- The selected profile's play history (docs/SPEC-R2.md section 8.2), most recently played
+     first. A game that has left the catalog keeps its place; only its cover is greyed and the
+     text says so. No JavaScript. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('History')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="h3 mb-3">History</h1>
+    <p th:if="${#lists.isEmpty(history)}">Nothing played yet.</p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(history)}">
+        <div class="col" th:each="entry : ${history}">
+            <article class="card h-100" th:classappend="${!entry.available} ? 'border-secondary bg-light'">
+                <img class="card-img-top cover" th:classappend="${!entry.available} ? 'opacity-50'"
+                     th:src="${entry.coverImage}" th:alt="'Cover of ' + ${entry.title}">
+                <div class="card-body">
+                    <h2 class="h5 card-title">
+                        <a th:if="${entry.available}" th:href="@{/games/{id}(id=${entry.gameId})}" th:text="${entry.title}">Title</a>
+                        <span th:unless="${entry.available}" th:text="${entry.title}">Title</span>
+                    </h2>
+                    <p class="fw-bold" th:unless="${entry.available}">No longer available</p>
+                    <!-- #temporals formats the time in UTC as "Dec 7, 2026". -->
+                    <p class="mb-1" th:text="'Last played ' + ${#temporals.format(entry.lastPlayedAt, 'MMM d, yyyy', 'UTC')}">Last played Dec 7, 2026</p>
+                    <p class="mb-0" th:text="${entry.playCount == 1} ? 'Played once' : 'Played ' + ${entry.playCount} + ' times'">Played 2 times</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

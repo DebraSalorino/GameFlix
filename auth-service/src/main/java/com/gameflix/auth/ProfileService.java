@@ -48,6 +48,7 @@ public class ProfileService {
     private final TokenService tokenService;
     private final AuditService auditService;
     private final Clock clock;
+    private final CatalogClient catalogClient;
 
     /**
      * @param profileRepository   stores profiles
@@ -56,16 +57,18 @@ public class ProfileService {
      * @param tokenService        signs the access token with {@code profileId}
      * @param auditService        records deleted profiles
      * @param clock               the time source
+     * @param catalogClient       deletes a profile's library in Catalog first (run 14)
      */
     public ProfileService(ProfileRepository profileRepository, UserRepository userRepository,
                           RefreshTokenService refreshTokenService, TokenService tokenService,
-                          AuditService auditService, Clock clock) {
+                          AuditService auditService, Clock clock, CatalogClient catalogClient) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.refreshTokenService = refreshTokenService;
         this.tokenService = tokenService;
         this.auditService = auditService;
         this.clock = clock;
+        this.catalogClient = catalogClient;
     }
 
     /**
@@ -177,10 +180,12 @@ public class ProfileService {
      * @param accountId  the account in the path
      * @param callerId   the token's user id
      * @param callerRole the token's role (for the audit row)
-     * @param profileId  the profile
+     * @param profileId   the profile
+     * @param accessToken the caller's own token, forwarded to Catalog (run 14)
+     * @throws CatalogUnavailableException if Catalog cannot delete the library (→ 503; nothing deleted)
      */
     @Transactional
-    public void delete(Long accountId, Long callerId, String callerRole, Long profileId) {
+    public void delete(Long accountId, Long callerId, String callerRole, Long profileId, String accessToken) {
         requireOwnAccount(accountId, callerId);
 
         // Lock the account row so two parallel deletes cannot remove the last two together.
@@ -189,6 +194,10 @@ public class ProfileService {
         if (profileRepository.countByUserId(accountId) <= 1) {
             throw new ProfileException(HttpStatus.CONFLICT, "You cannot delete your last profile");
         }
+
+        // Catalog first: the profile's favorites and play history (SPEC-R2 4.4, REQ-ACC-035). If
+        // this throws, nothing below runs and the transaction changes nothing.
+        catalogClient.deleteProfileLibrary(accessToken, profileId);
 
         // Sign-ins that had chosen this profile go back to "no profile selected".
         refreshTokenService.clearSelectedProfile(accountId, profileId);

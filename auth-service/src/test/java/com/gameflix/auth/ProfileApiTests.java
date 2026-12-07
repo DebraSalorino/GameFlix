@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -68,6 +73,11 @@ class ProfileApiTests {
     private final AuditLogRepository auditLogRepository;
     private final JdbcTemplate jdbcTemplate;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
+
+    // @MockitoBean (run 14): a Mockito stand-in for the Catalog client, so deleting a profile does
+    // not need a running Catalog Service. Nothing stubbed: deleteProfileLibrary then does nothing.
+    @MockitoBean
+    private CatalogClient catalogClient;
 
     /**
      * Receives the objects the tests need from the running application.
@@ -241,6 +251,52 @@ class ProfileApiTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("You cannot delete your last profile"));
         assertEquals(1L, profileRepository.countByUserId(accountId));
+    }
+
+    /**
+     * Run 14 (spec.md AC-4; idea.md "Behavior" 5). Rule: Auth asks Catalog to delete the
+     * profile's library first, forwarding the user's own access token.
+     * Sends: POST "Kid"; DELETE .../{kid} with the user's token.
+     * Expects: 204; catalogClient.deleteProfileLibrary(that token, kid's id) called once.
+     */
+    @Test
+    void delete_forwardsUsersTokenToCatalog() throws Exception {
+        long accountId = registerUser(USERNAME, EMAIL);
+        String token = accessToken(loginBody(EMAIL));
+        long kidId = createProfile(accountId, token, "Kid", "avatar-3");
+
+        mockMvc.perform(delete(profilesPath(accountId) + "/" + kidId).header("Authorization", "Bearer " + token))
+                .andDo(print())
+                .andExpect(status().isNoContent());
+
+        verify(catalogClient).deleteProfileLibrary(token, kidId);
+    }
+
+    /**
+     * Run 14 (spec.md AC-4; idea.md "Behavior" 5). Rule: when Catalog is unreachable the profile
+     * delete answers 503 and the profile is not deleted.
+     * Sends: POST "Kid"; DELETE .../{kid} while deleteProfileLibrary throws
+     * CatalogUnavailableException; then GET the profile list.
+     * Expects: 503 {"message":"Profiles cannot be deleted right now. Please try again later."};
+     * the list still has two profiles.
+     */
+    @Test
+    void delete_catalogUnavailable_503_profileKept() throws Exception {
+        long accountId = registerUser(USERNAME, EMAIL);
+        String token = accessToken(loginBody(EMAIL));
+        long kidId = createProfile(accountId, token, "Kid", "avatar-3");
+        doThrow(new CatalogUnavailableException()).when(catalogClient).deleteProfileLibrary(anyString(), anyLong());
+
+        mockMvc.perform(delete(profilesPath(accountId) + "/" + kidId).header("Authorization", "Bearer " + token))
+                .andDo(print())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Profiles cannot be deleted right now. Please try again later."));
+
+        mockMvc.perform(get(profilesPath(accountId)).header("Authorization", "Bearer " + token))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+        assertEquals(2L, profileRepository.countByUserId(accountId));
     }
 
     // ------------------------------------------------------------------ AC-5 ownership

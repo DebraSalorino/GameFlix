@@ -50,6 +50,16 @@
         <a th:href="@{/}">Clear filters</a>
     </section>
 
+    <!-- When nothing matched: popular games (REQ-CAT-019; run 14). -->
+    <section th:if="${games.content.isEmpty() and !#lists.isEmpty(popular)}" aria-labelledby="popular-heading" class="mt-4">
+        <h2 class="h5" id="popular-heading">Popular on GameFlix</h2>
+        <ul>
+            <li th:each="game : ${popular}">
+                <a th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
+            </li>
+        </ul>
+    </section>
+
     <!-- The grid of games. -->
     <section th:unless="${games.content.isEmpty()}" aria-label="Games">
         <p class="text-muted" th:text="${games.totalElements} + ' games'">10 games</p>

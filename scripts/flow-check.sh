@@ -417,6 +417,17 @@ check_favorites() {
   expect_text "favorites page empty again" "$html" "No favorites yet."
 }
 
+# Run 14: the profile's play history page renders (Subscription records plays from run 18), and a
+# search that finds nothing offers popular games.
+check_history_and_popular() {
+  local html result
+  # 200 itself proves the page rendered (no redirect to /login or /profiles).
+  result="$(status_of "$BASE/history")"
+  expect_exact_status "history page" "$result" "200 -> "
+  html="$(page "$BASE/?q=xyz" | text_of)"
+  expect_text "no results offer popular games" "$html" "Popular on GameFlix"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -447,6 +458,7 @@ check_game_by_plan
 check_play
 check_end_session
 check_favorites
+check_history_and_popular
 check_refresh
 check_consent
 check_password_change

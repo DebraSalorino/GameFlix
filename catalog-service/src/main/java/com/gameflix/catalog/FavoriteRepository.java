@@ -1,6 +1,9 @@
 package com.gameflix.catalog;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -21,4 +24,16 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Favorite.Key
      * @return the favorites, newest first
      */
     List<Favorite> findByUserIdAndIdProfileIdOrderByCreatedAtDesc(Long userId, Long profileId);
+
+    /**
+     * Deletes one profile's favorites, only within one account (docs/SPEC-R2.md section 6.5).
+     *
+     * @param userId    the account
+     * @param profileId the profile
+     * @return how many rows were deleted
+     */
+    // @Modifying: this query changes rows. @Query: the JPQL written out.
+    @Modifying
+    @Query("DELETE FROM Favorite f WHERE f.userId = :userId AND f.id.profileId = :profileId")
+    int deleteByUserAndProfile(@Param("userId") Long userId, @Param("profileId") Long profileId);
 }

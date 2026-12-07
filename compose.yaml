@@ -61,6 +61,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       # The key's id, written as "kid" in token headers (SPEC-R2 3.3, docs/RUNBOOK.md).
       JWT_KEY_ID: ${JWT_KEY_ID:-k1}
+      # Catalog, called before a profile is deleted (SPEC-R2 4.4). No depends_on: Auth starts
+      # without Catalog and answers 503 to a profile delete while Catalog is down.
+      CATALOG_BASE_URL: http://catalog-service:8082
       # The administrator account created at first start (SPEC section 5).
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}

@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Play history per profile with a History page; "Popular on GameFlix" when a search finds nothing; deleting a profile also deletes its favorites and history (run 14).
 - Favorites per profile: buttons on the catalog and game pages, and a Favorites page (run 13).
 - Catalog search tolerates typos and matches word starts, best matches first (run 12).
 - A game's tier can change on a scheduled date; the game page shows "Moves to {plan} on {date}" (run 11).

@@ -58,6 +58,11 @@ class AdminPathSecurityTest {
     @MockitoBean
     private GameService gameService;
 
+    // @MockitoBean: run 14 lets GameController serve /games/popular from PlayHistoryService, so
+    // the web slice needs a stand-in for it too (it is never called here).
+    @MockitoBean
+    private PlayHistoryService playHistoryService;
+
     private final MockMvc mockMvc;
     private final SecretKey jwtSecretKey;
 

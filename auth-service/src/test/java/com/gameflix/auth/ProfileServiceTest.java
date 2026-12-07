@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -26,10 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -73,6 +77,10 @@ class ProfileServiceTest {
     @Mock
     private AuditService auditService;
 
+    // Run 14: the Catalog client that deletes a profile's library before the profile itself.
+    @Mock
+    private CatalogClient catalogClient;
+
     private ProfileService service;
 
     /** The account (id 7). */
@@ -100,7 +108,7 @@ class ProfileServiceTest {
         lenient().when(profileRepository.saveAndFlush(any(Profile.class))).thenAnswer(invocation -> storeAs41(invocation.getArgument(0)));
 
         service = new ProfileService(profileRepository, userRepository, refreshTokenService, tokenService, auditService,
-                Clock.fixed(T0, ZoneOffset.UTC));
+                Clock.fixed(T0, ZoneOffset.UTC), catalogClient);
     }
 
     // ------------------------------------------------------------------ AC-2 create
@@ -225,7 +233,7 @@ class ProfileServiceTest {
         lenient().when(profileRepository.countByUserId(7L)).thenReturn(1L);
 
         ProfileException error = assertThrows(ProfileException.class,
-                () -> service.delete(7L, 7L, "USER", 40L));
+                () -> service.delete(7L, 7L, "USER", 40L, "T"));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatus());
         assertEquals(LAST_ONE, error.getMessage());
@@ -247,7 +255,7 @@ class ProfileServiceTest {
         lenient().when(profileRepository.findByIdAndUserId(41L, 7L)).thenReturn(Optional.of(kid));
         lenient().when(profileRepository.countByUserId(7L)).thenReturn(2L);
 
-        service.delete(7L, 7L, "USER", 41L);
+        service.delete(7L, 7L, "USER", 41L, "T");
 
         assertTrue(anyDeleteCalled(), "the profile must be deleted");
         verify(refreshTokenService).clearSelectedProfile(7L, 41L);
@@ -258,6 +266,92 @@ class ProfileServiceTest {
                 eq(AuditOutcome.SUCCESS), before.capture(), any());
         assertEquals(7L, actor.getValue().userId());
         assertEquals("Kid", before.getValue().get("name"));
+    }
+
+    // ------------------------------------------------------------------ run 14: library first
+
+    /**
+     * Run 14 (spec.md AC-4; idea.md "Behavior" 5; REQ-ACC-035). Rule: deleting a profile first
+     * asks Catalog to delete its library, with the user's own token, and only then deletes the
+     * profile.
+     * Sends: delete(7, 7, "USER", 41, "T") when the account has two profiles and 41 is "Kid".
+     * Expects: catalogClient.deleteProfileLibrary("T", 41) called before
+     * refreshTokenService.clearSelectedProfile(7, 41) and before profileRepository.delete(kid).
+     *
+     * @throws Exception if the profile id cannot be set by reflection
+     */
+    @Test
+    void delete_callsCatalogFirst_withTheUsersToken() throws Exception {
+        Profile kid = profile(41L, "Kid", "avatar-3");
+        lenient().when(profileRepository.findByIdAndUserId(41L, 7L)).thenReturn(Optional.of(kid));
+        lenient().when(profileRepository.countByUserId(7L)).thenReturn(2L);
+
+        service.delete(7L, 7L, "USER", 41L, "T");
+
+        InOrder order = inOrder(catalogClient, refreshTokenService, profileRepository);
+        order.verify(catalogClient).deleteProfileLibrary("T", 41L);
+        order.verify(refreshTokenService).clearSelectedProfile(7L, 41L);
+        order.verify(profileRepository).delete(kid);
+    }
+
+    /**
+     * Run 14 (spec.md AC-4; idea.md "Behavior" 5). Rule: when Catalog cannot delete the library,
+     * nothing is deleted in Auth: the profile, its sign-ins and the audit log stay as they were.
+     * Sends: delete(7, 7, "USER", 41, "T") when deleteProfileLibrary throws
+     * CatalogUnavailableException.
+     * Expects: CatalogUnavailableException propagates; no profile delete, no
+     * clearSelectedProfile, no audit record.
+     *
+     * @throws Exception if the profile id cannot be set by reflection
+     */
+    @Test
+    void delete_catalogUnavailable_deletesNothing() throws Exception {
+        Profile kid = profile(41L, "Kid", "avatar-3");
+        lenient().when(profileRepository.findByIdAndUserId(41L, 7L)).thenReturn(Optional.of(kid));
+        lenient().when(profileRepository.countByUserId(7L)).thenReturn(2L);
+        doThrow(new CatalogUnavailableException()).when(catalogClient).deleteProfileLibrary("T", 41L);
+
+        assertThrows(CatalogUnavailableException.class, () -> service.delete(7L, 7L, "USER", 41L, "T"));
+
+        assertFalse(anyDeleteCalled(), "the profile must stay when Catalog fails");
+        verify(refreshTokenService, never()).clearSelectedProfile(any(), any());
+        verifyNoInteractions(auditService);
+    }
+
+    /**
+     * Run 14 (spec.md contract, ProfileService.delete). Rule: the last-profile check comes before
+     * Catalog, so a refused delete never touches the library.
+     * Sends: delete(7, 7, "USER", 40, "T") when profile 40 is the account's only profile.
+     * Expects: ProfileException 409; Catalog never called.
+     *
+     * @throws Exception if the profile id cannot be set by reflection
+     */
+    @Test
+    void delete_lastProfile_doesNotCallCatalog() throws Exception {
+        Profile only = profile(40L, "debra_s", "avatar-1");
+        lenient().when(profileRepository.findByIdAndUserId(40L, 7L)).thenReturn(Optional.of(only));
+        lenient().when(profileRepository.countByUserId(7L)).thenReturn(1L);
+
+        ProfileException error = assertThrows(ProfileException.class,
+                () -> service.delete(7L, 7L, "USER", 40L, "T"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verifyNoInteractions(catalogClient);
+    }
+
+    /**
+     * Run 14 (spec.md contract, ProfileService.delete). Rule: the own-account check comes before
+     * Catalog, so another user can never trigger a library delete.
+     * Sends: delete(7, 8, "USER", 41, "T"): caller 8 on account 7.
+     * Expects: ProfileException 403; Catalog never called.
+     */
+    @Test
+    void delete_otherAccount_doesNotCallCatalog() {
+        ProfileException error = assertThrows(ProfileException.class,
+                () -> service.delete(7L, 8L, "USER", 41L, "T"));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+        verifyNoInteractions(catalogClient);
     }
 
     // ------------------------------------------------------------------ AC-5 ownership
@@ -274,7 +368,7 @@ class ProfileServiceTest {
         ProfileException onCreate = assertThrows(ProfileException.class,
                 () -> service.create(7L, 8L, new ProfileRequest("Kid", "avatar-3")));
         ProfileException onDelete = assertThrows(ProfileException.class,
-                () -> service.delete(7L, 8L, "USER", 41L));
+                () -> service.delete(7L, 8L, "USER", 41L, "T"));
 
         for (ProfileException error : List.of(onList, onCreate, onDelete)) {
             assertEquals(HttpStatus.FORBIDDEN, error.getStatus());

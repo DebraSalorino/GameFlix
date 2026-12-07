@@ -36,8 +36,8 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     public static final String SOURCE_IP_ATTRIBUTE = "gameflix.sourceIp";
 
     // The header names (docs/SPEC-R2.md section 3.2).
-    static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
-    static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
+    public static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
+    public static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
 
     // SECURITY: an incoming id is kept only if it is short and plain (letters, digits, hyphens),
     // so a caller cannot put line breaks or markup into the audit log through this header.

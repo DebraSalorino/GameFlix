@@ -3,6 +3,8 @@ package com.gameflix.web;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
+import com.gameflix.web.dto.GameSummary;
+import com.gameflix.web.dto.PlayedGame;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -118,6 +120,30 @@ public class CatalogClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    /**
+     * The selected profile's play history, most recently played first. {@code GET /api/v1/play-history}.
+     *
+     * @param token the access token (it must carry a profile)
+     * @return the history
+     */
+    public List<PlayedGame> listHistory(String token) {
+        return restClient.get().uri("/api/v1/play-history")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<PlayedGame>>() { });
+    }
+
+    /**
+     * "Popular on GameFlix": up to four games. {@code GET /api/v1/games/popular} (public).
+     *
+     * @return the games
+     */
+    public List<GameSummary> popularGames() {
+        return restClient.get().uri("/api/v1/games/popular")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<GameSummary>>() { });
     }
 
     /**

@@ -4,6 +4,7 @@ import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
+import com.gameflix.web.dto.GameSummary;
 import com.gameflix.web.dto.PlanInfo;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -122,6 +123,18 @@ public class CatalogPageController {
         // after adding or removing, come back to this same page with the same filters.
         addFavoriteModel(tokenCookie.read(request), model);
         model.addAttribute("returnTo", returnTo(request));
+
+        // Nothing matched: offer popular games instead (REQ-CAT-019). They are an extra, so a
+        // failure just leaves them out.
+        List<GameSummary> popular = new ArrayList<>();
+        if (games.content().isEmpty()) {
+            try {
+                popular = catalogClient.popularGames();
+            } catch (RestClientException popularUnavailable) {
+                log.warn("Popular games could not be loaded: {}", popularUnavailable.getMessage());
+            }
+        }
+        model.addAttribute("popular", popular);
 
         model.addAttribute("games", games);
         model.addAttribute("genres", genres);

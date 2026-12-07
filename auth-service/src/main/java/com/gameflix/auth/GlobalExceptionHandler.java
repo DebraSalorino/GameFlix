@@ -172,4 +172,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleProfile(ProfileException ex) {
         return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getMessage()));
     }
+
+    /**
+     * Catalog could not delete a profile's library, so the profile was kept (docs/SPEC-R2.md 4.4).
+     *
+     * @param ex the failure
+     * @return 503 with {@code {"message":"Profiles cannot be deleted right now. Please try again later."}}
+     */
+    @ExceptionHandler(CatalogUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleCatalogUnavailable(CatalogUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ErrorResponse(ex.getMessage()));
+    }
 }

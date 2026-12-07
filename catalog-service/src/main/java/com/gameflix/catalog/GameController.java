@@ -4,6 +4,7 @@ import com.gameflix.catalog.dto.AccessRulesResponse;
 import com.gameflix.catalog.dto.GameDetailResponse;
 import com.gameflix.catalog.dto.GamePageResponse;
 import com.gameflix.catalog.dto.GameSearchParams;
+import com.gameflix.catalog.dto.GameSummaryResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -30,10 +31,26 @@ import java.util.List;
 public class GameController {
 
     private final GameService gameService;
+    private final PlayHistoryService playHistoryService;
 
-    /** @param gameService the catalog rules */
-    public GameController(GameService gameService) {
+    /**
+     * @param gameService        the catalog rules
+     * @param playHistoryService "Popular on GameFlix" (run 14)
+     */
+    public GameController(GameService gameService, PlayHistoryService playHistoryService) {
         this.gameService = gameService;
+        this.playHistoryService = playHistoryService;
+    }
+
+    /**
+     * "Popular on GameFlix": up to four visible games with the most plays (public; REQ-CAT-019).
+     * A fixed path wins over {@code /games/{gameId}}, so "popular" is never read as an id.
+     *
+     * @return 200 up to four summaries
+     */
+    @GetMapping("/games/popular")
+    public List<GameSummaryResponse> popular() {
+        return playHistoryService.popular();
     }
 
     /**

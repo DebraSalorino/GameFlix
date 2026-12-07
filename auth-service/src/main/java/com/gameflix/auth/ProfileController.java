@@ -98,7 +98,8 @@ public class ProfileController {
     @DeleteMapping("/{profileId}")
     public ResponseEntity<Void> delete(@PathVariable Long accountId, @PathVariable Long profileId,
                                        @AuthenticationPrincipal Jwt jwt) {
-        profileService.delete(accountId, callerId(jwt), callerRole(jwt), profileId);
+        // The user's own token goes on to Catalog, which deletes the profile's library first.
+        profileService.delete(accountId, callerId(jwt), callerRole(jwt), profileId, jwt.getTokenValue());
         return ResponseEntity.noContent().build();
     }
 
