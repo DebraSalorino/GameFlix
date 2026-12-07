@@ -31,6 +31,7 @@ scripts/demo-reset.sh
 | 04-key-ids-and-service-token | done: `kid` header and two-key `KeyIdJwtDecoder` (rotation in `docs/RUNBOOK.md`); 60-second SERVICE token, accepted only on `/api/v1/internal/**`; `CurrentUser.profileId`; jobs switch | `work/done/04-key-ids-and-service-token/result.md`, `docs/evidence/run-04-key-ids-and-service-token.txt` |
 | 05-lockout | done: 10 wrong passwords in 15 minutes lock an account for 30 minutes (generic 401 on both logins, one bcrypt check always); ACCOUNT_LOCKED audit row; optimistic locking stops parallel logins from losing counts | `work/done/05-lockout/result.md`, `docs/evidence/run-05-lockout.txt` |
 | 06-refresh-tokens | done: 7-day rotating refresh tokens (hash stored, reuse revokes the family), `/api/v1/auth/refresh` and `/logout`; frontend `gf_token` (840 s) + `gf_refresh` with a refresh interceptor | `work/done/06-refresh-tokens/result.md`, `docs/evidence/run-06-refresh-tokens.txt` |
+| 07-password-and-consent | done: password change (signs out every device), marketing consent at registration and on the account page, audited | `work/done/07-password-and-consent/result.md`, `docs/evidence/run-07-password-and-consent.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

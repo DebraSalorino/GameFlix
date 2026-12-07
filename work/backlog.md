@@ -13,7 +13,7 @@ numbers below point into it.
 | 04 | 04-key-ids-and-service-token | Signing-key ids, `profileId` in `CurrentUser`, the SERVICE role, the jobs switch | 3.3 to 3.6 | 01 | done |
 | 05 | 05-lockout | Lock an account after ten failed logins | 4.2 | 02, 03 | done |
 | 06 | 06-refresh-tokens | Rotating refresh tokens and the two sign-in cookies | 4.3, 8.1 | 02 | done |
-| 07 | 07-password-and-consent | Change password; marketing consent | 4.3, 4.5 | 03, 06 | active |
+| 07 | 07-password-and-consent | Change password; marketing consent | 4.3, 4.5 | 03, 06 | done |
 | 08 | 08-rate-limiting | Login and registration limits in the frontend | 5 | 01 | queued |
 | 09 | 09-profiles-api | Up to five profiles per account; `profileId` in the token | 4.4 | 03, 04, 06 | queued |
 | 10 | 10-profiles-pages | "Who's playing?" picker and profile management pages | 8.2 | 09 | queued |
