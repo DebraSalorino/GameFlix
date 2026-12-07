@@ -713,4 +713,24 @@ class AuthApiTests {
     private String loginJson(String email, String password) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
     }
+
+    /**
+     * Run 06 review finding 3. Rule (SPEC-R2 4.3): refresh answers 401 "Please sign in again" for
+     * anything else, and logout is 204 always, even with an empty or unreadable body.
+     * Sends: refresh with no body and with broken JSON; logout with no body and with broken JSON.
+     * Expects: 401 with exactly {"message":"Please sign in again"} twice; 204 twice.
+     */
+    @Test
+    void refreshAndLogout_withEmptyOrBrokenBody_keepTheirContract() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content("{broken"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("{\"message\":\"Please sign in again\"}"));
+        mockMvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content("{broken"))
+                .andExpect(status().isNoContent());
+    }
 }

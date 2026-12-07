@@ -31,6 +31,8 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(refreshInterceptor);
+        // Not on /error: a refresh that already failed for this request must not be tried again
+        // when Spring forwards to the error page (run 06 review).
+        registry.addInterceptor(refreshInterceptor).excludePathPatterns("/error");
     }
 }

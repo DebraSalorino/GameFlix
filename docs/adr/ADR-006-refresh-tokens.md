@@ -30,4 +30,7 @@ tokens can, because only the Auth Service accepts them.
 - − Access tokens still cannot be revoked; they live up to 15 minutes after logout or a family
   revocation (ADR-001).
 - − Two browser tabs refreshing at the same instant can look like reuse and sign the user out.
+- Two requests using the **same** token at the same moment cannot both succeed: `refresh_token`
+  has a `version` column (V6, optimistic locking); the losing save is treated as reuse and revokes
+  the family (run 06 review). TD-14 to TD-16 list the remaining shortcuts.
 - − Without HTTPS, cookies travel in clear text on the network (D-49).

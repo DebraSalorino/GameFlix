@@ -1,5 +1,6 @@
 package com.gameflix.auth;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -138,7 +139,14 @@ public class RefreshTokenService {
 
         // Good: mark it used so it can never be exchanged again.
         token.markUsed(now);
-        repository.save(token);
+        try {
+            repository.save(token);
+        } catch (OptimisticLockingFailureException usedAtTheSameMoment) {
+            // SECURITY: another request used this very token in the same instant (its save won).
+            // Two holders of one token is exactly what reuse detection is for: end the family.
+            revokeAll(token.getFamilyId(), now);
+            throw new RefreshRejectedException();
+        }
         return token;
     }
 

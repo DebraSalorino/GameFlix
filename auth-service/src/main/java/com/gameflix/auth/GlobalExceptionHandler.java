@@ -36,6 +36,10 @@ public class GlobalExceptionHandler {
     private static final String LEGACY_REGISTER_PATH = "/register";
     private static final String LEGACY_LOGIN_PATH = "/login";
 
+    // The refresh-token endpoints (RefreshController), whose bad bodies are not a 400.
+    private static final String REFRESH_PATH = "/api/v1/auth/refresh";
+    private static final String LOGOUT_PATH = "/api/v1/auth/logout";
+
     /**
      * A request body broke a validation rule (for example, an 11-character password).
      *
@@ -58,11 +62,22 @@ public class GlobalExceptionHandler {
     /**
      * The body could not be read: malformed JSON, the wrong JSON type, or no body at all.
      *
-     * @param ex the parsing failure (its details are deliberately not returned)
-     * @return 400 with {@code {"message":"Invalid input"}}
+     * @param ex      the parsing failure (its details are deliberately not returned)
+     * @param request the HTTP request, used to tell the refresh endpoints apart
+     * @return 400 with {@code {"message":"Invalid input"}}; for {@code /api/v1/auth/refresh} 401
+     *         "Please sign in again", for {@code /api/v1/auth/logout} 204
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
+                                                              HttpServletRequest request) {
+        // The refresh endpoints keep their own contract for any bad body (docs/SPEC-R2.md 4.3):
+        // refresh answers "Please sign in again", logout always succeeds.
+        if (REFRESH_PATH.equals(request.getRequestURI())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("Please sign in again"));
+        }
+        if (LOGOUT_PATH.equals(request.getRequestURI())) {
+            return ResponseEntity.noContent().build();
+        }
         // SECURITY: a fixed message only; the parser's own message can expose internal class names.
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("Invalid input"));
     }

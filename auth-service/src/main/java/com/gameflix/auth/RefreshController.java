@@ -36,8 +36,13 @@ public class RefreshController {
      */
     // @PostMapping: handles POST /api/v1/auth/refresh. @RequestBody: build the record from the JSON.
     @PostMapping("/api/v1/auth/refresh")
-    public TokenResponse refresh(@RequestBody RefreshTokenRequest request) {
-        return authService.refresh(request.refreshToken());
+    // required = false: an empty body arrives as null and gets the same 401 as a wrong token.
+    public TokenResponse refresh(@RequestBody(required = false) RefreshTokenRequest request) {
+        String refreshToken = null;
+        if (request != null) {
+            refreshToken = request.refreshToken();
+        }
+        return authService.refresh(refreshToken);
     }
 
     /**
@@ -47,8 +52,11 @@ public class RefreshController {
      * @return 204 No Content, always
      */
     @PostMapping("/api/v1/auth/logout")
-    public ResponseEntity<Void> logout(@RequestBody RefreshTokenRequest request) {
-        authService.logout(request.refreshToken());
+    public ResponseEntity<Void> logout(@RequestBody(required = false) RefreshTokenRequest request) {
+        // An empty body revokes nothing but is still a successful sign-out (204).
+        if (request != null) {
+            authService.logout(request.refreshToken());
+        }
         return ResponseEntity.noContent().build();
     }
 }

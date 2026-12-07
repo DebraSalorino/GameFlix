@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 
@@ -60,6 +61,12 @@ public class RefreshToken {
     // Set when the family is revoked (reuse detected, logout, password change).
     @Column(name = "revoked_at")
     private Instant revokedAt;
+
+    // @Version: optimistic locking (V6, run 06 review). Of two requests that mark the same token
+    // used at the same moment, only the first save succeeds; the second is treated as reuse.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     /** Empty constructor that JPA needs to build the object when it loads a row. */
     protected RefreshToken() {
