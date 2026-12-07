@@ -43,14 +43,14 @@ $ diff before after
 3 tier schedule 1
 -- SHOW COLUMNS FROM catalog.game LIKE 'tier_rank' after: 0 rows (column dropped)
 
-$ work/active/11-tier-schedule/acceptance.sh
+$ work/active/11-tier-schedule/acceptance.sh (after the review fixes)
 PASS AC-4 catalog-service/src/main/resources/db/migration/V3__tier_schedule.sql exists
 PASS AC-4 V3 has CREATE TABLE tier_schedule
 PASS AC-4 V3 copies the tiers with an INSERT
 PASS AC-4 V3 has DROP COLUMN tier_rank
 PASS Contract: Game.java has no "tierRank" field or getter
 PASS AC-2 live: GET /api/v1/games?size=48 → 200 with games
-PASS AC-5 live: Hollow Crown of Vael (id 10) upcomingTierChange.tierRank = 2 (2 2026-12-17T18:47:24.460301Z)
+PASS AC-5 live: Hollow Crown of Vael (id 10) upcomingTierChange.tierRank = 2 (2 2026-12-17T00:00:00Z)
 PASS AC-2 live: game 1 upcomingTierChange is null
 PASS AC-5 db: every game has a tier_schedule row
 TOTAL: 9 passed, 0 failed, 0 skipped
@@ -60,5 +60,7 @@ $ scripts/verify.sh (summary, after scripts/demo-reset.sh)
 == 2/4 Tests: compile, unit tests, integration tests, package ==
 == 3/4 Build the JARs and start the whole stack ==
 == 4/4 End-to-end flow check ==
+PASS scheduled tier change: found "Moves to Premium on Dec 17, 2026"
 TOTAL: 80 passed, 0 failed
 VERIFY FULL: PASS
+Tests: subscription 53, catalog 69, auth 114, web 76 (312).
