@@ -1,5 +1,9 @@
 package com.gameflix.web;
 
+import static org.mockito.Mockito.verify;
+import java.time.Instant;
+import com.gameflix.web.dto.SelectedProfileToken;
+import com.gameflix.web.dto.TokenResult;
 import com.gameflix.web.dto.ProfileInfo;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -201,6 +205,47 @@ class ProfilePagesWebTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * Run 10 review (blocker). Rule: when the access cookie has expired, the refresh done by
+     * RefreshInterceptor rotates the refresh token, and selecting a profile must send the NEW
+     * refresh token (the cookie's old one is used up).
+     * Sends: POST /profiles/41/select with only gf_refresh=old-refresh; Auth's refresh returns
+     * new-access / new-refresh.
+     * Expects: 302 to /; selectProfile called with new-access and new-refresh.
+     */
+    @Test
+    void select_afterAutomaticRefresh_sendsTheNewRefreshToken() throws Exception {
+        when(authClient.refresh("old-refresh")).thenReturn(
+                new TokenResult("new-access", "Bearer", 900, "new-refresh", Instant.parse("2026-12-14T12:00:00Z")));
+        when(authClient.me("new-access")).thenReturn(ProfilePagesTest.user(null, 2));
+        when(authClient.selectProfile("new-access", ACCOUNT_ID, 41L, "new-refresh"))
+                .thenReturn(new SelectedProfileToken("chosen", 900));
+
+        mockMvc.perform(post("/profiles/41/select")
+                        .cookie(new Cookie("gf_refresh", "old-refresh"))
+                        .accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection());
+
+        verify(authClient).selectProfile("new-access", ACCOUNT_ID, 41L, "new-refresh");
+    }
+
+    /**
+     * Run 10 review. Rule AC-3: "You cannot delete your last profile" appears on the page.
+     * Sends: POST /account/profiles/41/delete; Auth answers 409 with that message.
+     * Expects: 200 and the message in the HTML.
+     */
+    @Test
+    void deleteLastProfile_rendersTheMessage() throws Exception {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(null, 1));
+        when(authClient.listProfiles("T", ACCOUNT_ID)).thenReturn(List.of(KID));
+        doThrow(ProfilePagesTest.conflict("You cannot delete your last profile"))
+                .when(authClient).deleteProfile("T", ACCOUNT_ID, 41L);
+
+        String html = page(post("/account/profiles/41/delete"));
+
+        assertTrue(html.contains("You cannot delete your last profile"), "409 message missing: " + html);
+    }
 
     /**
      * Sends the request with gf_token=T as a browser would, expects 200 and returns the HTML with

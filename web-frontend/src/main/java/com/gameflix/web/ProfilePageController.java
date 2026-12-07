@@ -6,6 +6,7 @@ import com.gameflix.web.dto.SelectedProfileToken;
 import com.gameflix.web.dto.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The profile pages: the "Who's playing?" picker ({@code /profiles}) and profile management
@@ -34,6 +36,11 @@ public class ProfilePageController {
     // The eight preset avatars (docs/SPEC-R2.md section 4.4); fragments.html gives each a colour.
     private static final List<String> AVATARS = List.of(
             "avatar-1", "avatar-2", "avatar-3", "avatar-4", "avatar-5", "avatar-6", "avatar-7", "avatar-8");
+
+    // What a screen reader says for each avatar: its colour (run 10 review), matching fragments.html.
+    private static final Map<String, String> AVATAR_NAMES = Map.of(
+            "avatar-1", "Blue", "avatar-2", "Green", "avatar-3", "Red", "avatar-4", "Purple",
+            "avatar-5", "Orange", "avatar-6", "Teal", "avatar-7", "Pink", "avatar-8", "Grey");
 
     private final AuthClient authClient;
     private final TokenCookie tokenCookie;
@@ -149,11 +156,17 @@ public class ProfilePageController {
         Long accountId = accountId(token);
         try {
             authClient.updateProfile(token, accountId, profileId, name, avatarId);
-        } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.NotFound refused) {
+        } catch (HttpClientErrorException.BadRequest refused) {
+            // Show the message at that profile's form, with what was typed (run 10 review).
             model.addAttribute("editError", serviceMessage(refused));
             model.addAttribute("editProfileId", profileId);
+            model.addAttribute("editName", name);
+            model.addAttribute("editAvatarId", avatarId);
             addManagementModel(token, accountId, model);
             return "account-profiles";
+        } catch (HttpClientErrorException.NotFound gone) {
+            // Deleted meanwhile (or not this account's): there is no form to show it at.
+            return "redirect:/account/profiles?notFound";
         }
         return "redirect:/account/profiles?saved";
     }
@@ -192,13 +205,19 @@ public class ProfilePageController {
         if (token == null) {
             return "redirect:/login";
         }
-        Long accountId = accountId(token);
+        UserProfile me = currentAccount(token);
+        Long accountId = me.id();
         try {
             authClient.deleteProfile(token, accountId, profileId);
         } catch (HttpClientErrorException.Conflict lastProfile) {
             model.addAttribute("deleteError", serviceMessage(lastProfile));
             addManagementModel(token, accountId, model);
             return "account-profiles";
+        }
+        // The profile in use was deleted: the access token still names it, so choose again now
+        // (run 10 review).
+        if (profileId.equals(me.selectedProfileId())) {
+            return "redirect:/profiles";
         }
         return "redirect:/account/profiles?deleted";
     }
@@ -211,8 +230,22 @@ public class ProfilePageController {
      * @return the account id
      */
     private Long accountId(String token) {
+        return currentAccount(token).id();
+    }
+
+    /**
+     * The signed-in user's account, from {@code GET /api/users/me}.
+     *
+     * @param token the access token
+     * @return the account (never null)
+     */
+    private UserProfile currentAccount(String token) {
         UserProfile me = authClient.me(token);
-        return me.id();
+        // No body means the account is gone: treat it like an expired sign-in.
+        if (me == null) {
+            throw HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "No account", null, null, null);
+        }
+        return me;
     }
 
     /**
@@ -225,6 +258,7 @@ public class ProfilePageController {
     private void addManagementModel(String token, Long accountId, Model model) {
         model.addAttribute("profiles", authClient.listProfiles(token, accountId));
         model.addAttribute("avatars", AVATARS);
+        model.addAttribute("avatarNames", AVATAR_NAMES);
     }
 
     /**

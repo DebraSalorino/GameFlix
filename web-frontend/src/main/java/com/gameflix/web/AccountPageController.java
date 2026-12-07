@@ -132,9 +132,14 @@ public class AccountPageController {
 
         // Two or more profiles: ask "Who's playing?" first (docs/SPEC-R2.md section 8.2). With one,
         // the token already carries it, so go straight home.
-        UserProfile me = authClient.me(tokens.accessToken());
-        if (me != null && me.profileCount() >= 2) {
-            return "redirect:/profiles";
+        // The user is signed in either way: if this lookup fails, just go home.
+        try {
+            UserProfile me = authClient.me(tokens.accessToken());
+            if (me != null && me.profileCount() >= 2) {
+                return "redirect:/profiles";
+            }
+        } catch (RestClientException lookupFailed) {
+            return "redirect:/";
         }
         return "redirect:/";
     }

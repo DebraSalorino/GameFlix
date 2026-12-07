@@ -37,6 +37,9 @@ public class TokenCookie {
     // request; the browser only sends the new cookie with its next request.
     static final String REFRESHED_ACCESS_ATTRIBUTE = "gameflix.web.refreshedAccessToken";
 
+    // The same for the new refresh token: the old cookie value is already used up (run 10 review).
+    static final String REFRESHED_REFRESH_ATTRIBUTE = "gameflix.web.refreshedRefreshToken";
+
     // 840 seconds: one minute less than the access token's 15 minutes, so the cookie disappears
     // before the token expires and the refresh happens in time (docs/SPEC-R2.md section 8.1).
     private static final long ACCESS_MAX_AGE_SECONDS = 840;
@@ -66,6 +69,11 @@ public class TokenCookie {
      * @return the refresh token, or null when there is none
      */
     public String readRefresh(HttpServletRequest request) {
+        // A refresh token RefreshInterceptor just obtained replaces the (now used) cookie value.
+        Object refreshed = request.getAttribute(REFRESHED_REFRESH_ATTRIBUTE);
+        if (refreshed instanceof String refreshedToken) {
+            return refreshedToken;
+        }
         return readCookie(request, REFRESH_COOKIE);
     }
 
@@ -100,6 +108,18 @@ public class TokenCookie {
      */
     public void useForThisRequest(HttpServletRequest request, String accessToken) {
         request.setAttribute(REFRESHED_ACCESS_ATTRIBUTE, accessToken);
+    }
+
+    /**
+     * Makes a refresh token obtained during this request visible to {@link #readRefresh}, so a
+     * page that sends the refresh token to Auth (selecting a profile) uses the new one, not the
+     * cookie's value that was just used up (run 10 review).
+     *
+     * @param request      the browser's request
+     * @param refreshToken the new refresh token
+     */
+    public void useRefreshForThisRequest(HttpServletRequest request, String refreshToken) {
+        request.setAttribute(REFRESHED_REFRESH_ATTRIBUTE, refreshToken);
     }
 
     /**

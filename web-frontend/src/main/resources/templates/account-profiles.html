@@ -12,6 +12,8 @@
     <p class="alert alert-success" role="status" th:if="${param.created != null}">Profile created.</p>
     <p class="alert alert-success" role="status" th:if="${param.saved != null}">Profile saved.</p>
     <p class="alert alert-success" role="status" th:if="${param.deleted != null}">Profile deleted.</p>
+    <p class="alert alert-warning" role="alert" th:if="${param.notFound != null}">That profile no longer exists.</p>
+    <p><a th:href="@{/profiles}">Choose who's playing</a></p>
     <p class="alert alert-danger" role="alert" th:if="${deleteError != null}" th:text="${deleteError}">You cannot delete your last profile</p>
 
     <!-- One section per profile: its rename/avatar form and a link to the delete confirmation. -->
@@ -26,25 +28,29 @@
             <div class="mb-2">
                 <label class="form-label" th:for="'name-' + ${profile.profileId}">Name</label>
                 <input type="text" class="form-control" name="name" th:id="'name-' + ${profile.profileId}"
-                       th:value="${profile.name}" maxlength="30" required
+                       th:value="${editing} ? ${editName} : ${profile.name}" maxlength="30" required
                        th:classappend="${editing} ? 'is-invalid'"
                        th:attr="aria-describedby='edit-error-' + ${profile.profileId}">
-                <div class="invalid-feedback" role="alert" th:id="'edit-error-' + ${profile.profileId}"
-                     th:text="${editing} ? ${editError} : ''"></div>
             </div>
-            <fieldset class="mb-2">
+            <fieldset class="mb-2" th:attr="aria-describedby='edit-error-' + ${profile.profileId}">
                 <legend class="form-label fs-6">Avatar</legend>
                 <div class="form-check form-check-inline" th:each="avatar : ${avatars}">
                     <input class="form-check-input" type="radio" name="avatarId" th:value="${avatar}"
-                           th:id="${avatar} + '-' + ${profile.profileId}" th:checked="${avatar == profile.avatarId}">
+                           th:id="${avatar} + '-' + ${profile.profileId}"
+                           th:checked="${avatar == (editing ? editAvatarId : profile.avatarId)}">
                     <label class="form-check-label" th:for="${avatar} + '-' + ${profile.profileId}">
                         <span class="avatar avatar-sm" th:classappend="${avatar}" aria-hidden="true"></span>
-                        <span class="visually-hidden" th:text="${avatar}">avatar-1</span>
+                        <!-- The colour's name is what a screen reader says (run 10 review). -->
+                        <span class="visually-hidden" th:text="${avatarNames[avatar]}">Blue</span>
                     </label>
                 </div>
             </fieldset>
-            <button type="submit" class="btn btn-primary btn-sm">Save</button>
-            <a class="btn btn-link btn-sm text-danger" th:href="@{/account/profiles/{id}/delete(id=${profile.profileId})}">Delete</a>
+            <!-- One error area for the whole form: the message may be about the name or the avatar;
+                 both fields point to it with aria-describedby. -->
+            <div class="text-danger small mb-2" role="alert" th:id="'edit-error-' + ${profile.profileId}"
+                 th:text="${editing} ? ${editError} : ''"></div>
+            <button type="submit" class="btn btn-primary btn-sm">Save<span class="visually-hidden" th:text="' ' + ${profile.name}"> Kid</span></button>
+            <a class="btn btn-link btn-sm text-danger" th:href="@{/account/profiles/{id}/delete(id=${profile.profileId})}">Delete<span class="visually-hidden" th:text="' ' + ${profile.name}"> Kid</span></a>
         </form>
     </section>
 
@@ -58,9 +64,8 @@
                        maxlength="30" required aria-describedby="new-name-help create-error"
                        th:classappend="${createError != null} ? 'is-invalid'">
                 <div id="new-name-help" class="form-text">1 to 30 characters.</div>
-                <div id="create-error" class="invalid-feedback" role="alert" th:text="${createError}"></div>
             </div>
-            <fieldset class="mb-2">
+            <fieldset class="mb-2" aria-describedby="create-error">
                 <legend class="form-label fs-6">Avatar</legend>
                 <div class="form-check form-check-inline" th:each="avatar, state : ${avatars}">
                     <input class="form-check-input" type="radio" name="avatarId" th:value="${avatar}"
@@ -68,10 +73,11 @@
                            th:checked="${avatarId != null ? avatar == avatarId : state.first}">
                     <label class="form-check-label" th:for="'new-' + ${avatar}">
                         <span class="avatar avatar-sm" th:classappend="${avatar}" aria-hidden="true"></span>
-                        <span class="visually-hidden" th:text="${avatar}">avatar-1</span>
+                        <span class="visually-hidden" th:text="${avatarNames[avatar]}">Blue</span>
                     </label>
                 </div>
             </fieldset>
+            <div id="create-error" class="text-danger small mb-2" role="alert" th:text="${createError}"></div>
             <button type="submit" class="btn btn-primary">Add profile</button>
         </form>
     </section>

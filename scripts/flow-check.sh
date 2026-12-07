@@ -342,8 +342,6 @@ check_password_change() {
   expect_text "account page with the new password" "$html" "$USERNAME"
 }
 
-# 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
-#    reached the ids are empty, this check fails, and so do the checks that need them.
 # Run 10: a second profile, the "Who's playing?" picker after sign-in, selecting it, deleting it.
 check_profiles() {
   local html result kid_id password
@@ -364,7 +362,8 @@ check_profiles() {
     | grep -o '/profiles/[0-9]*/select' | head -1 | grep -o '[0-9]*')"
   result="$(status_of -X POST "$BASE/profiles/$kid_id/select")"
   expect_exact_status "select Kid" "$result" "302 -> $BASE/"
-  html="$(page "$BASE/" | text_of)"
+  # Only the <header> (the navigation), so "Kid" elsewhere on the page cannot count.
+  html="$(page "$BASE/" | tr -d '\n' | sed -e 's/.*<header//' -e 's/<\/header>.*//' | text_of)"
   expect_text "navigation shows the selected profile" "$html" "Kid"
   expect_text "navigation offers switching" "$html" "Switch profile"
   html="$(page "$BASE/account/profiles/$kid_id/delete" | text_of)"
@@ -380,6 +379,8 @@ check_profiles() {
   fi
 }
 
+# 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
+#    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
   EMBER_ID="$(game_id "Ember Wastes Run")"
   STARFALL_ID="$(game_id "Starfall Cartographers")"

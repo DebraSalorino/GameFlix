@@ -13,3 +13,6 @@
    `RefreshFlowWebTest` and `RateLimitWebTest` import `ProfileCheck`. No assertion changed.
 7. **The run's tests were written before the code and seen failing** (compile errors only on the
    contract's missing classes; acceptance 1 of 8).
+8. **Error handlers do not add `currentProfile`** (the spec said they "also put" it, null being
+   fine): the template's null check gives the same result, so the navigation simply shows no
+   profile on error pages. (Review finding 8.)

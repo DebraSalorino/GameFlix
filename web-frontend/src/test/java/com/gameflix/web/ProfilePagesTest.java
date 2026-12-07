@@ -418,6 +418,39 @@ class ProfilePagesTest {
     }
 
     /**
+     * Run 10 review. Rule: a profile that no longer exists cannot show its error at a form, so the
+     * page says so at the top.
+     * Sends: updateProfile(41, ...) where Auth answers 404.
+     * Expects: "redirect:/account/profiles?notFound".
+     */
+    @Test
+    void update_unknownProfile_redirectsWithNotice() {
+        when(authClient.me("T")).thenReturn(user(null, 2));
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null))
+                .when(authClient).updateProfile("T", ACCOUNT_ID, KID_ID, "Kiddo", "avatar-5");
+
+        String view = controller().updateProfile(KID_ID, "Kiddo", "avatar-5", signedInRequest(), new ExtendedModelMap());
+
+        assertEquals("redirect:/account/profiles?notFound", view);
+    }
+
+    /**
+     * Run 10 review. Rule: deleting the profile in use sends the user to choose again, because the
+     * access token still names the deleted profile.
+     * Sends: deleteProfile(41) while me() says profile 41 is selected.
+     * Expects: "redirect:/profiles".
+     */
+    @Test
+    void delete_profileInUse_goesToThePicker() {
+        when(authClient.me("T")).thenReturn(user(KID_ID, 2));
+
+        String view = controller().deleteProfile(KID_ID, signedInRequest(), new ExtendedModelMap());
+
+        assertEquals("redirect:/profiles", view);
+        verify(authClient).deleteProfile("T", ACCOUNT_ID, KID_ID);
+    }
+
+    /**
      * @param selectedProfileId the profile in the token, or null
      * @param profileCount      how many profiles the account has
      * @return account 12 as /api/users/me returns it

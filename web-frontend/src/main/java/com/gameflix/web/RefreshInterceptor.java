@@ -60,6 +60,7 @@ public class RefreshInterceptor implements HandlerInterceptor {
             TokenResult tokens = authClient.refresh(refreshToken);
             tokenCookie.write(response, tokens.accessToken(), tokens.refreshToken());
             tokenCookie.useForThisRequest(request, tokens.accessToken());
+            tokenCookie.useRefreshForThisRequest(request, tokens.refreshToken());
         } catch (RestClientException refreshFailed) {
             // SECURITY: a refused (or unreachable) refresh signs the browser out completely.
             tokenCookie.clear(response);
