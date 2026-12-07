@@ -2,7 +2,8 @@
 
 Each record states one architectural decision: the situation, the choice, and what follows from
 it. The numbers in brackets point to `DECISION_LOG.md`, which holds every decision (big and small)
-and who proposed it. All four were accepted by Debra (ADR-002 on 2026-11-30, the others on 2026-12-03).
+and who proposed it. ADR-001 to ADR-004 were accepted by Debra (ADR-002 on 2026-11-30, the others on
+2026-12-03); ADR-004 is now superseded by ADR-005 (release 2, D-65), whose details in D-80 are pending review.
 
 | ADR | Decision | Status |
 |---|---|---|

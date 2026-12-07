@@ -44,7 +44,7 @@ Stack: Java 21, Spring Boot 4.1.1 (Spring Security 7, Spring Data JPA, Hibernate
 
 **Requirements:** a JDK, version 21 or newer, and MySQL 8 running on `localhost:3306`. This project was built and tested on **JDK 26** with **Java 21 as the compile target** (`<java.version>21</java.version>` in `pom.xml`), so either JDK 21 or any newer JDK works.
 
-**1. Create the databases and the MySQL user** (as a MySQL admin user). `auth` already exists from Module 3; `IF NOT EXISTS` leaves it alone. `auth_test` is used only by the automated tests.
+**1. Create the databases and the MySQL user** (as a MySQL admin user). *(Release 2: the whole stack now runs from the repository root with Docker Compose; if you run this service alone, `auth` must be empty or a release 1 GameFlix schema, see section 5.)* `auth` already exists from Module 3; `IF NOT EXISTS` leaves it alone. `auth_test` is used only by the automated tests.
 
 ```sql
 CREATE DATABASE IF NOT EXISTS auth;
@@ -114,6 +114,12 @@ CREATE TABLE `users` (
 Passwords are hashed with **bcrypt at strength 12**, wrapped in Spring Security's `DelegatingPasswordEncoder`, so stored values look like `{bcrypt}$2a$12$…`. bcrypt is an OWASP-listed adaptive algorithm that is built into Spring Security, so it needs no extra dependency. Strength 12 is above OWASP's minimum of 10. Each +1 doubles the cost, so 12 makes an attacker's work 4x the default while one login still takes well under a second on a laptop. The delegating encoder writes the algorithm name as a prefix, which allows a later migration to another algorithm without breaking existing hashes. Passwords are capped at **64 characters** because bcrypt ignores everything after 72 bytes.
 
 ## 5. `ddl-auto`
+
+> **Release 2 (run 02-flyway, ADR-005):** both bullets below describe release 1. Now Flyway
+> creates the tables (`src/main/resources/db/migration`) in `auth` and `auth_test`, and Hibernate
+> only validates them (`ddl-auto=validate`); the test profile no longer sets `create-drop`. Use an
+> **empty** `auth` schema: a schema that already has other tables (such as the Module 3 ERD
+> tables) but no Flyway history is assumed to be release 1 and the service will not start.
 
 - **Running app (`auth` database): `spring.jpa.hibernate.ddl-auto=update`.** Hibernate creates the `users` table if it is missing and keeps its data between runs, which is needed for the demo and the hashed-password evidence. It never alters or drops the Module 3 tables.
 - **Tests (`auth_test` database): `create-drop`**, set only in `src/test/resources/application-test.properties`. Each test run starts with a freshly created table and drops it at the end, so tests never touch real data.

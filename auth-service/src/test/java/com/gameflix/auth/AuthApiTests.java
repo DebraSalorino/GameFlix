@@ -59,7 +59,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 // @AutoConfigureMockMvc: create a MockMvc object that sends requests through the real security filters.
 @AutoConfigureMockMvc
-// @ActiveProfiles("test"): also load application-test.properties (auth_test database, create-drop).
+// @ActiveProfiles("test"): also load application-test.properties (the auth_test database, whose
+// tables Flyway creates exactly as in the real schema; each test empties users first).
 @ActiveProfiles("test")
 class AuthApiTests {
 

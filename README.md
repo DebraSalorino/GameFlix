@@ -67,6 +67,9 @@ The first run downloads Maven libraries and Docker base images, which is most of
 | `MYSQL_HOST_PORT`, `AUTH_HOST_PORT`, `WEB_HOST_PORT`, `CATALOG_HOST_PORT`, `SUBSCRIPTION_HOST_PORT` | compose | Ports on your Mac (defaults 3307, 8080, 8081, 8082, 8083) |
 | `SESSION_STALE_SECONDS` (optional) | subscription | Seconds before an un-ended play session stops counting (default 180) |
 
+Since release 2 work began (run 02-flyway, ADR-005), each service's tables are created by Flyway
+migrations in `<module>/src/main/resources/db/migration`; Hibernate only validates them.
+
 Compose also sets, per container: `SPRING_DATASOURCE_URL`, `MYSQL_USER`, `MYSQL_PASSWORD`,
 `CATALOG_BASE_URL`, `AUTH_BASE_URL`, `SUBSCRIPTION_BASE_URL`. Each module's README lists what it
 reads when run outside Docker.

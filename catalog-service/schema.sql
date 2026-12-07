@@ -1,7 +1,7 @@
 -- Catalog Service schema (schema: catalog). Output of SHOW CREATE TABLE for each table,
--- AUTO_INCREMENT counters removed. Documentation only (docs/SPEC.md section 3): Hibernate
--- creates these tables with ddl-auto=update. It is written so it could become the first
--- Flyway migration (SPEC section 11). Foreign keys stay inside this schema only.
+-- AUTO_INCREMENT counters removed. Documentation only (docs/SPEC.md section 3); originally
+-- created by Hibernate in release 1, now the content of V1__init.sql. Foreign keys stay inside
+-- this schema only.
 -- Since run 02-flyway (ADR-005) the tables are created by Flyway from
 -- catalog-service/src/main/resources/db/migration/V1__init.sql and later V*__ files; this file is
 -- documentation of the result and is regenerated whenever a migration changes the schema.

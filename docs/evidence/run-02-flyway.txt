@@ -1,36 +1,151 @@
-Run 02-flyway evidence. 2026-12-07 11:16 EST.
+Run 02-flyway evidence. 2026-12-07 11:23 EST. Commands are shown as they ran.
 
-== Before run 02 (volume created by the release 1 build)
-auth.users rows: 34
-catalog.game rows: 12
-catalog.genre rows: 6
-subscription.plan rows: 3
-subscription.subscription rows: 26
-subscription.play_session rows: 30
-tables: auth.users catalog.game catalog.game_genre catalog.game_region catalog.genre subscription.plan subscription.play_session subscription.region_currency subscription.subscription 
+######## AC-4: a volume created by the v1.0-demo build starts under run 02's code, unchanged
+Method: a throwaway git worktree checked out at the tag v1.0-demo (commit 8556170), started as a
+separate Compose project (r02baseline, host ports 13307 and 18080-18083) on a new volume; one
+account registered through its API (201). Every table's SHOW CREATE TABLE and row count saved.
+Then the same worktree checked out at run/02-flyway, JARs rebuilt, the same project started on the
+same volume, and the same snapshot saved. Afterwards the project was removed with down -v.
+Snapshot query per table: SHOW CREATE TABLE <schema.table>; SELECT COUNT(*) FROM <schema.table>;
+and per schema: SELECT CONCAT_WS(' ', version, type, success) FROM <schema>.flyway_schema_history
 
-== After run 02 on the same volume (services restarted with Flyway)
-auth.users rows: 34
-catalog.game rows: 12
-catalog.genre rows: 6
-subscription.plan rows: 3
-subscription.subscription rows: 26
-subscription.play_session rows: 30
-auth.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
-catalog.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
-subscription.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
-(Row counts identical; each schema got a BASELINE at version 1 and no table changed.)
+$ diff <before: 9 tables> <after: 9 tables>   (excluding the history lines)
+(no output: DDL and row counts IDENTICAL)
 
-== Fresh volume (scripts/demo-reset.sh): every table comes from V1__init.sql
-$ SELECT version, success FROM auth.flyway_schema_history
+Flyway history before (v1.0-demo):
+  auth.flyway_schema_history: ERROR 1146 (42S02) at line 1: Table 'auth.flyway_schema_history' doesn't exist;
+  catalog.flyway_schema_history: ERROR 1146 (42S02) at line 1: Table 'catalog.flyway_schema_history' doesn't exist;
+  subscription.flyway_schema_history: ERROR 1146 (42S02) at line 1: Table 'subscription.flyway_schema_history' doesn't exist;
+Flyway history after (run 02 code, same volume):
+  auth.flyway_schema_history: 1 BASELINE 1;
+  catalog.flyway_schema_history: 1 BASELINE 1;
+  subscription.flyway_schema_history: 1 BASELINE 1;
+
+---- Full snapshot after (identical to before apart from the history lines)
+== Same volume after starting run 02-flyway's code (commit f565922)
+CREATE TABLE `users` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `email` varchar(254) DEFAULT NULL,
+  `password` varchar(255) NOT NULL,
+  `region` varchar(2) NOT NULL DEFAULT 'US',
+  `role` varchar(20) NOT NULL,
+  `username` varchar(30) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_users_username` (`username`),
+  UNIQUE KEY `uk_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in auth.users: 2
+
+CREATE TABLE `game` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `cover_image` varchar(255) NOT NULL,
+  `developer` varchar(120) NOT NULL,
+  `license_end` datetime(6) NOT NULL,
+  `license_start` datetime(6) NOT NULL,
+  `long_description` text NOT NULL,
+  `publisher` varchar(120) NOT NULL,
+  `release_date` date NOT NULL,
+  `short_description` varchar(255) NOT NULL,
+  `slug` varchar(120) NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `tier_rank` int NOT NULL,
+  `title` varchar(120) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_game_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in catalog.game: 12
+
+CREATE TABLE `game_genre` (
+  `game_id` bigint NOT NULL,
+  `genre_id` bigint NOT NULL,
+  PRIMARY KEY (`game_id`,`genre_id`),
+  KEY `FKfgiexxwmferkxqbwbjs989ea9` (`genre_id`),
+  CONSTRAINT `FKfgiexxwmferkxqbwbjs989ea9` FOREIGN KEY (`genre_id`) REFERENCES `genre` (`id`),
+  CONSTRAINT `FKj47t9lfhtj14lsg346bo3vujv` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in catalog.game_genre: 19
+
+CREATE TABLE `game_region` (
+  `game_id` bigint NOT NULL,
+  `region_code` varchar(2) NOT NULL,
+  PRIMARY KEY (`game_id`,`region_code`),
+  CONSTRAINT `FKt0ot1od09lc7ayjtkw8eplo9q` FOREIGN KEY (`game_id`) REFERENCES `game` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in catalog.game_region: 34
+
+CREATE TABLE `genre` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_genre_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in catalog.genre: 6
+
+CREATE TABLE `plan` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `annual_price` decimal(10,2) NOT NULL,
+  `concurrent_sessions` int NOT NULL,
+  `monthly_price` decimal(10,2) NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `tier_rank` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_plan_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in subscription.plan: 3
+
+CREATE TABLE `play_session` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ended_at` datetime(6) DEFAULT NULL,
+  `game_id` bigint NOT NULL,
+  `game_title` varchar(120) NOT NULL,
+  `last_seen_at` datetime(6) NOT NULL,
+  `started_at` datetime(6) NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in subscription.play_session: 0
+
+CREATE TABLE `region_currency` (
+  `region_code` varchar(2) NOT NULL,
+  `currency_code` varchar(3) NOT NULL,
+  PRIMARY KEY (`region_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in subscription.region_currency: 3
+
+CREATE TABLE `subscription` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `billing_interval` varchar(20) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `currency_code` varchar(3) NOT NULL,
+  `period_end` datetime(6) DEFAULT NULL,
+  `policy_version` varchar(20) NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `user_id` bigint NOT NULL,
+  `withdrawal_acknowledged_at` datetime(6) NOT NULL,
+  `plan_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `FK8lkqdq029r91j37wwfkc4k5ci` (`plan_id`),
+  CONSTRAINT `FK8lkqdq029r91j37wwfkc4k5ci` FOREIGN KEY (`plan_id`) REFERENCES `plan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+rows in subscription.subscription: 0
+
+
+######## AC-5: fresh volume on the project stack (scripts/demo-reset.sh, then:)
+$ SELECT version, type, success FROM auth.flyway_schema_history
 version	type	success
 1	SQL	1
-$ SELECT version, success FROM catalog.flyway_schema_history
+$ SELECT version, type, success FROM catalog.flyway_schema_history
 version	type	success
 1	SQL	1
-$ SELECT version, success FROM subscription.flyway_schema_history
+$ SELECT version, type, success FROM subscription.flyway_schema_history
 version	type	success
 1	SQL	1
-games: 12, plans: 3, admin users: 1
+$ SELECT COUNT(*) FROM catalog.game
+COUNT(*)
+12
+$ SELECT COUNT(*) FROM subscription.plan
+COUNT(*)
+3
 
-Validation proof: docs/evidence/run-02-flyway-validation.txt
+######## AC-6: docs/evidence/run-02-flyway-validation.txt

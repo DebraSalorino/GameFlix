@@ -1,6 +1,7 @@
 # ADR-005: Flyway migrations create every table; Hibernate only validates
 
-**Status:** Accepted (Debra's D-65 reverses D-05; SPEC-R2 section 3.1; built by run 02-flyway)
+**Status:** Accepted in principle by Debra (D-65 reverses D-05; SPEC-R2 section 3.1); built by
+run 02-flyway. The details in D-80 (test schema, validation proof) are pending her review.
 · **Date:** 2026-12-07 · **Supersedes:** ADR-004
 
 ## Context
@@ -28,5 +29,8 @@ created by the graded release 1 demo must keep working.
 - + A missing migration fails at startup instead of silently creating or skipping a column.
 - + The `v1.0-demo` volume still starts (baseline), so the release 1 demo is not put at risk.
 - − SQL must be written by hand for every entity change, in MySQL syntax.
-- − A database that was created by the older Module 4 code (email NOT NULL, role ENUM) is also
-  baselined as version 1 without being corrected (TD-03 remains).
+- − **Any** non-empty schema without Flyway history is assumed to be the release 1 GameFlix
+  schema and baselined as version 1. If it is something else — the Module 3 ERD tables, or the
+  Module 4 `users` table (role ENUM, email NOT NULL) — V1 is skipped and `validate` then stops
+  the service ("missing table" or a wrong column type). Such a schema must be emptied or
+  corrected by hand (TD-03).

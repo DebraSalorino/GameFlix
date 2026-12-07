@@ -55,3 +55,4 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| A service can only start on an empty schema or one created by GameFlix release 1 (or migrated by Flyway). Any other existing schema without Flyway history stops startup. | Auth, Catalog, Subscription (ADR-005, TD-03) | Use the Compose volume, or an empty schema. |
