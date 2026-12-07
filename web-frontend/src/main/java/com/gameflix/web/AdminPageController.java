@@ -3,9 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.AdminGameDetail;
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.TierEntry;
-import com.gameflix.web.dto.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +30,8 @@ import java.util.Map;
  *
  * <p>Where it sits: browser → <b>AdminPageController</b> → {@link CatalogClient} → Catalog's
  * {@code /api/v1/admin/**}. Only an administrator sees these pages; anyone else gets the 404 page
- * (docs/SPEC-R2.md section 8.3). Catalog checks the role again for every call (rule E-7).
+ * (docs/SPEC-R2.md section 8.3): {@link AdminInterceptor} checks that before any method here runs.
+ * Catalog checks the role again for every call (rule E-7).
  *
  * <p>Satisfies docs/SPEC-R2.md sections 6.6 and 8.3 (REQ-ADM-001 to 003, 007 to 016).
  */
@@ -43,23 +42,31 @@ public class AdminPageController {
     // How date-times are typed into and shown in the forms: "2026-12-31T00:00", in UTC.
     private static final DateTimeFormatter FORM_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
+    // The labels of the plain text fields, in form order (run 20 review: no nested ternary).
+    private static final Map<String, String> FIELD_LABELS = new LinkedHashMap<>();
+
+    static {
+        FIELD_LABELS.put("title", "Title");
+        FIELD_LABELS.put("slug", "Slug (lower-case words joined by hyphens)");
+        FIELD_LABELS.put("shortDescription", "Short description");
+        FIELD_LABELS.put("publisher", "Publisher");
+        FIELD_LABELS.put("developer", "Developer");
+        FIELD_LABELS.put("coverImage", "Cover image URL");
+    }
+
     // The regions a game can be offered in.
     private static final List<String> REGIONS = List.of("US", "EU", "UK");
 
-    private final AuthClient authClient;
     private final CatalogClient catalogClient;
     private final TokenCookie tokenCookie;
     private final Clock clock;
 
     /**
-     * @param authClient    tells whether the user is an administrator
      * @param catalogClient calls Catalog's administrator endpoints
      * @param tokenCookie   reads the sign-in cookie
      * @param clock         decides which tier entries are still in the future
      */
-    public AdminPageController(AuthClient authClient, CatalogClient catalogClient, TokenCookie tokenCookie,
-                               Clock clock) {
-        this.authClient = authClient;
+    public AdminPageController(CatalogClient catalogClient, TokenCookie tokenCookie, Clock clock) {
         this.catalogClient = catalogClient;
         this.tokenCookie = tokenCookie;
         this.clock = clock;
@@ -77,7 +84,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         return "admin/index";
     }
 
@@ -94,7 +100,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         model.addAttribute("games", catalogClient.adminListGames(token, page));
         return "admin/games";
     }
@@ -110,7 +115,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         Map<String, Object> form = new HashMap<>();
         form.put("genres", List.of());
         form.put("permittedRegions", REGIONS);
@@ -134,16 +138,18 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         Map<String, Object> form = formFrom(fields, genres, permittedRegions);
+        // Dates typed in the wrong format are reported under their own fields (run 20 review).
+        Map<String, String> dateErrors = dateErrors(form);
+        if (!dateErrors.isEmpty()) {
+            addFormModel(model, form, null, dateErrors);
+            return "admin/game-form";
+        }
         try {
             AdminGameDetail created = catalogClient.adminCreateGame(token, bodyFrom(form, true));
             return "redirect:/admin/games/" + created.gameId() + "?created";
         } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict refused) {
             addFormModel(model, form, refused, Map.of());
-            return "admin/game-form";
-        } catch (IllegalArgumentException badDate) {
-            addFormModel(model, form, null, Map.of("licenseStart", badDate.getMessage()));
             return "admin/game-form";
         }
     }
@@ -161,7 +167,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         AdminGameDetail game = catalogClient.adminGetGame(token, gameId);
         addGameModel(model, game, formFrom(game), null, Map.of());
         return "admin/game";
@@ -182,17 +187,17 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         Map<String, Object> form = formFrom(fields, genres, permittedRegions);
+        Map<String, String> dateErrors = dateErrors(form);
+        if (!dateErrors.isEmpty()) {
+            addGameModel(model, catalogClient.adminGetGame(token, gameId), form, null, dateErrors);
+            return "admin/game";
+        }
         try {
             catalogClient.adminUpdateGame(token, gameId, bodyFrom(form, false));
             return "redirect:/admin/games/" + gameId + "?saved";
         } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict refused) {
             addGameModel(model, catalogClient.adminGetGame(token, gameId), form, refused, Map.of());
-            return "admin/game";
-        } catch (IllegalArgumentException badDate) {
-            addGameModel(model, catalogClient.adminGetGame(token, gameId), form, null,
-                    Map.of("licenseStart", badDate.getMessage()));
             return "admin/game";
         }
     }
@@ -210,7 +215,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         catalogClient.adminChangeStatus(token, gameId, status);
         return "redirect:/admin/games/" + gameId + "?statusChanged";
     }
@@ -218,16 +222,21 @@ public class AdminPageController {
     /**
      * Delist: the license ends now.
      *
-     * @param gameId the game
+     * @param gameId  the game
+     * @param confirm "yes" when the confirmation box was ticked
      * @return a redirect to the game's page
      */
     @PostMapping("/admin/games/{gameId}/delist")
-    public String delist(@PathVariable Long gameId, HttpServletRequest request) {
+    public String delist(@PathVariable Long gameId, @RequestParam(required = false) String confirm,
+                         HttpServletRequest request) {
         String token = tokenCookie.read(request);
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
+        // Delisting cannot be undone by a click: the box "I understand ..." must be ticked (run 20 review).
+        if (!"yes".equals(confirm)) {
+            return "redirect:/admin/games/" + gameId + "?delistNeedsConfirm";
+        }
         catalogClient.adminDelist(token, gameId);
         return "redirect:/admin/games/" + gameId + "?delisted";
     }
@@ -247,7 +256,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         try {
             catalogClient.adminAddTierEntry(token, gameId, tierRank, parseFormDateTime(effectiveFrom, "effectiveFrom"));
         } catch (HttpClientErrorException.BadRequest | IllegalArgumentException refused) {
@@ -272,7 +280,6 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         try {
             catalogClient.adminUpdateTierEntry(token, entryId, tierRank, parseFormDateTime(effectiveFrom, "effectiveFrom"));
         } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.Conflict | IllegalArgumentException refused) {
@@ -294,28 +301,12 @@ public class AdminPageController {
         if (token == null) {
             return "redirect:/login";
         }
-        requireAdmin(token);
         try {
             catalogClient.adminDeleteTierEntry(token, entryId);
         } catch (HttpClientErrorException.Conflict alreadyInEffect) {
             return "redirect:/admin/games/" + gameId + "?tierError";
         }
         return "redirect:/admin/games/" + gameId + "?tierDeleted";
-    }
-
-    /**
-     * SECURITY: only an administrator may see these pages; anyone else gets the ordinary 404 page,
-     * so the pages' existence is not revealed (docs/SPEC-R2.md section 8.3). Catalog checks the
-     * role again on every call (rule E-7).
-     *
-     * @param token the access token
-     */
-    private void requireAdmin(String token) {
-        UserProfile me = authClient.me(token);
-        if (me == null || !"ADMIN".equals(me.role())) {
-            // ServiceErrorHandler shows "We could not find that page." for this exception.
-            throw HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null);
-        }
     }
 
     /**
@@ -367,12 +358,29 @@ public class AdminPageController {
     }
 
     /**
+     * Checks the two license date-times before anything is sent to Catalog.
+     *
+     * @param form the submitted form
+     * @return field name → message, for each date in the wrong format (empty when both are fine)
+     */
+    private static Map<String, String> dateErrors(Map<String, Object> form) {
+        Map<String, String> errors = new HashMap<>();
+        for (String field : List.of("licenseStart", "licenseEnd")) {
+            try {
+                parseFormDateTime((String) form.get(field), field);
+            } catch (IllegalArgumentException badDate) {
+                errors.put(field, badDate.getMessage());
+            }
+        }
+        return errors;
+    }
+
+    /**
      * The JSON body Catalog expects, from the form.
      *
      * @param form        the submitted form
      * @param withTier    true when creating (the initial tier is sent)
-     * @return field name → value
-     * @throws IllegalArgumentException when a date-time is not "yyyy-MM-ddTHH:mm"
+     * @return field name → value (the dates were checked by {@link #dateErrors} first)
      */
     private static Map<String, Object> bodyFrom(Map<String, Object> form, boolean withTier) {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -403,7 +411,7 @@ public class AdminPageController {
         try {
             return LocalDateTime.parse(text, FORM_DATE_TIME).toInstant(ZoneOffset.UTC);
         } catch (DateTimeParseException wrongFormat) {
-            throw new IllegalArgumentException("Use the format 2026-12-31T00:00 for " + field);
+            throw new IllegalArgumentException("Use the format 2026-12-31T00:00");
         }
     }
 
@@ -435,6 +443,7 @@ public class AdminPageController {
         model.addAttribute("form", form);
         model.addAttribute("formError", formError);
         model.addAttribute("fieldErrors", fieldErrors);
+        model.addAttribute("fieldLabels", FIELD_LABELS);
         model.addAttribute("genreChoices", catalogClient.listGenres());
         model.addAttribute("regionChoices", REGIONS);
     }

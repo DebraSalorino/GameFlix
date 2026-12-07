@@ -5,8 +5,8 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Registers {@link RefreshInterceptor} before every page and {@link RateLimitInterceptor} before
- * the sign-in and registration forms.
+ * Registers {@link RefreshInterceptor} before every page, {@link RateLimitInterceptor} before
+ * the sign-in and registration forms, and {@link AdminInterceptor} before the administrator pages.
  *
  * <p>Where it sits: read by Spring MVC at startup; afterwards every request goes interceptor →
  * page controller.
@@ -20,14 +20,18 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final RefreshInterceptor refreshInterceptor;
     private final RateLimitInterceptor rateLimitInterceptor;
+    private final AdminInterceptor adminInterceptor;
 
     /**
      * @param refreshInterceptor   the interceptor that refreshes expired sign-ins
      * @param rateLimitInterceptor the sign-in and registration limits (docs/SPEC-R2.md section 5)
+     * @param adminInterceptor     lets only administrators reach /admin (run 20)
      */
-    public WebConfig(RefreshInterceptor refreshInterceptor, RateLimitInterceptor rateLimitInterceptor) {
+    public WebConfig(RefreshInterceptor refreshInterceptor, RateLimitInterceptor rateLimitInterceptor,
+                     AdminInterceptor adminInterceptor) {
         this.refreshInterceptor = refreshInterceptor;
         this.rateLimitInterceptor = rateLimitInterceptor;
+        this.adminInterceptor = adminInterceptor;
     }
 
     /**
@@ -43,5 +47,7 @@ public class WebConfig implements WebMvcConfigurer {
         // does not even refresh tokens; then the refresh check for every page except /error.
         registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/login", "/register");
         registry.addInterceptor(refreshInterceptor).excludePathPatterns("/error");
+        // After the refresh, so a just-refreshed token counts: only administrators reach /admin.
+        registry.addInterceptor(adminInterceptor).addPathPatterns("/admin", "/admin/**");
     }
 }

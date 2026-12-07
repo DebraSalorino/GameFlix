@@ -9,10 +9,12 @@
    CHANGED / DELETED). (D-100)
 4. **An entry "in effect" is one whose `effectiveFrom` is not after now**; it can be neither changed
    nor removed, and a new or changed entry must start after now.
-5. **Non-administrators get the ordinary 404 page** on every `/admin` page, also for POSTs, by
-   throwing the same `HttpClientErrorException` NOT_FOUND that a missing page produces.
-6. **`AdminPageController` also takes the `Clock`** (beyond the contract's three parameters) to tell
-   which tier entries are still in the future.
+5. **Non-administrators get the ordinary 404 page** on every `/admin` page, also for POSTs and
+   malformed requests, by throwing the same `HttpClientErrorException` NOT_FOUND that a missing page
+   produces. After the review this check lives in `AdminInterceptor`, which runs before Spring reads
+   the parameters.
+6. **`AdminPageController` takes the `Clock`** to tell which tier entries are still in the future
+   (and, after the review, no longer `AuthClient`).
 7. **Form date-times are entered and shown in UTC** (`datetime-local`, labelled "UTC").
 8. **The navigation's "Admin" link** costs one more Auth call per signed-in page (`ProfileCheck.isAdmin`;
    TD-19 updated).
@@ -26,3 +28,8 @@
     no Catalog restart in Docker's events. The checks keep their meaning; their labels changed
     ("paused", "unreachable", "answers again"), and run 19's acceptance script now looks for the pause.
     The exact cause of the 503 after a restart was not pinned down; it is recorded in KNOWN_LIMITATIONS.
+11. **After the review:** every changing method of `AdminGameService` is `@Transactional` (change and
+    audit row together); delisting a game whose license has not started is 409 ("Archive the game
+    instead"); games are saved with `saveAndFlush` so a slug race is 409; Delist needs a ticked
+    confirmation box. Test fixtures changed only to stub and capture `saveAndFlush` as they did
+    `save` (`AdminGameServiceTest`), and `createPost` gained a `licenseEnd` parameter.

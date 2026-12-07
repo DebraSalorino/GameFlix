@@ -6,9 +6,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <th:block th:fragment="fields">
-    <div class="mb-2" th:each="field : ${ {'title', 'slug', 'shortDescription', 'publisher', 'developer', 'coverImage'} }">
-        <label class="form-label" th:for="${field}"
-               th:text="${field == 'title' ? 'Title' : (field == 'slug' ? 'Slug (lower-case words joined by hyphens)' : (field == 'shortDescription' ? 'Short description' : (field == 'publisher' ? 'Publisher' : (field == 'developer' ? 'Developer' : 'Cover image URL'))))}">Title</label>
+    <!-- One text field per entry of fieldLabels (field name → label, from AdminPageController). -->
+    <div class="mb-2" th:each="label : ${fieldLabels}" th:with="field=${label.key}">
+        <label class="form-label" th:for="${field}" th:text="${label.value}">Title</label>
         <input type="text" class="form-control" th:id="${field}" th:name="${field}" th:value="${form.get(field)}"
                th:classappend="${fieldErrors.get(field) != null} ? 'is-invalid'" th:attr="aria-describedby=${field} + '-error'">
         <div class="invalid-feedback" th:id="${field} + '-error'" th:text="${fieldErrors.get(field)}"></div>

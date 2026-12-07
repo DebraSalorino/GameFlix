@@ -6,8 +6,10 @@ import com.gameflix.catalog.dto.AdminGameRequest;
 import com.gameflix.catalog.dto.AdminGameSummary;
 import com.gameflix.catalog.dto.TierEntryRequest;
 import com.gameflix.catalog.dto.TierEntryResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -71,7 +73,8 @@ public class AdminGameService {
     public AdminGamePageResponse listGames(int page, int size) {
         Instant now = clock.instant();
         List<Game> all = gameRepository.findAllByOrderByIdDesc();
-        int fromIndex = Math.min(page * size, all.size());
+        // long arithmetic: a huge page number must give an empty page, not an overflow (run 20 review).
+        int fromIndex = (int) Math.min((long) page * size, all.size());
         int toIndex = Math.min(fromIndex + size, all.size());
         List<AdminGameSummary> content = new ArrayList<>();
         for (Game game : all.subList(fromIndex, toIndex)) {
@@ -100,6 +103,8 @@ public class AdminGameService {
      * @return the new game
      * @throws RequestRefusedException 400 (no initial tier, license order, unknown genre); 409 (slug)
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public AdminGameDetail createGame(CurrentUser admin, AdminGameRequest request) {
         Instant now = clock.instant();
         if (request.initialTier() == null) {
@@ -117,7 +122,7 @@ public class AdminGameService {
                 new HashSet<>(request.permittedRegions()));
         // The first tier entry is in effect from this moment.
         game.addTierEntry(request.initialTier(), now, now);
-        Game saved = gameRepository.save(game);
+        Game saved = saveCheckingSlug(game);
 
         Map<String, Object> after = fields(saved);
         after.put("status", GameStatus.DRAFT.name());
@@ -137,6 +142,8 @@ public class AdminGameService {
      * @return the game afterwards
      * @throws RequestRefusedException 400 (license order, unknown genre); 409 (slug of another game)
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public AdminGameDetail updateGame(CurrentUser admin, Long gameId, AdminGameRequest request) {
         Game game = findGame(gameId);
         requireLicenseOrder(request);
@@ -150,7 +157,7 @@ public class AdminGameService {
                 request.publisher(), request.developer(), request.releaseDate(), request.coverImage(), genres,
                 new HashSet<>(request.permittedRegions()), request.licenseStart(), request.licenseEnd());
         Map<String, Object> newFields = fields(game);
-        Game saved = gameRepository.save(game);
+        Game saved = saveCheckingSlug(game);
 
         // Keep only what changed (docs/SPEC-R2.md section 3.2: "only the changed fields").
         Map<String, Object> before = new LinkedHashMap<>();
@@ -177,6 +184,8 @@ public class AdminGameService {
      * @param status the new status
      * @return the game afterwards
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public AdminGameDetail changeStatus(CurrentUser admin, Long gameId, GameStatus status) {
         Game game = findGame(gameId);
         String oldStatus = game.getStatus().name();
@@ -195,9 +204,17 @@ public class AdminGameService {
      * @param gameId the game
      * @return the game afterwards
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public AdminGameDetail delist(CurrentUser admin, Long gameId) {
         Instant now = clock.instant();
         Game game = findGame(gameId);
+        // A license that has not started cannot end now: its end would come before its start, and
+        // the game is not in the catalog yet anyway (run 20 review).
+        if (game.getLicenseStart().isAfter(now)) {
+            throw new RequestRefusedException(HttpStatus.CONFLICT,
+                    "This game's license has not started yet. Archive the game instead.");
+        }
         Instant oldEnd = game.getLicenseEnd();
         game.delist(now);
         Game saved = gameRepository.save(game);
@@ -215,6 +232,8 @@ public class AdminGameService {
      * @return the new entry
      * @throws RequestRefusedException 400 "A tier change must start in the future"
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public TierEntryResponse addTierEntry(CurrentUser admin, Long gameId, TierEntryRequest request) {
         Instant now = clock.instant();
         Game game = findGame(gameId);
@@ -239,6 +258,8 @@ public class AdminGameService {
      * @return the entry afterwards
      * @throws RequestRefusedException 404 unknown; 409 already in effect; 400 new moment not in the future
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public TierEntryResponse updateTierEntry(CurrentUser admin, Long entryId, TierEntryRequest request) {
         Instant now = clock.instant();
         TierScheduleEntry entry = findChangeableEntry(entryId, now);
@@ -263,6 +284,8 @@ public class AdminGameService {
      * @param entryId the entry
      * @throws RequestRefusedException 404 unknown; 409 already in effect
      */
+    // @Transactional: the change and its audit row are saved together, or neither is (run 20 review).
+    @Transactional
     public void deleteTierEntry(CurrentUser admin, Long entryId) {
         Instant now = clock.instant();
         TierScheduleEntry entry = findChangeableEntry(entryId, now);
@@ -270,10 +293,30 @@ public class AdminGameService {
         before.put("gameId", entry.getGame().getId());
         before.put("tierRank", entry.getTierRank());
         before.put("effectiveFrom", entry.getEffectiveFrom());
+        // Inside this one transaction the entry and its game are the same objects Hibernate manages:
+        // take the entry out of the game's set first, otherwise the game's cascade would save it
+        // again and the delete would silently not happen (run 20 review).
         entry.getGame().removeTierEntry(entry);
         tierScheduleEntryRepository.delete(entry);
         auditService.record(actor(admin), "TIER_ENTRY_DELETED", "TIER_ENTRY", String.valueOf(entryId),
                 AuditOutcome.SUCCESS, before, null);
+    }
+
+    /**
+     * Saves a game now (not at the end of the transaction) so that a slug taken by a request that
+     * ran at the same moment is reported as 409, not as a server error (run 20 review). The
+     * database's unique index on the slug is the final judge.
+     *
+     * @param game the game to save
+     * @return the saved game
+     * @throws RequestRefusedException 409 "That slug is already in use"
+     */
+    private Game saveCheckingSlug(Game game) {
+        try {
+            return gameRepository.saveAndFlush(game);
+        } catch (DataIntegrityViolationException slugTaken) {
+            throw new RequestRefusedException(HttpStatus.CONFLICT, "That slug is already in use");
+        }
     }
 
     /**

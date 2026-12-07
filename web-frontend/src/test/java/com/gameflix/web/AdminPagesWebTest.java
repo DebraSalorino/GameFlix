@@ -29,7 +29,9 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -153,6 +155,90 @@ class AdminPagesWebTest {
                 .andExpect(status().isNotFound());
 
         verify(catalogClient, never()).adminChangeStatus(anyString(), eq(7L), anyString());
+    }
+
+    /**
+     * Rule AC-6 (run 20 review): every other admin form post is also the 404 page for an ordinary
+     * user, and changes nothing.
+     * Sends: POST to the edit, delist, add-tier, change-tier and delete-tier paths with a USER token.
+     * Expects: 404 for each; no CatalogClient admin call.
+     */
+    @Test
+    void otherAdminPosts_forUser_are404AndChangeNothing() throws Exception {
+        when(authClient.me("T")).thenReturn(USER);
+
+        mockMvc.perform(post("/admin/games/7").cookie(token()).param("title", "X")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/games/7/delist").cookie(token()).param("confirm", "yes"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/games/7/tier-schedule").cookie(token())
+                .param("tierRank", "1").param("effectiveFrom", "2030-01-01T00:00")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/tier-schedule/31").cookie(token()).param("gameId", "7")
+                .param("tierRank", "1").param("effectiveFrom", "2030-01-01T00:00")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/tier-schedule/31/delete").cookie(token()).param("gameId", "7"))
+                .andExpect(status().isNotFound());
+
+        verify(catalogClient, never()).adminUpdateGame(anyString(), anyLong(), anyMap());
+        verify(catalogClient, never()).adminDelist(anyString(), anyLong());
+        verify(catalogClient, never()).adminAddTierEntry(anyString(), anyLong(), anyInt(), any());
+        verify(catalogClient, never()).adminUpdateTierEntry(anyString(), anyLong(), anyInt(), any());
+        verify(catalogClient, never()).adminDeleteTierEntry(anyString(), anyLong());
+    }
+
+    /**
+     * Rule (SPEC-R2 8.3, run 20 review): a malformed request does not reveal that admin pages
+     * exist: an ordinary user still gets the 404 page, and a visitor the sign-in page.
+     * Sends: GET /admin/games/abc and POST /admin/games/7/status without "status", with a USER
+     * token, then the same POST with no cookie.
+     * Expects: 404, 404, then a redirect to /login (never 400).
+     */
+    @Test
+    void malformedAdminRequests_areStill404OrSignIn() throws Exception {
+        when(authClient.me("T")).thenReturn(USER);
+
+        mockMvc.perform(get("/admin/games/abc").cookie(token()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/games/7/status").cookie(token())).andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/games/7/status"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    /**
+     * Rule (spec.md "Delist with a confirmation", run 20 review): Delist needs the confirmation box.
+     * Sends: POST /admin/games/7/delist with an ADMIN token and no "confirm".
+     * Expects: a redirect to /admin/games/7?delistNeedsConfirm; adminDelist never called.
+     */
+    @Test
+    void delist_withoutConfirmation_changesNothing() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+
+        mockMvc.perform(post("/admin/games/7/delist").cookie(token()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/games/7?delistNeedsConfirm"));
+
+        verify(catalogClient, never()).adminDelist(anyString(), anyLong());
+    }
+
+    /**
+     * Rule (SPEC-R2 8.4: field-level errors; run 20 review): a malformed license end is shown under
+     * License end, not License start.
+     * Sends: POST /admin/games with an ADMIN token and licenseEnd "next year".
+     * Expects: the form again; the licenseEnd input is is-invalid; licenseStart is not;
+     * adminCreateGame never called.
+     */
+    @Test
+    void createGame_badLicenseEnd_marksLicenseEnd() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(catalogClient.listGenres()).thenReturn(List.of("Action", "Puzzle"));
+
+        String html = mockMvc.perform(createPost("next year"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(Pattern.compile("<input[^>]*id=\"licenseEnd\"[^>]*is-invalid|<input[^>]*is-invalid[^>]*id=\"licenseEnd\"")
+                .matcher(html).find(), "licenseEnd is marked invalid: " + html);
+        assertFalse(Pattern.compile("<input[^>]*id=\"licenseStart\"[^>]*is-invalid|<input[^>]*is-invalid[^>]*id=\"licenseStart\"")
+                .matcher(html).find(), "licenseStart is not marked");
+        verify(catalogClient, never()).adminCreateGame(anyString(), anyMap());
     }
 
     /**
@@ -375,6 +461,15 @@ class AdminPagesWebTest {
 
     /** @return POST /admin/games with gf_token=T and the example game's form fields */
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder createPost() {
+        return createPost("2027-12-31T00:00");
+    }
+
+    /**
+     * @param licenseEnd the licenseEnd field as typed
+     * @return POST /admin/games with gf_token=T and the example game's form fields
+     */
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder createPost(
+            String licenseEnd) {
         return post("/admin/games").cookie(token())
                 .param("title", "Frost Harbor")
                 .param("slug", "frost-harbor")
@@ -387,7 +482,7 @@ class AdminPagesWebTest {
                 .param("genres", "Puzzle")
                 .param("permittedRegions", "US", "EU")
                 .param("licenseStart", "2026-01-01T00:00")
-                .param("licenseEnd", "2027-12-31T00:00")
+                .param("licenseEnd", licenseEnd)
                 .param("initialTier", "2");
     }
 

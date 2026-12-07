@@ -13,6 +13,7 @@
     <p class="alert alert-success" role="status" th:if="${param.saved}">Changes saved.</p>
     <p class="alert alert-success" role="status" th:if="${param.statusChanged}">Status changed.</p>
     <p class="alert alert-success" role="status" th:if="${param.delisted}">The game was delisted: its license ended now.</p>
+    <p class="alert alert-warning" role="alert" th:if="${param.delistNeedsConfirm}">Tick the confirmation box to delist the game.</p>
     <p class="alert alert-success" role="status" th:if="${param.tierAdded != null or param.tierSaved != null or param.tierDeleted != null}">Tier schedule saved.</p>
     <p class="alert alert-danger" role="alert" th:if="${param.tierError}">That tier change is not possible: it must start in the future, and one already in effect cannot be changed.</p>
     <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That slug is already in use</p>
@@ -34,6 +35,10 @@
         </form>
         <form th:action="@{/admin/games/{id}/delist(id=${game.gameId})}" method="post" class="mt-2">
             <p class="mb-1">Delisting ends the license now: the game leaves the catalog and can no longer be played.</p>
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" id="confirmDelist" name="confirm" value="yes">
+                <label class="form-check-label" for="confirmDelist">I understand that delisting cannot be undone here</label>
+            </div>
             <button type="submit" class="btn btn-outline-danger btn-sm">Delist</button>
         </form>
     </section>
@@ -66,11 +71,11 @@
                         </select>
                         <label class="visually-hidden" th:for="'from-' + ${entry.entryId}">From (UTC)</label>
                         <input type="datetime-local" name="effectiveFrom" th:id="'from-' + ${entry.entryId}" th:value="${formDateTime.format(entry.effectiveFrom)}">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Change</button>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Change<span class="visually-hidden" th:text="' the tier change of ' + ${formDateTime.format(entry.effectiveFrom)}"> the tier change</span></button>
                     </form>
                     <form th:if="${future}" th:action="@{/admin/tier-schedule/{id}/delete(id=${entry.entryId})}" method="post" class="d-inline">
                         <input type="hidden" name="gameId" th:value="${game.gameId}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove<span class="visually-hidden" th:text="' the tier change of ' + ${formDateTime.format(entry.effectiveFrom)}"> the tier change</span></button>
                     </form>
                 </td>
             </tr>

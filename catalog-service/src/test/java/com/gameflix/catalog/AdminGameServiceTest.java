@@ -15,6 +15,7 @@ import org.mockito.invocation.Invocation;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -115,14 +116,10 @@ class AdminGameServiceTest {
         adminGameService = new AdminGameService(gameRepository, genreRepository, tierScheduleEntryRepository,
                 gameService, auditService, fixedClock);
 
-        // A save returns the same object, with an id as the database would give it.
-        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> {
-            Game saved = invocation.getArgument(0);
-            if (saved.getId() == null) {
-                ReflectionTestUtils.setField(saved, "id", GAME_ID);
-            }
-            return saved;
-        });
+        // A save returns the same object, with an id as the database would give it. Since the run 20
+        // review the service saves games with saveAndFlush (to catch a slug race), so both answer.
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> withId(invocation.getArgument(0)));
+        when(gameRepository.saveAndFlush(any(Game.class))).thenAnswer(invocation -> withId(invocation.getArgument(0)));
         when(tierScheduleEntryRepository.save(any(TierScheduleEntry.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(gameRepository.existsBySlug(anyString())).thenReturn(false);
@@ -307,6 +304,44 @@ class AdminGameServiceTest {
         assertEquals("GAME_DELISTED", audit.action);
         assertEquals(LICENSE_END.toString(), String.valueOf(audit.before.get("licenseEnd")));
         assertEquals(NOW.toString(), String.valueOf(audit.after.get("licenseEnd")));
+    }
+
+    /**
+     * Rule (run 20 review): a license that has not started cannot be delisted, because its end
+     * would come before its start.
+     * Sends: delist(admin, 7) for a game whose license starts in 2030.
+     * Expects: RequestRefusedException 409; the license end is unchanged; no audit.
+     */
+    @Test
+    void delist_licenseNotStarted_is409() {
+        Game game = storedGame(GameStatus.DRAFT);
+        ReflectionTestUtils.setField(game, "licenseStart", NOW.plus(Duration.ofDays(1000)));
+
+        RequestRefusedException refused = assertThrows(RequestRefusedException.class,
+                () -> adminGameService.delist(ADMIN, GAME_ID));
+
+        assertEquals(HttpStatus.CONFLICT, refused.getStatus());
+        assertEquals(LICENSE_END, game.getLicenseEnd());
+        verifyNoAudit();
+    }
+
+    /**
+     * Rule (run 20 review): two creates with the same slug at the same moment both pass the
+     * existsBySlug check; the database's unique index refuses the second, which must be a 409.
+     * Sends: createGame with saveAndFlush throwing DataIntegrityViolationException.
+     * Expects: RequestRefusedException 409 "That slug is already in use"; no audit.
+     */
+    @Test
+    void createGame_slugTakenAtTheSameMoment_is409() {
+        when(gameRepository.saveAndFlush(any(Game.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry for key uk_game_slug"));
+
+        RequestRefusedException refused = assertThrows(RequestRefusedException.class,
+                () -> adminGameService.createGame(ADMIN, frostHarbor("Frost Harbor", 2)));
+
+        assertEquals(HttpStatus.CONFLICT, refused.getStatus());
+        assertEquals("That slug is already in use", refused.getMessage());
+        verifyNoAudit();
     }
 
     // ------------------------------------------------------------------ update
@@ -601,9 +636,10 @@ class AdminGameServiceTest {
 
         adminGameService.deleteTierEntry(ADMIN, 34L);
 
-        boolean removedFromGame = !game.getTierSchedule().contains(future);
-        assertTrue(removedFromGame || repositoryDeleteWasCalled(),
-                "the entry must be removed from the game or deleted through the repository");
+        // Both are needed (run 20 review): left in the game's set, the game's cascade would save the
+        // entry again and the delete would not happen.
+        assertFalse(game.getTierSchedule().contains(future), "the entry is removed from the game");
+        assertTrue(repositoryDeleteWasCalled(), "the entry is deleted through the repository");
         verify(auditService, times(1)).record(eq(ADMIN_ACTOR), eq("TIER_ENTRY_DELETED"), eq("TIER_ENTRY"),
                 any(), eq(AuditOutcome.SUCCESS), any(), any());
     }
@@ -674,10 +710,21 @@ class AdminGameServiceTest {
         verify(auditService, never()).record(any(), any(), any(), any(), any(), any(), any());
     }
 
-    /** @return the last game passed to gameRepository.save */
+    /**
+     * @param game a game being saved
+     * @return the same game, with id 7 if it had none
+     */
+    private static Game withId(Game game) {
+        if (game.getId() == null) {
+            ReflectionTestUtils.setField(game, "id", GAME_ID);
+        }
+        return game;
+    }
+
+    /** @return the last game passed to gameRepository.saveAndFlush */
     private Game lastSavedGame() {
         ArgumentCaptor<Game> saved = ArgumentCaptor.forClass(Game.class);
-        verify(gameRepository, Mockito.atLeastOnce()).save(saved.capture());
+        verify(gameRepository, Mockito.atLeastOnce()).saveAndFlush(saved.capture());
         List<Game> all = saved.getAllValues();
         return all.get(all.size() - 1);
     }

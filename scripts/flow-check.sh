@@ -43,10 +43,10 @@ PASSED=0
 FAILED=0
 # Set while check_rules_cache has paused catalog-service, so the exit trap resumes it even if the
 # script is interrupted at that moment (run 19 review).
-CATALOG_STOPPED=0
+CATALOG_PAUSED=0
 on_exit() {
   rm -f "$JAR" "$ADMIN_JAR"
-  if [ "$CATALOG_STOPPED" = "1" ]; then
+  if [ "$CATALOG_PAUSED" = "1" ]; then
     (cd "$(dirname "$0")/.." && docker compose unpause catalog-service) > /dev/null 2>&1
   fi
 }
@@ -308,9 +308,9 @@ check_heartbeat_and_history() {
   expect_text "played game on the history page" "$html" "Ember Wastes Run"
 }
 
-# Run 19: the access-rules cache. Play a game (its rules are cached for 60 seconds), stop this
-# project's catalog-service, play the same game again at once (granted from the cache), then start
-# the service again and wait until it is healthy. Only this project's own Compose service is touched.
+# Run 19: the access-rules cache. Play a game (its rules are cached for 60 seconds), pause this
+# project's catalog-service, play the same game again at once (granted from the cache), then
+# resume the service and check that it answers. Only this project's own Compose service is touched.
 check_rules_cache() {
   local html code
   end_all_sessions
@@ -319,7 +319,7 @@ check_rules_cache() {
   # Pause (not stop) the container: Catalog answers nothing while paused, but keeps its address and
   # running state, so nothing has to restart afterwards (run 20: a restart left Auth unable to reach
   # Catalog for a while).
-  CATALOG_STOPPED=1
+  CATALOG_PAUSED=1
   (cd "$(dirname "$0")/.." && docker compose pause catalog-service) > /dev/null 2>&1
   # Prove Catalog is really unreachable before trusting the next play: no answer within 3 seconds.
   code="$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' "$CATALOG_URL/actuator/health")"
@@ -331,7 +331,7 @@ check_rules_cache() {
     fail "catalog-service paused for the cache check (it still answers $code)"
   fi
   (cd "$(dirname "$0")/.." && docker compose unpause catalog-service) > /dev/null 2>&1
-  CATALOG_STOPPED=0
+  CATALOG_PAUSED=0
   code="$(curl -s -o /dev/null --max-time 10 -w '%{http_code}' "$CATALOG_URL/actuator/health")"
   expect_exact_status "catalog-service answers again" "$code" "200"
   end_all_sessions
@@ -571,13 +571,15 @@ check_cancel() {
 # then archives it. The administrator's email and password come from the environment or from .env
 # (read here, never printed).
 check_admin_catalog() {
-  local admin_email admin_password result game_path game_link title slug html
+  local admin_email admin_password result game_path game_link title slug html entry_id
   admin_email="${ADMIN_EMAIL:-$(grep '^ADMIN_EMAIL=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
   admin_password="${ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
   title="Flow Game $STAMP"
   slug="flow-game-$STAMP"
-  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
-    --data-urlencode "email=$admin_email" --data-urlencode "password=$admin_password" "$BASE/login")"
+  # SECURITY: the password goes to curl on its standard input ("password@-"), not on its command
+  # line, so it never shows in the process list (run 20 review). printf is a shell built-in.
+  result="$(printf '%s' "$admin_password" | curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' \
+    -b "$ADMIN_JAR" -c "$ADMIN_JAR" --data-urlencode "email=$admin_email" --data-urlencode "password@-" "$BASE/login")"
   expect_status "administrator signs in" "$result" "302" "$BASE/"
   # Create: the answer redirects to the new game's admin page, whose path carries its id.
   result="$(curl -s --max-time 20 -o /dev/null -w '%{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
@@ -589,6 +591,11 @@ check_admin_catalog() {
     -d "initialTier=1" "$BASE/admin/games")"
   game_path="$(printf '%s' "$result" | grep -o '/admin/games/[0-9]*')"
   expect_match "administrator creates a game" "$game_path" '^/admin/games/[0-9]+$'
+  # Without a game the remaining steps would only prove that nothing exists (run 20 review).
+  if [ -z "$game_path" ]; then
+    fail "administrator catalog steps skipped (no game was created)"
+    return
+  fi
   # The public catalog is checked for a link to the game's own page (/games/{id}): the search
   # text itself is repeated on the page ("Search: Flow Game ..."), so the title alone proves nothing.
   game_link="href=\"/games/${game_path##*/}\""
@@ -609,6 +616,23 @@ check_admin_catalog() {
     fail "archived game gone from the public catalog"
   else
     pass "archived game gone from the public catalog"
+  fi
+  # Tier schedule (run 20 review): add a future tier change, remove it, and read the game's page
+  # again (a new request, so from the database) to prove the row is really gone.
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
+    -d "tierRank=3" -d "effectiveFrom=2031-01-01T00:00" "$BASE$game_path/tier-schedule")"
+  expect_match "administrator adds a future tier change" "$result" 'tierAdded'
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE$game_path")"
+  entry_id="$(printf '%s' "$html" | grep -o '/admin/tier-schedule/[0-9]*/delete' | head -1 | grep -o '[0-9][0-9]*')"
+  expect_match "the future tier change is on the game's page" "$entry_id" '^[0-9]+$'
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
+    -d "gameId=${game_path##*/}" "$BASE/admin/tier-schedule/$entry_id/delete")"
+  expect_match "administrator removes the tier change" "$result" 'tierDeleted'
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE$game_path")"
+  if [ -n "$entry_id" ] && ! printf '%s' "$html" | grep -qF -- "/admin/tier-schedule/$entry_id/"; then
+    pass "removed tier change is gone from the schedule"
+  else
+    fail "removed tier change is gone from the schedule"
   fi
 }
 

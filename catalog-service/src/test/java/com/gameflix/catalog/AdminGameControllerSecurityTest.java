@@ -205,6 +205,22 @@ class AdminGameControllerSecurityTest {
     }
 
     /**
+     * Rule (spec.md contract: size 1..50; run 20 review): a page size or page number out of range
+     * is the caller's mistake, 400, never a server error.
+     * Sends: GET /api/v1/admin/games?size=0, then ?size=51, then ?page=-1, with an ADMIN token.
+     * Expects: 400 each time; the service is never called.
+     */
+    @Test
+    void list_sizeOrPageOutOfRange_returns400() throws Exception {
+        for (String query : List.of("size=0", "size=51", "page=-1")) {
+            mockMvc.perform(get("/api/v1/admin/games?" + query).header("Authorization", bearer("ADMIN")))
+                    .andExpect(status().isBadRequest());
+        }
+
+        verifyNoInteractions(adminGameService);
+    }
+
+    /**
      * Rule AC-3 (REQ-ADM-012; idea.md "Failure cases"): games are never deleted.
      * Sends: DELETE /api/v1/admin/games/7 with an ADMIN token.
      * Expects: 405 {"message":"Games cannot be deleted. Archive the game instead."}; the service
