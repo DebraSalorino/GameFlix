@@ -579,7 +579,7 @@ check_cancel() {
 # then archives it. The administrator's email and password come from the environment or from .env
 # (read here, never printed).
 check_admin_catalog() {
-  local admin_email admin_password result game_path title slug html
+  local admin_email admin_password result game_path game_link title slug html
   admin_email="${ADMIN_EMAIL:-$(grep '^ADMIN_EMAIL=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
   admin_password="${ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$(dirname "$0")/../.env" 2>/dev/null | cut -d= -f2-)}"
   title="Flow Game $STAMP"
@@ -597,20 +597,23 @@ check_admin_catalog() {
     -d "initialTier=1" "$BASE/admin/games")"
   game_path="$(printf '%s' "$result" | grep -o '/admin/games/[0-9]*')"
   expect_match "administrator creates a game" "$game_path" '^/admin/games/[0-9]+$'
-  html="$(page "$BASE/?q=$(printf '%s' "$slug" | sed 's/-/+/g')" | text_of)"
-  if printf '%s' "$html" | grep -qF -- "$title"; then
+  # The public catalog is checked for a link to the game's own page (/games/{id}): the search
+  # text itself is repeated on the page ("Search: Flow Game ..."), so the title alone proves nothing.
+  game_link="href=\"/games/${game_path##*/}\""
+  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')")"
+  if printf '%s' "$html" | grep -qF -- "$game_link"; then
     fail "a new game is DRAFT, not public"
   else
     pass "a new game is DRAFT, not public"
   fi
   result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" -d "status=PUBLISHED" "$BASE$game_path/status")"
   expect_exact_status "administrator publishes the game" "$result" "302"
-  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')" | text_of)"
-  expect_text "published game in the public catalog" "$html" "$title"
+  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')")"
+  expect_text "published game in the public catalog" "$html" "$game_link"
   result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" -d "status=ARCHIVED" "$BASE$game_path/status")"
   expect_exact_status "administrator archives the game" "$result" "302"
-  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')" | text_of)"
-  if printf '%s' "$html" | grep -qF -- "$title"; then
+  html="$(page "$BASE/?q=$(printf '%s' "$title" | sed 's/ /+/g')")"
+  if printf '%s' "$html" | grep -qF -- "$game_link"; then
     fail "archived game gone from the public catalog"
   else
     pass "archived game gone from the public catalog"
