@@ -54,6 +54,9 @@ CREATE TABLE `play_session` (
   `last_seen_at` datetime(6) NOT NULL,
   `started_at` datetime(6) NOT NULL,
   `user_id` bigint NOT NULL,
+  `profile_id` bigint DEFAULT NULL,
+  `device` varchar(200) DEFAULT NULL,
+  `end_reason` varchar(30) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;

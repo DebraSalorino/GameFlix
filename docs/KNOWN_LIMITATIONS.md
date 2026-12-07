@@ -27,7 +27,6 @@ so the addition does not force a rewrite.
 | Data export and deletion | REQ-DAT-001 to 015; REQ-CMP-001 to 003, 008 | Privacy features beyond the course scope. | Endpoints per service keyed by user id; Auth coordinates. |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
 | Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
-| Session heartbeat endpoint | REQ-ENT-015 to 021 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
 | OpenAPI contract tests | REQ-MNT-004, 005 | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
 | Accessibility CI gate | REQ-USA-001, 007 | Time. | Run axe on each page in CI. The pages already use landmarks, labels and field-level errors. |
 | Performance targets | REQ-PRF-001 to 006 | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
@@ -36,7 +35,6 @@ so the addition does not force a rewrite.
 
 | Limit | Where | Note |
 |---|---|---|
-| A play session stops counting **180 seconds after it starts** unless ended sooner. | Subscription (D-21) | No heartbeat. `SESSION_STALE_SECONDS` raises it for the demo. |
 | An access token cannot be revoked: after logout or a refresh-token family revocation it still works for up to 15 minutes. Two browser tabs refreshing at the same instant can look like token reuse and sign the user out. | All (ADR-006) | Refresh tokens (7 days) keep users signed in between. |
 | One active subscription per user; no plan change; subscriptions never become EXPIRED in the data (they just stop counting). | Subscription (D-45) | |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
