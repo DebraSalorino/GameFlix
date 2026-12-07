@@ -31,14 +31,21 @@ public class AuthClient {
 
     /**
      * @param authBaseUrl for example http://localhost:8080, or http://auth-service:8080 in Compose
+     * @param correlationHeaders adds the correlation and forwarded-for headers to every call
      */
     // @Value: copies a property from application.properties into the parameter.
-    public AuthClient(@Value("${gameflix.auth.base-url}") String authBaseUrl) {
+    public AuthClient(@Value("${gameflix.auth.base-url}") String authBaseUrl,
+            CorrelationHeadersInterceptor correlationHeaders) {
         // Short timeouts: a stuck service shows the error page instead of a hanging browser.
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = RestClient.builder().baseUrl(authBaseUrl).requestFactory(requestFactory).build();
+        this.restClient = RestClient.builder()
+                .baseUrl(authBaseUrl)
+                .requestFactory(requestFactory)
+                // Every call carries X-Correlation-Id and X-Forwarded-For (docs/SPEC-R2.md section 3.2).
+                .requestInterceptor(correlationHeaders)
+                .build();
     }
 
     /**

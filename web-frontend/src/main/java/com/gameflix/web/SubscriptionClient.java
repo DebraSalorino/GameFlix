@@ -36,13 +36,20 @@ public class SubscriptionClient {
 
     /**
      * @param subscriptionBaseUrl for example http://localhost:8083, or http://subscription-service:8083
+     * @param correlationHeaders adds the correlation and forwarded-for headers to every call
      */
-    public SubscriptionClient(@Value("${gameflix.subscription.base-url}") String subscriptionBaseUrl) {
+    public SubscriptionClient(@Value("${gameflix.subscription.base-url}") String subscriptionBaseUrl,
+            CorrelationHeadersInterceptor correlationHeaders) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         // A play request waits for Subscription, which itself may wait up to 5 seconds for Catalog.
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        this.restClient = RestClient.builder().baseUrl(subscriptionBaseUrl).requestFactory(requestFactory).build();
+        this.restClient = RestClient.builder()
+                .baseUrl(subscriptionBaseUrl)
+                .requestFactory(requestFactory)
+                // Every call carries X-Correlation-Id and X-Forwarded-For (docs/SPEC-R2.md section 3.2).
+                .requestInterceptor(correlationHeaders)
+                .build();
     }
 
     /**

@@ -17,6 +17,8 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -86,10 +88,15 @@ public class SecurityConfig {
                         // SECURITY: the health check is public so Docker and CI can call it; only
                         // /actuator/health is exposed (application.properties), nothing else.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // SECURITY: rule E-7 and docs/SPEC-R2.md section 4.7: administrator paths
+                        // (the audit log now; account administration later) need role ADMIN.
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // SECURITY: everything else, including /api/users/me, needs a valid token.
                         .anyRequest().authenticated())
                 // SECURITY: read "Authorization: Bearer <jwt>" and check it with the JwtDecoder bean.
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+                // The converter below turns the token's "role" claim into ROLE_USER or ROLE_ADMIN,
+                // which hasRole("ADMIN") checks (docs/SPEC-R2.md section 3.2).
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
                 // SECURITY: no HTML login page; this is a JSON API.
                 .formLogin(form -> form.disable())
                 // SECURITY: no username:password Basic header; the only credential is a JWT.
@@ -210,5 +217,24 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /**
+     * Turns the token's {@code role} claim ("USER" or "ADMIN") into the Spring Security role
+     * {@code ROLE_USER} or {@code ROLE_ADMIN}, which {@code hasRole("ADMIN")} checks. The
+     * principal stays the {@code Jwt}, so {@code UserController} is unchanged.
+     *
+     * @return the converter used by the resource server above
+     */
+    private JwtAuthenticationConverter roleConverter() {
+        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        // Read the "role" claim instead of the default "scope" claim.
+        authoritiesConverter.setAuthoritiesClaimName("role");
+        // hasRole("ADMIN") looks for "ROLE_ADMIN", so add that prefix.
+        authoritiesConverter.setAuthorityPrefix("ROLE_");
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        return converter;
     }
 }

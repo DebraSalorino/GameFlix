@@ -2,6 +2,9 @@ package com.gameflix.auth;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+import java.time.Clock;
 
 /**
  * The starting point of the application: running this class starts the whole service.
@@ -24,6 +27,18 @@ public class GameflixAuthServiceApplication {
 	public static void main(String[] args) {
 		// Start Spring and the web server; this keeps running until the app is stopped.
 		SpringApplication.run(GameflixAuthServiceApplication.class, args);
+	}
+
+	/**
+	 * The clock every time-based rule reads (docs/architecture.md "Time"; first used by
+	 * {@link AuditService} for {@code occurred_at}, docs/SPEC-R2.md section 3.2).
+	 *
+	 * @return the real clock, in UTC. Tests pass a fixed clock instead.
+	 */
+	// @Bean: the returned object is created once and injected wherever a Clock is needed.
+	@Bean
+	public Clock clock() {
+		return Clock.systemUTC();
 	}
 
 }

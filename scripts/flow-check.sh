@@ -19,6 +19,10 @@
 set -uo pipefail
 
 BASE="${WEB_BASE_URL:-http://localhost:8081}"
+# The three services, called directly by a few checks (run 03 and later).
+AUTH_URL="${AUTH_BASE_URL:-http://localhost:8080}"
+CATALOG_URL="${CATALOG_BASE_URL:-http://localhost:8082}"
+SUBSCRIPTION_URL="${SUBSCRIPTION_BASE_URL:-http://localhost:8083}"
 # A new account each run, so the script can be rerun: flow_<timestamp>.
 STAMP="$(date +%s)"
 USERNAME="flow_${STAMP}"
@@ -262,6 +266,24 @@ check_sign_out() {
   expect_text "signed-out navigation" "$html" "Sign in"
 }
 
+# 12. Correlation id (run 03, SPEC-R2 3.2): each service echoes an X-Correlation-Id it is sent,
+#     and makes up its own (a UUID) when none is sent.
+check_correlation() {
+  local name url headers echoed
+  for name in auth catalog subscription; do
+    case "$name" in
+      auth) url="$AUTH_URL/actuator/health" ;;
+      catalog) url="$CATALOG_URL/api/v1/genres" ;;
+      subscription) url="$SUBSCRIPTION_URL/api/v1/plans" ;;
+    esac
+    headers="$(curl -s --max-time 20 -o /dev/null -D - -H "X-Correlation-Id: flowcheck-$STAMP" "$url" | tr -d '\r')"
+    expect_text "$name echoes correlation id" "$headers" "X-Correlation-Id: flowcheck-$STAMP"
+    headers="$(curl -s --max-time 20 -o /dev/null -D - "$url" | tr -d '\r')"
+    echoed="$(printf '%s' "$headers" | grep -i '^x-correlation-id:' | sed 's/^[^:]*: *//')"
+    expect_match "$name creates correlation id" "$echoed" "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  done
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -293,6 +315,7 @@ check_play
 check_end_session
 check_errors
 check_sign_out
+check_correlation
 
 echo "TOTAL: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then

@@ -29,12 +29,19 @@ public class CatalogClient {
 
     /**
      * @param catalogBaseUrl for example http://localhost:8082, or http://catalog-service:8082 in Compose
+     * @param correlationHeaders adds the correlation and forwarded-for headers to every call
      */
-    public CatalogClient(@Value("${gameflix.catalog.base-url}") String catalogBaseUrl) {
+    public CatalogClient(@Value("${gameflix.catalog.base-url}") String catalogBaseUrl,
+            CorrelationHeadersInterceptor correlationHeaders) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = RestClient.builder().baseUrl(catalogBaseUrl).requestFactory(requestFactory).build();
+        this.restClient = RestClient.builder()
+                .baseUrl(catalogBaseUrl)
+                .requestFactory(requestFactory)
+                // Every call carries X-Correlation-Id and X-Forwarded-For (docs/SPEC-R2.md section 3.2).
+                .requestInterceptor(correlationHeaders)
+                .build();
     }
 
     /**
