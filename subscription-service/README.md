@@ -29,3 +29,7 @@ scripts/with-env.sh subscription ./mvnw spring-boot:run
 Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:3307/subscription`),
 `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET` (same as Auth), `CATALOG_BASE_URL` (default
 `http://localhost:8082`), `SESSION_STALE_SECONDS` (default 180).
+
+Flyway creates the tables from `src/main/resources/db/migration` (`V1__init.sql` onward) and
+Hibernate only validates them (ADR-005); `schema.sql` documents the result. `DataSeeder` adds the
+three plans and the region currencies to an empty database.

@@ -1,7 +1,10 @@
 -- Subscription Service schema (schema: subscription). Output of SHOW CREATE TABLE for each
 -- table, AUTO_INCREMENT counters removed. Documentation only (docs/SPEC.md section 3):
--- Hibernate creates these tables with ddl-auto=update. user_id and game_id have no foreign
+-- (Originally created by Hibernate in release 1.) user_id and game_id have no foreign
 -- key: users and games live in other services' schemas (SPEC section 11).
+-- Since run 02-flyway (ADR-005) the tables are created by Flyway from
+-- subscription-service/src/main/resources/db/migration/V1__init.sql and later V*__ files; this file is
+-- documentation of the result and is regenerated whenever a migration changes the schema.
 
 CREATE TABLE `plan` (
   `id` bigint NOT NULL AUTO_INCREMENT,

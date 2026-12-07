@@ -9,4 +9,5 @@ and who proposed it. All four were accepted by Debra (ADR-002 on 2026-11-30, the
 | [ADR-001](ADR-001-self-verified-tokens.md) | Services verify the JWT themselves with a shared secret | Accepted (D-10) |
 | [ADR-002](ADR-002-simulated-checkout.md) | Simulated checkout instead of Stripe | Accepted (D-02) |
 | [ADR-003](ADR-003-server-rendered-frontend-cookie.md) | Server-rendered Thymeleaf frontend; token in an HttpOnly cookie | Accepted (D-06, D-49) |
-| [ADR-004](ADR-004-hibernate-schema-no-flyway.md) | Hibernate creates the tables; `schema.sql` documents them; Flyway later | Accepted (D-05) |
+| [ADR-004](ADR-004-hibernate-schema-no-flyway.md) | Hibernate creates the tables; `schema.sql` documents them; Flyway later | Superseded by ADR-005 |
+| [ADR-005](ADR-005-flyway-migrations.md) | Flyway migrations create every table; Hibernate only validates | Accepted (D-65; SPEC-R2 section 3.1) |

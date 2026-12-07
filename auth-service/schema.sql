@@ -1,8 +1,11 @@
 -- Output of: SHOW CREATE TABLE users;  (schema: auth), AUTO_INCREMENT counter removed.
--- Documentation only (docs/SPEC.md section 3). Hibernate creates this table with ddl-auto=update.
+-- Documentation only (docs/SPEC.md section 3). (Originally created by Hibernate in release 1.)
 -- Final-build changes (SPEC section 5): region added, email nullable, role a VARCHAR (rule E-4).
 -- The table collation utf8mb4_0900_ai_ci ignores letter case, so uk_users_username also refuses
 -- "Debra_S" when "debra_s" exists.
+-- Since run 02-flyway (ADR-005) the tables are created by Flyway from
+-- auth-service/src/main/resources/db/migration/V1__init.sql and later V*__ files; this file is
+-- documentation of the result and is regenerated whenever a migration changes the schema.
 CREATE TABLE `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `created_at` datetime(6) NOT NULL,

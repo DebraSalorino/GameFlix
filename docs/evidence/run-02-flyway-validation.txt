@@ -1,0 +1,25 @@
+Run 02-flyway: proof that Hibernate's schema validation (ddl-auto=validate) refuses to start
+when an entity has a column that no migration created (AC-6). 2026-12-07 11:14 EST.
+Each probe field was added, the service was started once on a spare port, and the field was removed.
+
+== auth-service: entity User.java given a field mapped to column flyway_probe, with no migration
+$ java -jar auth-service/target/gameflix-auth-service-0.0.1-SNAPSHOT.jar --server.port=18080   (against this project's Compose MySQL)
+exit code: 1
+Schema validation: missing column [flyway_probe] in table [users]
+Application run failed
+probe removed from auth-service: 0 files still mention it
+
+== catalog-service: entity Game.java given a field mapped to column flyway_probe, with no migration
+$ java -jar catalog-service/target/gameflix-catalog-service-0.0.1-SNAPSHOT.jar --server.port=18082   (against this project's Compose MySQL)
+exit code: 1
+Schema validation: missing column [flyway_probe] in table [game]
+Application run failed
+probe removed from catalog-service: 0 files still mention it
+
+== subscription-service: entity Plan.java given a field mapped to column flyway_probe, with no migration
+$ java -jar subscription-service/target/gameflix-subscription-service-0.0.1-SNAPSHOT.jar --server.port=18083   (against this project's Compose MySQL)
+exit code: 1
+Schema validation: missing column [flyway_probe] in table [plan]
+Application run failed
+probe removed from subscription-service: 0 files still mention it
+

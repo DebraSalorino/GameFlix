@@ -24,5 +24,5 @@ scripts/with-env.sh catalog ./mvnw spring-boot:run
 Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:3307/catalog`),
 `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET` (the same value the Auth Service uses).
 
-`schema.sql` documents the tables; Hibernate creates them. `DataSeeder` adds 6 genres and 12
+Flyway creates the tables from `src/main/resources/db/migration` (`V1__init.sql` onward) and Hibernate only validates them (ADR-005); `schema.sql` documents the result. `DataSeeder` adds 6 genres and 12
 sample games to an empty database.

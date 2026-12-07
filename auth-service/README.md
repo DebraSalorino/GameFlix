@@ -9,7 +9,9 @@
 > the token and in `GET /api/users/me`; `users.email` nullable; `users.role` stored as
 > VARCHAR(20); the administrator account seeded from `ADMIN_EMAIL`/`ADMIN_PASSWORD`
 > (`DataSeeder`); legacy `POST /register` and `POST /login` with the exact course bodies
-> (`LegacyAuthController`); public `/actuator/health`; Tomcat 11.0.29. Walkthroughs:
+> (`LegacyAuthController`); public `/actuator/health`; Tomcat 11.0.29; release 2: tables from
+> Flyway migrations in `src/main/resources/db/migration`, Hibernate only validates (ADR-005) —
+> section 5 below describes release 1. Walkthroughs:
 > `docs/walkthroughs/register-and-sign-in.md`, `docs/walkthroughs/legacy-endpoints.md`.
 >
 > **Run it now:** the whole stack starts from the repository root (see the root `README.md`).

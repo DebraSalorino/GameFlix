@@ -1,0 +1,36 @@
+Run 02-flyway evidence. 2026-12-07 11:16 EST.
+
+== Before run 02 (volume created by the release 1 build)
+auth.users rows: 34
+catalog.game rows: 12
+catalog.genre rows: 6
+subscription.plan rows: 3
+subscription.subscription rows: 26
+subscription.play_session rows: 30
+tables: auth.users catalog.game catalog.game_genre catalog.game_region catalog.genre subscription.plan subscription.play_session subscription.region_currency subscription.subscription 
+
+== After run 02 on the same volume (services restarted with Flyway)
+auth.users rows: 34
+catalog.game rows: 12
+catalog.genre rows: 6
+subscription.plan rows: 3
+subscription.subscription rows: 26
+subscription.play_session rows: 30
+auth.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
+catalog.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
+subscription.flyway_schema_history: 1 1 BASELINE << Flyway Baseline >> 1;
+(Row counts identical; each schema got a BASELINE at version 1 and no table changed.)
+
+== Fresh volume (scripts/demo-reset.sh): every table comes from V1__init.sql
+$ SELECT version, success FROM auth.flyway_schema_history
+version	type	success
+1	SQL	1
+$ SELECT version, success FROM catalog.flyway_schema_history
+version	type	success
+1	SQL	1
+$ SELECT version, success FROM subscription.flyway_schema_history
+version	type	success
+1	SQL	1
+games: 12, plans: 3, admin users: 1
+
+Validation proof: docs/evidence/run-02-flyway-validation.txt

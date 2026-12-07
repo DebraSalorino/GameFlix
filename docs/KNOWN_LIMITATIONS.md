@@ -39,7 +39,6 @@ so the addition does not force a rewrite.
 | Typo-tolerant search | REQ-CAT-015, 016 (D-07) | Needs a search engine or fuzzy-match library. | MySQL full-text search or a search service behind `GameService.searchGames`. |
 | Entitlement cache | REQ-ENT-025, 026 | Each play request asks Catalog (TD-08). | Cache access rules briefly in `CatalogClient`. |
 | Session heartbeat endpoint | REQ-ENT-015 to 021 (D-08, D-21) | A page script plus an endpoint. | One endpoint that updates `play_session.last_seen_at`, which is all the active rule reads (**E-6**). |
-| Flyway migrations | REQ-MNT-002, 003 (D-05) | One more tool to learn (ADR-004). | Each module's `schema.sql` becomes `V1__init.sql`; `ddl-auto=validate`. |
 | OpenAPI contract tests | REQ-MNT-004, 005 | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
 | Accessibility CI gate | REQ-USA-001, 007 | Time. | Run axe on each page in CI. The pages already use landmarks, labels and field-level errors. |
 | Performance targets | REQ-PRF-001 to 006 | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
