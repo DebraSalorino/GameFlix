@@ -217,13 +217,13 @@ class AccountPaymentPagesTest {
     static CurrentSubscription grace() {
         return new CurrentSubscription(7L, "Premium", 2, "GRACE", "MONTHLY", "EUR",
                 Instant.parse("2026-12-07T09:00:00Z"), 2, true, null,
-                Instant.parse("2026-12-14T09:00:00Z"), "FAILING");
+                Instant.parse("2026-12-14T09:00:00Z"), "FAILING", null);
     }
 
     /** @return a PAST_DUE Premium subscription (grace over, no access), method FAILING */
     static CurrentSubscription pastDue() {
         return new CurrentSubscription(7L, "Premium", 2, "PAST_DUE", "MONTHLY", "EUR",
                 Instant.parse("2026-11-29T09:00:00Z"), 2, false, null,
-                Instant.parse("2026-12-06T09:00:00Z"), "FAILING");
+                Instant.parse("2026-12-06T09:00:00Z"), "FAILING", null);
     }
 }

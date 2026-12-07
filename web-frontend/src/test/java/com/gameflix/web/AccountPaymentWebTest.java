@@ -120,7 +120,7 @@ class AccountPaymentWebTest {
     @Test
     void account_methodFailing_switchIsChecked() throws Exception {
         CurrentSubscription failing = new CurrentSubscription(7L, "Premium", 2, "ACTIVE", "MONTHLY", "EUR",
-                AccountCancelPagesTest.active().periodEnd(), 2, true, null, null, "FAILING");
+                AccountCancelPagesTest.active().periodEnd(), 2, true, null, null, "FAILING", null);
         givenAccount(failing);
 
         String html = page("/account");

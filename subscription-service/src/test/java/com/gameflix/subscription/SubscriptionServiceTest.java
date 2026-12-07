@@ -9,6 +9,12 @@ import com.gameflix.subscription.dto.CheckoutRequest;
 import com.gameflix.subscription.dto.CurrentSubscriptionResponse;
 import com.gameflix.subscription.dto.InvoiceResponse;
 import com.gameflix.subscription.dto.PaymentConfirmationResponse;
+import com.gameflix.subscription.dto.PendingChangeResponse;
+import com.gameflix.subscription.dto.UpgradeDeclinedResponse;
+import com.gameflix.subscription.dto.UpgradeQuoteResponse;
+import org.mockito.Mockito;
+import org.mockito.invocation.Invocation;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +34,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +82,9 @@ class SubscriptionServiceTest {
     @Mock
     private InvoiceRepository invoiceRepository;
 
+    @Mock
+    private PendingPlanChangeRepository pendingPlanChangeRepository;
+
     private SubscriptionService subscriptionService;
 
     /** Builds the real service with the mocks and a clock that always says {@link #NOW}. */
@@ -86,8 +96,10 @@ class SubscriptionServiceTest {
         // decides hasAccess; its Catalog client and session repository are never used here.
         EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
                 subscriptionRepository, planRepository, mock(PlaySessionRepository.class), fixedClock, 180);
+        // Run 17 fixture change: the constructor gains PendingPlanChangeRepository, last.
         subscriptionService = new SubscriptionService(planRepository, regionCurrencyRepository,
-                subscriptionRepository, fixedClock, invoiceRepository, entitlementService);
+                subscriptionRepository, fixedClock, invoiceRepository, entitlementService,
+                pendingPlanChangeRepository);
     }
 
     /**
@@ -976,5 +988,530 @@ class SubscriptionServiceTest {
         ArgumentCaptor<Invoice> saved = ArgumentCaptor.forClass(Invoice.class);
         verify(invoiceRepository, times(1)).save(saved.capture());
         return saved.getValue();
+    }
+
+    // ------------------------------------------------------- run 17: plan changes
+
+    // The "now" of the worked example in run 17's idea.md: 15 of the 31 days of the period are left.
+    private static final Instant DEC_16 = Instant.parse("2026-12-16T00:00:00Z");
+
+    /**
+     * Run 17, AC-1 (idea.md "Done when" 2). Rule (SPEC-R2 7.5): prorated amount = (new − old) ×
+     * seconds left ÷ seconds in the period, half-up to 2 decimals; the period starts one interval
+     * before period end (2026-11-30, so 31 days, 15 left).
+     * Sends: prorate(14.99, 19.99, now 2026-12-16T00:00Z, end 2026-12-31T00:00Z, MONTHLY).
+     * Expects: exactly 2.42 with scale 2 (5.00 × 15 ÷ 31 = 2.419...).
+     */
+    @Test
+    void prorate_workedExample_is2_42() {
+        BigDecimal amount = SubscriptionService.prorate(new BigDecimal("14.99"), new BigDecimal("19.99"),
+                DEC_16, DEC_31, BillingInterval.MONTHLY);
+
+        // assertEquals on BigDecimal compares the scale too: "2.42" and "2.420" are different.
+        assertEquals(new BigDecimal("2.42"), amount);
+    }
+
+    /**
+     * Run 17, AC-1. EDGE CASE. Rule (SPEC-R2 7.5): rounding is half-up, not half-even.
+     * Sends: prorate(10.00, 10.01, now exactly half-way through the 31-day period ending
+     * 2026-12-31 (2026-12-15T12:00Z), MONTHLY); the exact value is 0.005.
+     * Expects: 0.01 (half-even would give 0.00).
+     */
+    @Test
+    void prorate_exactHalfCent_roundsHalfUp() {
+        BigDecimal amount = SubscriptionService.prorate(new BigDecimal("10.00"), new BigDecimal("10.01"),
+                Instant.parse("2026-12-15T12:00:00Z"), DEC_31, BillingInterval.MONTHLY);
+
+        assertEquals(new BigDecimal("0.01"), amount);
+    }
+
+    /**
+     * Run 17, AC-1. EDGE CASE. Rule (contract: "seconds left never below 0"): after the period
+     * end nothing is left to pay.
+     * Sends: prorate(14.99, 19.99, now one day after the end 2026-12-31, MONTHLY).
+     * Expects: 0.00 (scale 2).
+     */
+    @Test
+    void prorate_afterPeriodEnd_isZero() {
+        BigDecimal amount = SubscriptionService.prorate(new BigDecimal("14.99"), new BigDecimal("19.99"),
+                DEC_31.plus(Duration.ofDays(1)), DEC_31, BillingInterval.MONTHLY);
+
+        assertEquals(new BigDecimal("0.00"), amount);
+    }
+
+    /**
+     * Run 17, AC-1. Rule (SPEC-R2 7.5): an annual period is one year long; at its very start the
+     * full price difference is due.
+     * Sends: prorate(149.99, 199.99, now 2026-12-31T00:00Z, end 2027-12-31T00:00Z, ANNUAL).
+     * Expects: 50.00.
+     */
+    @Test
+    void prorate_annual_atPeriodStart_isFullDifference() {
+        BigDecimal amount = SubscriptionService.prorate(new BigDecimal("149.99"), new BigDecimal("199.99"),
+                DEC_31, Instant.parse("2027-12-31T00:00:00Z"), BillingInterval.ANNUAL);
+
+        assertEquals(new BigDecimal("50.00"), amount);
+    }
+
+    /**
+     * Run 17, AC-1. Rule (SPEC-R2 7.5; idea.md Behavior): the quote shows the prorated amount in
+     * the subscription's currency.
+     * Sends: upgradeQuote(user 42, plan 3) at 2026-12-16T00:00Z with an ACTIVE Premium monthly EUR
+     * subscription ending 2026-12-31T00:00Z.
+     * Expects: planId 3, planName "Ultimate", proratedAmount 2.42, currency "EUR".
+     */
+    @Test
+    void upgradeQuote_workedExample() {
+        SubscriptionService service = serviceAt(DEC_16);
+        givenCurrent(subscriptionWithId(DEC_31));
+        when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+
+        UpgradeQuoteResponse quote = service.upgradeQuote(USER, 3L);
+
+        assertEquals(Long.valueOf(3L), quote.planId());
+        assertEquals("Ultimate", quote.planName());
+        assertEquals(new BigDecimal("2.42"), quote.proratedAmount());
+        assertEquals("EUR", quote.currency());
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (SPEC-R2 7.5): an upgrade needs a higher tier; a lower or the
+     * same plan is refused.
+     * Sends: upgradeQuote(user 42, plan 1 Essential) and upgradeQuote(user 42, plan 2 Premium)
+     * with an ACTIVE Premium subscription.
+     * Expects: ApiException 400 "Choose a higher plan to upgrade" for both.
+     */
+    @Test
+    void upgradeQuote_lowerOrEqualPlan_is400() {
+        givenCurrent(subscriptionWithId(DEC_31));
+        when(planRepository.findById(1L)).thenReturn(Optional.of(essential()));
+        when(planRepository.findById(2L)).thenReturn(Optional.of(withId(premium(), 2L)));
+
+        ApiException lower = assertThrows(ApiException.class, () -> subscriptionService.upgradeQuote(USER, 1L));
+        ApiException equal = assertThrows(ApiException.class, () -> subscriptionService.upgradeQuote(USER, 2L));
+
+        assertEquals(HttpStatus.BAD_REQUEST, lower.getStatus());
+        assertEquals("Choose a higher plan to upgrade", lower.getMessage());
+        assertEquals(HttpStatus.BAD_REQUEST, equal.getStatus());
+        assertEquals("Choose a higher plan to upgrade", equal.getMessage());
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (contract): an unknown plan is 404.
+     * Sends: upgradeQuote(user 42, plan 99) with an ACTIVE Premium subscription; plan 99 does not exist.
+     * Expects: ApiException 404 "Plan not found".
+     */
+    @Test
+    void upgradeQuote_unknownPlan_is404() {
+        // lenient: the plan may be looked up before or after the current subscription.
+        lenient().when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.of(subscriptionWithId(DEC_31)));
+        when(planRepository.findById(99L)).thenReturn(Optional.empty());
+
+        ApiException error = assertThrows(ApiException.class, () -> subscriptionService.upgradeQuote(USER, 99L));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        assertEquals("Plan not found", error.getMessage());
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (SPEC-R2 7.5; contract): only an ACTIVE subscription can
+     * change plan; GRACE, CANCELED and none are 409.
+     * Sends: upgradeQuote(user 42, plan 3) with a GRACE subscription, then a CANCELED one, then none.
+     * Expects: ApiException 409 "Only an active subscription can change plan" each time.
+     */
+    @Test
+    void upgradeQuote_notActive_is409() {
+        lenient().when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+        Subscription grace = subscriptionWithId(NOW.minus(Duration.ofDays(1)));
+        grace.startGrace(NOW.minus(Duration.ofDays(1)));
+        Subscription canceled = subscriptionWithId(DEC_31);
+        canceled.cancel(NOW.minus(Duration.ofDays(1)));
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.of(grace))
+                .thenReturn(Optional.of(canceled))
+                .thenReturn(Optional.empty());
+
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            ApiException error = assertThrows(ApiException.class, () -> subscriptionService.upgradeQuote(USER, 3L));
+            assertEquals(HttpStatus.CONFLICT, error.getStatus(), "attempt " + attempt);
+            assertEquals("Only an active subscription can change plan", error.getMessage(), "attempt " + attempt);
+        }
+    }
+
+    /**
+     * Run 17, AC-2 (idea.md "Done when" 3). Rule (SPEC-R2 7.5): PAID writes an UPGRADE invoice
+     * PAID for the prorated amount, changes the plan now, keeps period end, removes any pending
+     * change, and answers with the current subscription.
+     * Sends: upgrade(user 42, plan 3, PAID) at 2026-12-16T00:00Z; ACTIVE Premium monthly EUR
+     * subscription 7 ending 2026-12-31T00:00Z with a pending change to Essential.
+     * Expects: one invoice UPGRADE PAID 2.42 EUR at 2026-12-16; plan Ultimate; status ACTIVE;
+     * period end 2026-12-31; the pending change of subscription 7 removed; the answer is a
+     * CurrentSubscriptionResponse with planName "Ultimate".
+     */
+    @Test
+    void upgrade_paid_changesPlanNow_invoicesProratedAmount() {
+        SubscriptionService service = serviceAt(DEC_16);
+        Subscription active = subscriptionWithId(DEC_31);
+        givenCurrent(active);
+        givenPending(new PendingPlanChange(7L, essential(), DEC_31, NOW));
+        when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+
+        Object result = service.upgrade(USER, 3L, PaymentOutcome.PAID);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.UPGRADE, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(new BigDecimal("2.42"), invoice.getAmount());
+        assertEquals("EUR", invoice.getCurrencyCode());
+        assertEquals(DEC_16, invoice.getCreatedAt());
+        assertEquals("Ultimate", active.getPlan().getName());
+        assertEquals(SubscriptionStatus.ACTIVE, active.getStatus());
+        assertEquals(DEC_31, active.getPeriodEnd());
+        assertPendingRemoved(7L);
+        CurrentSubscriptionResponse response = assertInstanceOf(CurrentSubscriptionResponse.class, result);
+        assertEquals("Ultimate", response.planName());
+        assertEquals(3, response.tierRank());
+    }
+
+    /**
+     * Run 17, AC-2. Rule (SPEC-R2 7.5): DECLINED writes an UPGRADE invoice FAILED and nothing else
+     * changes.
+     * Sends: upgrade(user 42, plan 3, DECLINED) at 2026-12-16T00:00Z; ACTIVE Premium subscription 7
+     * ending 2026-12-31T00:00Z.
+     * Expects: one invoice UPGRADE FAILED 2.42; plan still Premium; period end unchanged; no
+     * pending change removed; the answer is UpgradeDeclinedResponse("DECLINED", "Your upgrade was
+     * not completed. Your plan has not changed.").
+     */
+    @Test
+    void upgrade_declined_writesFailedInvoice_planUnchanged() {
+        SubscriptionService service = serviceAt(DEC_16);
+        Subscription active = subscriptionWithId(DEC_31);
+        givenCurrent(active);
+        when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+
+        Object result = service.upgrade(USER, 3L, PaymentOutcome.DECLINED);
+
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.UPGRADE, invoice.getKind());
+        assertEquals(Invoice.Outcome.FAILED, invoice.getOutcome());
+        assertEquals(new BigDecimal("2.42"), invoice.getAmount());
+        assertEquals("Premium", active.getPlan().getName());
+        assertEquals(DEC_31, active.getPeriodEnd());
+        verify(pendingPlanChangeRepository, never()).deleteById(any());
+        verify(pendingPlanChangeRepository, never()).delete(any());
+        assertEquals(new UpgradeDeclinedResponse("DECLINED",
+                "Your upgrade was not completed. Your plan has not changed."), result);
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (SPEC-R2 7.5): the upgrade itself refuses a plan that is not
+     * higher, and a subscription that is not ACTIVE; no invoice either way.
+     * Sends: upgrade(user 42, plan 1, PAID) with an ACTIVE Premium subscription; then
+     * upgrade(user 42, plan 3, PAID) with a GRACE one.
+     * Expects: 400 "Choose a higher plan to upgrade", then 409 "Only an active subscription can
+     * change plan"; no invoice saved.
+     */
+    @Test
+    void upgrade_lowerPlanOrNotActive_isRefused_noInvoice() {
+        lenient().when(planRepository.findById(1L)).thenReturn(Optional.of(essential()));
+        lenient().when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+        Subscription grace = subscriptionWithId(NOW.minus(Duration.ofDays(1)));
+        grace.startGrace(NOW.minus(Duration.ofDays(1)));
+        when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.of(subscriptionWithId(DEC_31)))
+                .thenReturn(Optional.of(grace));
+
+        ApiException lower = assertThrows(ApiException.class,
+                () -> subscriptionService.upgrade(USER, 1L, PaymentOutcome.PAID));
+        ApiException notActive = assertThrows(ApiException.class,
+                () -> subscriptionService.upgrade(USER, 3L, PaymentOutcome.PAID));
+
+        assertEquals(HttpStatus.BAD_REQUEST, lower.getStatus());
+        assertEquals("Choose a higher plan to upgrade", lower.getMessage());
+        assertEquals(HttpStatus.CONFLICT, notActive.getStatus());
+        assertEquals("Only an active subscription can change plan", notActive.getMessage());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    /**
+     * Run 17, AC-3. Rule (SPEC-R2 7.5): a downgrade is scheduled for period end.
+     * Sends: schedulePendingChange(user 42, plan 1 Essential) with an ACTIVE Premium subscription 7
+     * ending 2026-12-31.
+     * Expects: one PendingPlanChange saved for subscription 7, new plan Essential, effective
+     * 2026-12-31, created NOW; answer PendingChangeResponse("Essential", 2026-12-31); plan still
+     * Premium; no invoice.
+     */
+    @Test
+    void schedulePendingChange_lowerPlan_isSavedForPeriodEnd() {
+        Subscription active = subscriptionWithId(DEC_31);
+        givenCurrent(active);
+        when(planRepository.findById(1L)).thenReturn(Optional.of(essential()));
+
+        PendingChangeResponse response = subscriptionService.schedulePendingChange(USER, 1L);
+
+        ArgumentCaptor<PendingPlanChange> saved = ArgumentCaptor.forClass(PendingPlanChange.class);
+        verify(pendingPlanChangeRepository).save(saved.capture());
+        assertEquals(Long.valueOf(7L), saved.getValue().getSubscriptionId());
+        assertEquals("Essential", saved.getValue().getNewPlan().getName());
+        assertEquals(DEC_31, saved.getValue().getEffectiveAt());
+        assertEquals(NOW, saved.getValue().getCreatedAt());
+        assertEquals(new PendingChangeResponse("Essential", DEC_31), response);
+        assertEquals("Premium", active.getPlan().getName());
+        verify(invoiceRepository, never()).save(any(Invoice.class));
+    }
+
+    /**
+     * Run 17, AC-3. Rule (SPEC-R2 7.5): a second downgrade request replaces the first (one row per
+     * subscription, keyed by its id).
+     * Sends: on an ACTIVE Ultimate subscription 7, schedulePendingChange(plan 1 Essential), then
+     * schedulePendingChange(plan 2 Premium).
+     * Expects: both saves are for subscription 7; the last saved row and the second answer name
+     * Premium, effective 2026-12-31.
+     */
+    @Test
+    void schedulePendingChange_secondRequest_replacesFirst() {
+        Subscription onUltimate = subscriptionWithId(DEC_31);
+        onUltimate.changePlan(ultimate());
+        givenCurrent(onUltimate);
+        lenient().when(pendingPlanChangeRepository.findById(7L)).thenReturn(Optional.empty());
+        when(planRepository.findById(1L)).thenReturn(Optional.of(essential()));
+        when(planRepository.findById(2L)).thenReturn(Optional.of(withId(premium(), 2L)));
+
+        subscriptionService.schedulePendingChange(USER, 1L);
+        PendingChangeResponse second = subscriptionService.schedulePendingChange(USER, 2L);
+
+        ArgumentCaptor<PendingPlanChange> saved = ArgumentCaptor.forClass(PendingPlanChange.class);
+        verify(pendingPlanChangeRepository, times(2)).save(saved.capture());
+        assertEquals(Long.valueOf(7L), saved.getAllValues().get(0).getSubscriptionId());
+        assertEquals(Long.valueOf(7L), saved.getAllValues().get(1).getSubscriptionId());
+        assertEquals("Premium", saved.getAllValues().get(1).getNewPlan().getName());
+        assertEquals(new PendingChangeResponse("Premium", DEC_31), second);
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (SPEC-R2 7.5): a downgrade needs a lower tier.
+     * Sends: schedulePendingChange(user 42, plan 2 Premium) and (plan 3 Ultimate) with an ACTIVE
+     * Premium subscription.
+     * Expects: ApiException 400 "Choose a lower plan to schedule a downgrade" for both; nothing saved.
+     */
+    @Test
+    void schedulePendingChange_equalOrHigherPlan_is400() {
+        givenCurrent(subscriptionWithId(DEC_31));
+        when(planRepository.findById(2L)).thenReturn(Optional.of(withId(premium(), 2L)));
+        when(planRepository.findById(3L)).thenReturn(Optional.of(ultimate()));
+
+        ApiException equal = assertThrows(ApiException.class, () -> subscriptionService.schedulePendingChange(USER, 2L));
+        ApiException higher = assertThrows(ApiException.class, () -> subscriptionService.schedulePendingChange(USER, 3L));
+
+        assertEquals(HttpStatus.BAD_REQUEST, equal.getStatus());
+        assertEquals("Choose a lower plan to schedule a downgrade", equal.getMessage());
+        assertEquals(HttpStatus.BAD_REQUEST, higher.getStatus());
+        assertEquals("Choose a lower plan to schedule a downgrade", higher.getMessage());
+        verify(pendingPlanChangeRepository, never()).save(any());
+    }
+
+    /**
+     * Run 17, AC-4. EDGE CASE. Rule (SPEC-R2 7.5): a downgrade on a subscription that is not ACTIVE
+     * is 409.
+     * Sends: schedulePendingChange(user 42, plan 1) with a CANCELED subscription ending 2026-12-31.
+     * Expects: ApiException 409 "Only an active subscription can change plan"; nothing saved.
+     */
+    @Test
+    void schedulePendingChange_notActive_is409() {
+        lenient().when(planRepository.findById(1L)).thenReturn(Optional.of(essential()));
+        Subscription canceled = subscriptionWithId(DEC_31);
+        canceled.cancel(NOW.minus(Duration.ofDays(1)));
+        givenCurrent(canceled);
+
+        ApiException error = assertThrows(ApiException.class, () -> subscriptionService.schedulePendingChange(USER, 1L));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("Only an active subscription can change plan", error.getMessage());
+        verify(pendingPlanChangeRepository, never()).save(any());
+    }
+
+    /**
+     * Run 17, AC-3. Rule (SPEC-R2 7.5): "Keep my current plan" removes the pending change.
+     * Sends: cancelPendingChange(user 42) with ACTIVE subscription 7 that has a pending change.
+     * Expects: the pending change of subscription 7 is removed; no exception.
+     */
+    @Test
+    void cancelPendingChange_existing_isRemoved() {
+        givenCurrent(subscriptionWithId(DEC_31));
+        givenPending(new PendingPlanChange(7L, essential(), DEC_31, NOW));
+
+        subscriptionService.cancelPendingChange(USER);
+
+        assertPendingRemoved(7L);
+    }
+
+    /**
+     * Run 17, AC-3. EDGE CASE. Rule (SPEC-R2 7.5): with no pending change there is nothing to remove.
+     * Sends: cancelPendingChange(user 42) with ACTIVE subscription 7 and no pending row.
+     * Expects: ApiException 404 "No pending plan change"; nothing deleted.
+     */
+    @Test
+    void cancelPendingChange_none_is404() {
+        // lenient: whichever of the current subscription lookup or the lookups below is used.
+        lenient().when(subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(eq(42L), anyCollection()))
+                .thenReturn(Optional.of(subscriptionWithId(DEC_31)));
+        lenient().when(pendingPlanChangeRepository.findById(7L)).thenReturn(Optional.empty());
+        lenient().when(pendingPlanChangeRepository.existsById(7L)).thenReturn(false);
+
+        ApiException error = assertThrows(ApiException.class, () -> subscriptionService.cancelPendingChange(USER));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        assertEquals("No pending plan change", error.getMessage());
+        verify(pendingPlanChangeRepository, never()).deleteById(any());
+        verify(pendingPlanChangeRepository, never()).delete(any());
+    }
+
+    /**
+     * Run 17, AC-3. Rule (SPEC-R2 7.3, 7.5): cancelling the subscription removes any pending change.
+     * Sends: cancel(user 42) with ACTIVE subscription 7 that has a pending change to Essential.
+     * Expects: status CANCELED; the pending change of subscription 7 removed.
+     */
+    @Test
+    void cancel_removesPendingChange() {
+        Subscription active = subscriptionWithId(DEC_31);
+        givenCurrent(active);
+        givenPending(new PendingPlanChange(7L, essential(), DEC_31, NOW));
+
+        subscriptionService.cancel(USER);
+
+        assertEquals(SubscriptionStatus.CANCELED, active.getStatus());
+        assertPendingRemoved(7L);
+    }
+
+    /**
+     * Run 17. Rule (SPEC-R2 7.2): the current subscription shows its pending change.
+     * Sends: getCurrentSubscription(user 42) with ACTIVE subscription 7 whose pending change is
+     * Essential on 2026-12-31.
+     * Expects: pendingChange = PendingChangeResponse("Essential", 2026-12-31).
+     */
+    @Test
+    void current_includesPendingChange() {
+        givenCurrent(subscriptionWithId(DEC_31));
+        when(pendingPlanChangeRepository.findById(7L))
+                .thenReturn(Optional.of(new PendingPlanChange(7L, essential(), DEC_31, NOW)));
+
+        CurrentSubscriptionResponse current = subscriptionService.getCurrentSubscription(USER);
+
+        assertEquals(new PendingChangeResponse("Essential", DEC_31), current.pendingChange());
+    }
+
+    /**
+     * Run 17, AC-3 (idea.md "Done when" 3). Rule (SPEC-R2 7.4 step 2, 7.5): at renewal a pending
+     * change is applied first, then the renewal is charged at the new plan's price, and the
+     * pending row is removed.
+     * Sends: processDue(NOW) with ACTIVE Premium monthly subscription 7 whose period ended
+     * 2026-12-07T12:00Z (method OK) and a pending change to Essential.
+     * Expects: plan Essential; one invoice RENEWAL PAID 9.99 EUR; status ACTIVE, period end
+     * 2027-01-07T12:00Z; the pending change of subscription 7 removed.
+     */
+    @Test
+    void processDue_pendingChange_appliedThenRenewedAtNewPrice() {
+        Subscription due = subscriptionWithId(Instant.parse("2026-12-07T12:00:00Z"));
+        givenStored(due);
+        givenPending(new PendingPlanChange(7L, essential(), due.getPeriodEnd(), NOW));
+        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriptionService.processDue(NOW);
+
+        assertEquals("Essential", due.getPlan().getName());
+        Invoice invoice = onlySavedInvoice();
+        assertEquals(Invoice.Kind.RENEWAL, invoice.getKind());
+        assertEquals(Invoice.Outcome.PAID, invoice.getOutcome());
+        assertEquals(0, new BigDecimal("9.99").compareTo(invoice.getAmount()), "amount " + invoice.getAmount());
+        assertEquals("EUR", invoice.getCurrencyCode());
+        assertEquals(SubscriptionStatus.ACTIVE, due.getStatus());
+        assertEquals(Instant.parse("2027-01-07T12:00:00Z"), due.getPeriodEnd());
+        assertPendingRemoved(7L);
+    }
+
+    // ------------------------------------------------------------ run 17: helpers
+
+    /**
+     * The same service as {@link #setUp()} builds, but with a clock fixed at another moment (the
+     * worked example of run 17 needs 2026-12-16T00:00Z, not {@link #NOW}).
+     *
+     * @param now the moment the clock always says
+     * @return the service
+     */
+    private SubscriptionService serviceAt(Instant now) {
+        Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+        EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
+                subscriptionRepository, planRepository, mock(PlaySessionRepository.class), clock, 180);
+        return new SubscriptionService(planRepository, regionCurrencyRepository, subscriptionRepository, clock,
+                invoiceRepository, entitlementService, pendingPlanChangeRepository);
+    }
+
+    /**
+     * Sets the database id of an entity that has no setter for it (MySQL would assign it).
+     *
+     * @param plan the plan
+     * @param id   the id to give it
+     * @return the same plan
+     */
+    private static Plan withId(Plan plan, long id) {
+        ReflectionTestUtils.setField(plan, "id", id);
+        return plan;
+    }
+
+    /** @return the seeded Essential plan, id 1, tier 1 */
+    private static Plan essential() {
+        return withId(new Plan("Essential", 1, 1, new BigDecimal("9.99"), new BigDecimal("99.99")), 1L);
+    }
+
+    /** @return the seeded Ultimate plan, id 3, tier 3 */
+    private static Plan ultimate() {
+        return withId(new Plan("Ultimate", 3, 4, new BigDecimal("19.99"), new BigDecimal("199.99")), 3L);
+    }
+
+    /**
+     * @param periodEnd the period end
+     * @return an ACTIVE Premium MONTHLY EUR subscription of user 42 with database id 7
+     */
+    private static Subscription subscriptionWithId(Instant periodEnd) {
+        Subscription subscription = activeSubscription(periodEnd);
+        ReflectionTestUtils.setField(subscription, "id", 7L);
+        return subscription;
+    }
+
+    /**
+     * Makes the pending-change table hold this row (lenient: the code may look it up by id, ask
+     * whether it exists, or simply delete by id).
+     *
+     * @param pending the stored row
+     */
+    private void givenPending(PendingPlanChange pending) {
+        lenient().when(pendingPlanChangeRepository.findById(pending.getSubscriptionId())).thenReturn(Optional.of(pending));
+        lenient().when(pendingPlanChangeRepository.existsById(pending.getSubscriptionId())).thenReturn(true);
+    }
+
+    /**
+     * Passes when the pending change of this subscription was removed, either with
+     * {@code deleteById(id)} or with {@code delete(row)} for the row of that subscription.
+     *
+     * @param subscriptionId the subscription whose pending change must be gone
+     */
+    private void assertPendingRemoved(Long subscriptionId) {
+        boolean removed = false;
+        for (Invocation call : Mockito.mockingDetails(pendingPlanChangeRepository).getInvocations()) {
+            String method = call.getMethod().getName();
+            Object argument = null;
+            if (call.getArguments().length == 1) {
+                argument = call.getArguments()[0];
+            }
+            if ("deleteById".equals(method) && subscriptionId.equals(argument)) {
+                removed = true;
+            }
+            if ("delete".equals(method) && argument instanceof PendingPlanChange row
+                    && subscriptionId.equals(row.getSubscriptionId())) {
+                removed = true;
+            }
+        }
+        assertTrue(removed, "the pending change of subscription " + subscriptionId + " was not removed");
     }
 }

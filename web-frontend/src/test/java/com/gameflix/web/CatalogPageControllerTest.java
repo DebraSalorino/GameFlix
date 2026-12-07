@@ -134,7 +134,7 @@ class CatalogPageControllerTest {
         // Run 15 fixture change: the four new components (hasAccess, canceledAt, graceEndsAt,
         // paymentMethodStatus).
         return new CurrentSubscription(1L, planName, tierRank, "ACTIVE", "MONTHLY", "USD",
-                Instant.parse("2027-01-01T00:00:00Z"), tierRank, true, null, null, "OK");
+                Instant.parse("2027-01-01T00:00:00Z"), tierRank, true, null, null, "OK", null);
     }
 
     /**
@@ -147,7 +147,7 @@ class CatalogPageControllerTest {
     void currentWithoutAccess_showsNoAccess() {
         when(subscriptionClient.listPlans("token-1")).thenReturn(plans);
         CurrentSubscription pastDue = new CurrentSubscription(1L, "Ultimate", 3, "PAST_DUE", "MONTHLY", "USD",
-                Instant.parse("2026-11-01T00:00:00Z"), 3, false, null, null, "FAILING");
+                Instant.parse("2026-11-01T00:00:00Z"), 3, false, null, null, "FAILING", null);
         when(subscriptionClient.currentSubscription("token-1")).thenReturn(Optional.of(pastDue));
         ExtendedModelMap model = new ExtendedModelMap();
 

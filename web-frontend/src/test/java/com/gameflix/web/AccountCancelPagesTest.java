@@ -132,13 +132,13 @@ class AccountCancelPagesTest {
     /** @return an ACTIVE Premium subscription ending 2026-12-31 at noon UTC */
     static CurrentSubscription active() {
         return new CurrentSubscription(7L, "Premium", 2, "ACTIVE", "MONTHLY", "EUR",
-                Instant.parse("2026-12-31T12:00:00Z"), 2, true, null, null, "OK");
+                Instant.parse("2026-12-31T12:00:00Z"), 2, true, null, null, "OK", null);
     }
 
     /** @return the same subscription after cancellation on Dec 8 */
     static CurrentSubscription canceled() {
         return new CurrentSubscription(7L, "Premium", 2, "CANCELED", "MONTHLY", "EUR",
-                Instant.parse("2026-12-31T12:00:00Z"), 2, true, Instant.parse("2026-12-08T12:00:00Z"), null, "OK");
+                Instant.parse("2026-12-31T12:00:00Z"), 2, true, Instant.parse("2026-12-08T12:00:00Z"), null, "OK", null);
     }
 
     /**

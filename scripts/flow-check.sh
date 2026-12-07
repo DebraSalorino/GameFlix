@@ -478,6 +478,23 @@ check_renewal_and_grace() {
   expect_text "playing again after paying" "$html" "Now playing Ember Wastes Run"
 }
 
+# Run 17: upgrade Premium to Ultimate now (a prorated, simulated charge), then play a tier-3 game.
+check_upgrade() {
+  local html result ultimate_path
+  html="$(page "$BASE/plans")"
+  expect_text "plans page marks the current plan" "$(printf '%s' "$html" | text_of)" "Current plan"
+  # The link to Ultimate's upgrade page (ids are not hard-coded).
+  ultimate_path="$(printf '%s' "$html" | tr -d '\n' | grep -o 'href="/plans/[0-9]*/upgrade"[^>]*>[^<]*Upgrade to Ultimate' \
+    | head -1 | grep -o '/plans/[0-9]*/upgrade')"
+  html="$(page "$BASE$ultimate_path" | text_of)"
+  expect_text "upgrade page shows the prorated amount" "$html" "now for the rest of this period"
+  result="$(status_of -d "outcome=PAID" "$BASE$ultimate_path")"
+  expect_exact_status "upgrade paid" "$result" "302 -> $BASE/account?upgraded"
+  end_all_sessions
+  html="$(page -X POST "$BASE/play/$STARFALL_ID" | text_of)"
+  expect_text "tier-3 game plays after the upgrade" "$html" "Now playing Starfall Cartographers"
+}
+
 # Run 15: cancel at the end of the period. The confirmation names the date access ends; after
 # canceling, the plan is CANCELED but a game can still be played until then.
 check_cancel() {
@@ -525,6 +542,7 @@ check_end_session
 check_favorites
 check_history_and_popular
 check_renewal_and_grace
+check_upgrade
 check_cancel
 check_refresh
 check_consent
