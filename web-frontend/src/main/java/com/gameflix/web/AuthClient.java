@@ -1,5 +1,6 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.AdminAccount;
 import com.gameflix.web.dto.ProfileInfo;
 import com.gameflix.web.dto.SelectedProfileToken;
 import com.gameflix.web.dto.TokenResult;
@@ -182,6 +183,69 @@ public class AuthClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .body(UserProfile.class);
+    }
+
+    /**
+     * Accounts whose username or email contains the text. {@code GET /api/v1/admin/accounts?query=}
+     * (ADMIN only; docs/SPEC-R2.md section 4.7).
+     *
+     * @param token the administrator's access token
+     * @param query at least 2 characters
+     * @return up to 20 accounts
+     * @throws org.springframework.web.client.HttpClientErrorException 400 when the query is too short
+     */
+    public List<AdminAccount> adminSearchAccounts(String token, String query) {
+        return restClient.get().uri("/api/v1/admin/accounts?query={query}", query)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<AdminAccount>>() { });
+    }
+
+    /**
+     * One account. {@code GET /api/v1/admin/accounts/{userId}}.
+     *
+     * @param token  the administrator's access token
+     * @param userId the account
+     * @return the account
+     * @throws org.springframework.web.client.HttpClientErrorException 404 when there is none
+     */
+    public AdminAccount adminGetAccount(String token, Long userId) {
+        return restClient.get().uri("/api/v1/admin/accounts/{userId}", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(AdminAccount.class);
+    }
+
+    /**
+     * Changes an account's region. {@code PUT /api/v1/admin/accounts/{userId}/region}.
+     *
+     * @param token  the administrator's access token
+     * @param userId the account
+     * @param region US, EU or UK
+     * @throws org.springframework.web.client.HttpClientErrorException 400 for another value
+     */
+    public void adminChangeRegion(String token, Long userId, String region) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("region", region);
+        restClient.put().uri("/api/v1/admin/accounts/{userId}/region", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Unlocks an account. {@code POST /api/v1/admin/accounts/{userId}/unlock}.
+     *
+     * @param token  the administrator's access token
+     * @param userId the account
+     */
+    public void adminUnlock(String token, Long userId) {
+        restClient.post().uri("/api/v1/admin/accounts/{userId}/unlock", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

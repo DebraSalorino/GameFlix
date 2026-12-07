@@ -217,6 +217,25 @@ public class User {
         this.failedLoginWindowStart = null;
     }
 
+    /**
+     * Ends a lock now and forgets earlier failures: an administrator's unlock (docs/SPEC-R2.md
+     * section 4.7).
+     */
+    public void unlock() {
+        this.lockedUntil = null;
+        this.failedLoginCount = 0;
+        this.failedLoginWindowStart = null;
+    }
+
+    /**
+     * Changes the account's region; tokens issued from now on carry it (docs/SPEC-R2.md section 4.7).
+     *
+     * @param region US, EU or UK (checked by the request)
+     */
+    public void changeRegion(String region) {
+        this.region = region;
+    }
+
     /** Forgets earlier failures after a successful login (docs/SPEC-R2.md section 4.2). */
     public void clearFailedLogins() {
         this.failedLoginCount = 0;

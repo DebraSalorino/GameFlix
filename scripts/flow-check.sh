@@ -39,13 +39,15 @@ PASSWORD="flowcheck123"
 JAR="$(mktemp)"
 # A second cookie jar for the administrator's own sign-in (run 20).
 ADMIN_JAR="$(mktemp)"
+# A third jar for a user who never buys a plan (run 21: the override check).
+FREE_JAR="$(mktemp)"
 PASSED=0
 FAILED=0
 # Set while check_rules_cache has paused catalog-service, so the exit trap resumes it even if the
 # script is interrupted at that moment (run 19 review).
 CATALOG_PAUSED=0
 on_exit() {
-  rm -f "$JAR" "$ADMIN_JAR"
+  rm -f "$JAR" "$ADMIN_JAR" "$FREE_JAR"
   if [ "$CATALOG_PAUSED" = "1" ]; then
     (cd "$(dirname "$0")/.." && docker compose unpause catalog-service) > /dev/null 2>&1
   fi
@@ -636,6 +638,49 @@ check_admin_catalog() {
   fi
 }
 
+# Run 21: an administrator grants an entitlement override. A new user without any plan cannot play
+# the tier-3 game; the administrator finds the user, creates an override for that game, and the user
+# plays it. The expiry shown on the account page must be exactly the UTC moment typed (run 19
+# review: the Instant <-> DATETIME round trip). Runs after check_admin_catalog (admin signed in).
+check_admin_override() {
+  local free_user free_email result html account_path free_page path
+  free_user="free_${STAMP}"
+  free_email="free_${STAMP}@example.com"
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{http_code} -> %{redirect_url}' -b "$FREE_JAR" -c "$FREE_JAR" \
+    --data-urlencode "username=$free_user" --data-urlencode "email=$free_email" \
+    -d "password=$PASSWORD&region=US" "$BASE/register")"
+  expect_status "user without a plan registers" "$result" "302" "/login?registered"
+  curl -s --max-time 20 -o /dev/null -b "$FREE_JAR" -c "$FREE_JAR" \
+    --data-urlencode "email=$free_email" -d "password=$PASSWORD" "$BASE/login"
+  free_page="$(curl -s --max-time 20 -H 'Accept: text/html' -b "$FREE_JAR" -c "$FREE_JAR" -X POST "$BASE/play/$STARFALL_ID" | text_of)"
+  if printf '%s' "$free_page" | grep -qF "Now playing Starfall Cartographers"; then
+    fail "no plan, no override: tier-3 game refused"
+  else
+    pass "no plan, no override: tier-3 game refused"
+  fi
+  # The administrator searches by username; the result links to the account's page.
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/accounts?query=$free_user")"
+  account_path="$(printf '%s' "$html" | grep -o '/admin/accounts/[0-9]*' | head -1)"
+  expect_match "administrator finds the user" "$account_path" '^/admin/accounts/[0-9]+$'
+  if [ -z "$account_path" ]; then
+    fail "override steps skipped (user not found)"
+    return
+  fi
+  result="$(curl -s --max-time 20 -o /dev/null -w '%{redirect_url}' -b "$ADMIN_JAR" -c "$ADMIN_JAR" \
+    -d "gameId=$STARFALL_ID" --data-urlencode "reason=Flow check goodwill" -d "expiresAt=2031-06-15T12:30" \
+    "$BASE$account_path/overrides")"
+  expect_match "administrator creates an override" "$result" 'overrideCreated'
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE$account_path" | text_of)"
+  expect_text "override expiry shown as typed (UTC)" "$html" "2031-06-15T12:30"
+  free_page="$(curl -s --max-time 20 -H 'Accept: text/html' -b "$FREE_JAR" -c "$FREE_JAR" -X POST "$BASE/play/$STARFALL_ID" | text_of)"
+  expect_text "user without a plan plays through the override" "$free_page" "Now playing Starfall Cartographers"
+  # Leave no session open: end it from the user's account page.
+  for path in $(curl -s --max-time 20 -H 'Accept: text/html' -b "$FREE_JAR" -c "$FREE_JAR" "$BASE/account" \
+      | grep -o '/account/sessions/[0-9]*/end'); do
+    curl -s --max-time 20 -o /dev/null -b "$FREE_JAR" -c "$FREE_JAR" -X POST "$BASE$path"
+  done
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -680,6 +725,7 @@ check_errors
 check_sign_out
 check_correlation
 check_admin_catalog
+check_admin_override
 
 echo "TOTAL: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then

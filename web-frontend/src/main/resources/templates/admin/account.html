@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- One account for an administrator (docs/SPEC-R2.md section 8.3): Auth's data (region, lock) and
+     Subscription's (plan, payment state, invoices, sessions, overrides), side by side. Payment
+     state is read-only. Times are in UTC. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${account.username})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 56rem">
+    <h1 class="h3" th:text="${account.username}">debra_s</h1>
+    <p class="alert alert-success" role="status" th:if="${param.regionChanged}">Region changed. It applies from the user's next sign-in or token refresh.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.regionError}">Choose US, EU or UK.</p>
+    <p class="alert alert-success" role="status" th:if="${param.unlocked}">The account is unlocked.</p>
+    <p class="alert alert-success" role="status" th:if="${param.canceled}">The subscription is canceled. Access continues until the end of the period.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.cancelError}">Only an active subscription can be canceled.</p>
+    <p class="alert alert-warning" role="alert" th:if="${param.cancelNeedsConfirm}">Tick the confirmation box to cancel the subscription.</p>
+    <p class="alert alert-success" role="status" th:if="${param.overrideCreated}">Override created.</p>
+    <p class="alert alert-danger" role="alert" th:if="${param.overrideError}">The override was not created: it needs a game id, a reason of 5 to 200 characters and an expiry in the future (2026-12-31T00:00, UTC).</p>
+
+    <!-- Auth's data. -->
+    <section class="mb-4" aria-labelledby="account-heading">
+        <h2 class="h5" id="account-heading">Account</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9" th:text="${account.email}">debra@example.com</dd>
+            <dt class="col-sm-3">Role</dt><dd class="col-sm-9" th:text="${account.role}">USER</dd>
+            <dt class="col-sm-3">Region</dt><dd class="col-sm-9" th:text="${account.region}">US</dd>
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                <span th:text="${account.status}">ACTIVE</span>
+                <span th:if="${account.status == 'LOCKED'}" th:text="' until ' + ${#temporals.format(account.lockedUntil, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'"></span>
+            </dd>
+            <dt class="col-sm-3">Profiles</dt><dd class="col-sm-9" th:text="${account.profileCount}">1</dd>
+            <dt class="col-sm-3">Created</dt><dd class="col-sm-9" th:text="${#temporals.format(account.createdAt, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2026-12-01</dd>
+        </dl>
+        <form th:action="@{/admin/accounts/{id}/region(id=${account.userId})}" method="post" class="row g-2 align-items-end mb-2">
+            <div class="col-auto">
+                <label class="form-label" for="region">Region</label>
+                <select class="form-select" id="region" name="region">
+                    <option th:each="r : ${regions}" th:value="${r}" th:text="${r}" th:selected="${r == account.region}">US</option>
+                </select>
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Change region</button></div>
+        </form>
+        <form th:if="${account.status == 'LOCKED'}" th:action="@{/admin/accounts/{id}/unlock(id=${account.userId})}" method="post">
+            <button type="submit" class="btn btn-outline-primary">Unlock</button>
+        </form>
+    </section>
+
+    <!-- Subscription's data; if it cannot be reached, a plain notice instead. -->
+    <p class="alert alert-warning" role="status" th:if="${subscriptionUnavailable}">Subscription details are not available right now.</p>
+    <th:block th:unless="${subscriptionUnavailable}">
+        <section class="mb-4" aria-labelledby="subscription-heading">
+            <h2 class="h5" id="subscription-heading">Subscription (read-only)</h2>
+            <p th:if="${view.subscription == null}">No current subscription.</p>
+            <dl class="row" th:if="${view.subscription != null}">
+                <dt class="col-sm-3">Plan</dt><dd class="col-sm-9" th:text="${view.subscription.planName} + ' (' + ${view.subscription.interval} + ', ' + ${view.subscription.currency} + ')'">Standard</dd>
+                <dt class="col-sm-3">Status</dt><dd class="col-sm-9" th:text="${view.subscription.status}">ACTIVE</dd>
+                <dt class="col-sm-3">Period ends</dt><dd class="col-sm-9" th:text="${#temporals.format(view.subscription.periodEnd, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2027-01-01</dd>
+                <dt class="col-sm-3">Payment method</dt><dd class="col-sm-9" th:text="${view.subscription.paymentMethodStatus}">WORKING</dd>
+            </dl>
+            <form th:if="${view.subscription != null and view.subscription.status == 'ACTIVE'}"
+                  th:action="@{/admin/accounts/{id}/cancel(id=${account.userId})}" method="post">
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" id="confirm" name="confirm" value="yes">
+                    <label class="form-check-label" for="confirm">I understand that the plan will not renew</label>
+                </div>
+                <button type="submit" class="btn btn-outline-danger">Cancel subscription</button>
+            </form>
+        </section>
+
+        <section class="mb-4" aria-labelledby="invoices-heading">
+            <h2 class="h5" id="invoices-heading">Invoices</h2>
+            <p th:if="${#lists.isEmpty(view.invoices)}">No invoices.</p>
+            <table class="table" th:unless="${#lists.isEmpty(view.invoices)}">
+                <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Kind</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead>
+                <tbody>
+                <tr th:each="invoice : ${view.invoices}">
+                    <td th:text="${#temporals.format(invoice.createdAt, 'yyyy-MM-dd', 'UTC')}">2026-12-07</td>
+                    <td th:text="${invoice.kind}">INITIAL</td>
+                    <td th:text="${invoice.amount} + ' ' + ${invoice.currency}">9.99 USD</td>
+                    <td th:text="${invoice.outcome}">PAID</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="mb-4" aria-labelledby="sessions-heading">
+            <h2 class="h5" id="sessions-heading">Active sessions</h2>
+            <p th:if="${#lists.isEmpty(view.sessions)}">No active sessions.</p>
+            <table class="table" th:unless="${#lists.isEmpty(view.sessions)}">
+                <thead><tr><th scope="col">Game</th><th scope="col">Device</th><th scope="col">Last seen (UTC)</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${view.sessions}">
+                    <td th:text="${s.gameTitle}">Game</td>
+                    <td th:text="${s.device ?: '—'}">Chrome on macOS</td>
+                    <td th:text="${#temporals.format(s.lastSeenAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">time</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="mb-4" aria-labelledby="overrides-heading">
+            <h2 class="h5" id="overrides-heading">Entitlement overrides</h2>
+            <p th:if="${#lists.isEmpty(view.overrides)}">No overrides.</p>
+            <table class="table" th:unless="${#lists.isEmpty(view.overrides)}">
+                <thead><tr><th scope="col">Game id</th><th scope="col">Reason</th><th scope="col">Expires (UTC)</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${view.overrides}">
+                    <td th:text="${o.gameId}">9</td>
+                    <td th:text="${o.reason}">Goodwill after outage</td>
+                    <td th:text="${#temporals.format(o.expiresAt, 'yyyy-MM-dd''T''HH:mm', 'UTC')}">2026-12-20T00:00</td>
+                </tr>
+                </tbody>
+            </table>
+            <form th:action="@{/admin/accounts/{id}/overrides(id=${account.userId})}" method="post" style="max-width: 32rem">
+                <div class="mb-2">
+                    <label class="form-label" for="gameId">Game id (shown in the game's admin page address)</label>
+                    <input type="text" inputmode="numeric" class="form-control" id="gameId" name="gameId">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="reason">Reason (5 to 200 characters)</label>
+                    <input type="text" class="form-control" id="reason" name="reason" maxlength="200">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="expiresAt">Expires (UTC, in the future)</label>
+                    <input type="datetime-local" class="form-control" id="expiresAt" name="expiresAt">
+                </div>
+                <button type="submit" class="btn btn-primary">Create override</button>
+            </form>
+        </section>
+    </th:block>
+    <p><a th:href="@{/admin/accounts}">Back to the account search</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

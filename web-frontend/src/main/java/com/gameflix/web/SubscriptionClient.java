@@ -1,6 +1,7 @@
 package com.gameflix.web;
 
 import com.gameflix.web.dto.ActiveSession;
+import com.gameflix.web.dto.AdminSubscriptionView;
 import com.gameflix.web.dto.CheckoutResult;
 import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.Invoice;
@@ -19,6 +20,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -327,6 +329,59 @@ public class SubscriptionClient {
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<Invoice>>() { });
+    }
+
+    /**
+     * One account's subscription, invoices, sessions and overrides, for an administrator.
+     * {@code GET /api/v1/admin/accounts/{userId}/subscription} (docs/SPEC-R2.md section 7.9).
+     *
+     * @param token  the administrator's access token
+     * @param userId the account
+     * @return the view (its subscription may be null)
+     */
+    public AdminSubscriptionView adminAccountView(String token, Long userId) {
+        return restClient.get().uri("/api/v1/admin/accounts/{userId}/subscription", userId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(AdminSubscriptionView.class);
+    }
+
+    /**
+     * Cancels an account's subscription. {@code POST /api/v1/admin/accounts/{userId}/subscription/cancel}.
+     *
+     * @param token  the administrator's access token
+     * @param userId the account
+     * @throws HttpClientErrorException 409 when the subscription is not ACTIVE
+     */
+    public void adminCancelSubscription(String token, Long userId) {
+        restClient.post().uri("/api/v1/admin/accounts/{userId}/subscription/cancel", userId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * Lets one user play one game until a moment. {@code POST /api/v1/admin/overrides}.
+     *
+     * @param token     the administrator's access token
+     * @param userId    the user
+     * @param gameId    the game
+     * @param reason    why, 5 to 200 characters
+     * @param expiresAt when it stops counting (in the future)
+     * @throws HttpClientErrorException 400 when a field breaks a rule
+     */
+    public void adminCreateOverride(String token, Long userId, Long gameId, String reason, Instant expiresAt) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("userId", userId);
+        body.put("gameId", gameId);
+        body.put("reason", reason);
+        body.put("expiresAt", expiresAt.toString());
+        restClient.post().uri("/api/v1/admin/overrides")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

@@ -163,6 +163,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * An administrator's request was refused (docs/SPEC-R2.md section 4.7): 400 or 404.
+     *
+     * @param ex the refusal, carrying its status and message
+     * @return that status with {@code {"message": ...}}
+     */
+    @ExceptionHandler(RequestRefusedException.class)
+    public ResponseEntity<ErrorResponse> handleRefused(RequestRefusedException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getMessage()));
+    }
+
+    /**
      * A profile rule was broken (docs/SPEC-R2.md section 4.4): 400, 403, 404 or 409.
      *
      * @param ex the refusal, carrying its status and message
