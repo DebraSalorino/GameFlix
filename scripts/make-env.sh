@@ -20,6 +20,11 @@ NON_SECRET_DEFAULTS=(
   "JWT_KEY_ID=k1"
   "JWT_PREVIOUS_SECRET="
   "JWT_PREVIOUS_KEY_ID="
+  # Local rate limits (D-87): high, because scripts/flow-check.sh signs in and registers often.
+  # The SRS values (15, 30, 3) stay the defaults in .env.example and application.properties.
+  "RATE_LIMIT_LOGIN_PER_ACCOUNT=100"
+  "RATE_LIMIT_LOGIN_PER_IP=100"
+  "RATE_LIMIT_REGISTER_PER_IP=100"
 )
 
 # Refuse to replace real secrets (and with them access to an existing database volume):

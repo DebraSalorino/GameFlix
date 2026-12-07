@@ -106,3 +106,16 @@ pushed. The zip in `~/Downloads` was left for Debra to delete (outside this fold
 `work/done/*/result.md` and `docs/STATUS.md`.
 
 **What Debra changed and why:**
+
+## P-06 · 2026-12-07 · Keep going; raise the local login limits too
+
+**Prompt:** "keep going. For run 08: raise the per-address and per-account login limits locally
+the same way as the register limit (make-env.sh writes high values to .env). Keep the property
+defaults and .env.example at the SRS values. Log it as a decision."
+
+**What was produced:** Run 08 (rate limiting) follows this: `scripts/make-env.sh` writes
+`RATE_LIMIT_LOGIN_PER_ACCOUNT=100`, `RATE_LIMIT_LOGIN_PER_IP=100` and `RATE_LIMIT_REGISTER_PER_IP=100`
+for local use; the property defaults and `.env.example` stay at 15, 30 and 3 (SRS). Logged as D-87
+(Debra). Results in `work/done/08-rate-limiting/result.md`.
+
+**What Debra changed and why:**

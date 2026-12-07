@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Sign-in and registration are rate limited (15 per email and 30 per address in 15 minutes; 3 registrations per address per hour) with a "Too many attempts" page (run 08).
 - The account page can change the password (which signs out every device) and turn GameFlix news and offers on or off; registration has an unticked "Send me GameFlix news and offers" box (run 07).
 - Users stay signed in for up to 7 days: a refresh token renews the 15-minute sign-in automatically, and reusing a stolen refresh token signs that sign-in out everywhere (run 06).
 - Ten wrong passwords within 15 minutes lock an account for 30 minutes; the sign-in page shows the same generic message (run 05).

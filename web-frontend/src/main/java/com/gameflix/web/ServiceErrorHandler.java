@@ -121,4 +121,22 @@ public class ServiceErrorHandler {
         model.addAttribute("message", "Something went wrong. Please try again.");
         return "error";
     }
+
+    /**
+     * A sign-in or registration is over its rate limit (docs/SPEC-R2.md section 5).
+     *
+     * @param ex       the refusal, with the minutes left
+     * @param request  the browser's request
+     * @param response the response, whose status becomes 429
+     * @param model    the page's data
+     * @return the {@code too-many-attempts} template
+     */
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public String handleTooManyAttempts(TooManyAttemptsException ex, HttpServletRequest request,
+                                        HttpServletResponse response, Model model) {
+        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+        model.addAttribute("signedIn", signedIn(request));
+        model.addAttribute("minutes", ex.getMinutes());
+        return "too-many-attempts";
+    }
 }

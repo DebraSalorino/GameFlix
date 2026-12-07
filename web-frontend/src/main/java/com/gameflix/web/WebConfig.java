@@ -5,7 +5,8 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Registers {@link RefreshInterceptor} so it runs before every page.
+ * Registers {@link RefreshInterceptor} before every page and {@link RateLimitInterceptor} before
+ * the sign-in and registration forms.
  *
  * <p>Where it sits: read by Spring MVC at startup; afterwards every request goes interceptor →
  * page controller.
@@ -18,10 +19,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final RefreshInterceptor refreshInterceptor;
+    private final RateLimitInterceptor rateLimitInterceptor;
 
-    /** @param refreshInterceptor the interceptor that refreshes expired sign-ins */
-    public WebConfig(RefreshInterceptor refreshInterceptor) {
+    /**
+     * @param refreshInterceptor   the interceptor that refreshes expired sign-ins
+     * @param rateLimitInterceptor the sign-in and registration limits (docs/SPEC-R2.md section 5)
+     */
+    public WebConfig(RefreshInterceptor refreshInterceptor, RateLimitInterceptor rateLimitInterceptor) {
         this.refreshInterceptor = refreshInterceptor;
+        this.rateLimitInterceptor = rateLimitInterceptor;
     }
 
     /**
@@ -34,5 +40,7 @@ public class WebConfig implements WebMvcConfigurer {
         // Not on /error: a refresh that already failed for this request must not be tried again
         // when Spring forwards to the error page (run 06 review).
         registry.addInterceptor(refreshInterceptor).excludePathPatterns("/error");
+        // Rate limits apply only to the two form submissions they protect.
+        registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/login", "/register");
     }
 }

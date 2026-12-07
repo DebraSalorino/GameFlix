@@ -15,6 +15,11 @@
 # failed. It only reads and creates data through the pages; it leaves the
 # stack running. Later runs ADD checks here and never remove one.
 # Uses only bash, curl and standard text tools (sed, grep, tr).
+#
+# Rate limits (run 08, D-87): one run registers 1 account and signs in about 5 times from one
+# address, so the frontend needs RATE_LIMIT_REGISTER_PER_IP and RATE_LIMIT_LOGIN_PER_IP well above
+# the SRS values (3 and 30) when the check runs several times an hour; scripts/make-env.sh writes
+# 100 for RATE_LIMIT_REGISTER_PER_IP, RATE_LIMIT_LOGIN_PER_IP and RATE_LIMIT_LOGIN_PER_ACCOUNT.
 # =====================================================================
 set -uo pipefail
 

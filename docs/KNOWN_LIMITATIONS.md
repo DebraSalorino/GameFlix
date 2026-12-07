@@ -18,7 +18,6 @@ so the addition does not force a rewrite.
 |---|---|---|---|
 | Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
 | Password reset (forgotten password) | REQ-ACC-026 to 028 | Needs email to prove who is asking (D-65). Password **change** is built (run 07, REQ-ACC-029, 031). | A reset link by email once a mail service exists. |
-| Rate limiting | REQ-SEC-007 to 009 | Needs a limiter (filter or gateway) and tuning. | A servlet filter or gateway in front of `/api/auth/*`. |
 | Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
 | Favorites | REQ-CAT-012, 013 | Not one of the three demo features (D-01). | A `favorite` table in Catalog or Subscription keyed by user (later profile) and game. |
 | Play history | REQ-CAT-007, 008 | Not one of the three demo features. | Already partly there: ended `play_session` rows; add a list endpoint and page. |
@@ -51,6 +50,7 @@ so the addition does not force a rewrite.
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
+| Rate limits live only in the web frontend's memory: counts are lost on restart, are per container, and the services' own APIs (for example `POST /api/auth/login` on port 8080) are not limited. All browsers behind one address share the per-address limit. | Web frontend (run 08, D-72) | Local `.env` raises the limits (D-87). |
 | GameFlix records marketing consent but never sends marketing (no email system, D-65), so REQ-DAT-019 holds by construction. No password-change notice is sent. | Auth (run 07) | REQ-ACC-030 (notice email) not built. |
 | After a password change, access tokens already issued to other devices keep working for up to 15 minutes; a refresh that was already in progress at that very moment can still hand out one new refresh token. | Auth (run 07) | Every refresh token is revoked in one statement. |
 | A locked account is told nothing (generic 401, D-69) and no lock-notice email is sent (email is excluded, D-65); until the administrator unlock of run 21 exists, it unlocks only after 30 minutes. | Auth (run 05) | REQ-ACC-024 (email) not built. |

@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(CatalogPageController.class)
 // @Import: also create these beans in the slice (the cookie helper, the interceptor, the
 // configuration that registers it, and the advice that puts signedIn in the model).
-@Import({TokenCookie.class, RefreshInterceptor.class, WebConfig.class, ServiceErrorHandler.class})
+// (run 08: WebConfig now also registers RateLimitInterceptor, which needs RateLimiter.)
+@Import({TokenCookie.class, RefreshInterceptor.class, WebConfig.class, ServiceErrorHandler.class, RateLimitInterceptor.class, RateLimiter.class})
 class RefreshFlowWebTest {
 
     // @MockitoBean: puts a Mockito stand-in into the Spring context in place of the real client.

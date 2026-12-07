@@ -141,6 +141,10 @@ services:
       AUTH_BASE_URL: http://auth-service:8080
       CATALOG_BASE_URL: http://catalog-service:8082
       SUBSCRIPTION_BASE_URL: http://subscription-service:8083
+      # Rate limits (SPEC-R2 5): defaults are the SRS values; .env from make-env.sh raises them (D-87).
+      RATE_LIMIT_LOGIN_PER_ACCOUNT: ${RATE_LIMIT_LOGIN_PER_ACCOUNT:-15}
+      RATE_LIMIT_LOGIN_PER_IP: ${RATE_LIMIT_LOGIN_PER_IP:-30}
+      RATE_LIMIT_REGISTER_PER_IP: ${RATE_LIMIT_REGISTER_PER_IP:-3}
     depends_on:
       auth-service:
         condition: service_healthy
