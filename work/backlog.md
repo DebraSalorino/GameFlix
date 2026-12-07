@@ -28,7 +28,7 @@ numbers below point into it.
 | 19 | 19-cache-and-overrides | Access-rules cache; entitlement overrides in the decision | 7.7, 7.8 | 18 | done |
 | 20 | 20-admin-catalog | Administrator game and tier-schedule management | 6.6, 8.3 | 03, 11 | done |
 | 21 | 21-admin-accounts | Administrator account lookup, region, unlock, cancel, overrides | 4.7, 7.9, 8.3 | 05, 09, 15, 19 | done |
-| 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | queued |
+| 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | active |
 | 23 | 23-data-export | One-time download of an account's data from all three services | 4.6 | 03, 09, 14, 15 | queued |
 | 24 | 24-account-deletion | Deletion with a recovery code, then anonymization after 14 days | 4.6 | 04, 18, 23 | queued |
 | 25 | 25-api-contract | OpenAPI files and a test that fails on drift | 9.1 | 22, 24 | queued |
