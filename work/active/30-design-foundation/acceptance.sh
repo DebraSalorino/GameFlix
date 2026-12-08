@@ -77,7 +77,9 @@ check_flow_unchanged() {
   missing=0
   while IFS= read -r line; do
     [ -z "$line" ] && continue
-    if ! printf '%s\n' "$current" | grep -Fxq -- "$line"; then
+    # A here-string, not a pipe: with pipefail, grep -q stopping early made printf fail with
+    # SIGPIPE and a present line count as missing (assumptions.md A-4).
+    if ! grep -Fxq -- "$line" <<< "$current"; then
       echo "      missing: $line"
       missing=$((missing + 1))
     fi
@@ -179,7 +181,7 @@ check_screenshots_script() {
   else
     fail "AC-7: without Chrome $SCREENSHOTS exits 0 (exit $status)"
   fi
-  if printf '%s\n' "$output" | grep -Fq 'Chrome not found'; then
+  if grep -Fq 'Chrome not found' <<< "$output"; then
     pass "AC-7: without Chrome $SCREENSHOTS prints \"Chrome not found\""
   else
     fail "AC-7: without Chrome $SCREENSHOTS prints \"Chrome not found\" (printed: $(printf '%s' "$output" | head -n 3 | tr '\n' ' '))"
