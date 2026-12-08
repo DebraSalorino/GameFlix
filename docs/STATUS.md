@@ -1,13 +1,14 @@
 # Build status
 
-A new session starts here. Written by Claude Code at the end of the unattended run (D-25).
+A new session starts here. Written by Claude Code at the end of the unattended release 2 backlog
+(prompt P-09, work/RUN-PROTOCOL.md).
 
-**Phase in progress:** none. Phases 0 to 6 are done. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-03, after prompt P-04 (decision statuses accepted); P-03 (SPEC.md wording); P-02 (D-63 access rules only for PUBLISHED games, D-64
-"available at tier" filter, SRS numbers, decision statuses)
-**Code state:** feature freeze since phase 5, plus the two changes Debra asked for in P-02.
-54 of 54 automated tests pass. The local stack (`gameflix-final`) is running and healthy at
-http://localhost:8081 with the P-02 changes built in.
+**Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 28) are
+done; no run is blocked. Phase 7 (the demo) is Debra's.
+**Last updated:** 2026-12-07, after prompt P-09 (runs 25 to 28).
+**Code state:** release 2 complete on `main`. 938 automated tests pass (auth 223, catalog 207,
+subscription 240, web 268) and `scripts/flow-check.sh` passes 145 of 145 (`docs/TEST_REPORT.md`).
+The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
 
 ## Fallback (the graded release 1 demo)
 If release 2 work ever breaks the demo, go back to the tagged release 1 state:
@@ -52,6 +53,7 @@ scripts/demo-reset.sh
 | 25-api-contract | done: OpenAPI 3.1 files in `docs/api/` and `ApiContractTest` in each service, failing the build on path/method drift | `work/done/25-api-contract/result.md`, `docs/evidence/run-25-api-contract.txt` |
 | 26-accessibility-gate | done: `scripts/a11y-gate.sh` and the CI `accessibility` job (axe on five public pages); local scan: no violations; sign-in error element fixed | `work/done/26-accessibility-gate/result.md`, `docs/evidence/run-26-accessibility-gate.txt` |
 | 27-performance-check | done: `tools/LoadCheck.java`; search, API and page thresholds pass, the entitlement check misses p95 and p99 (likely a missing `user_id` index, TD-28) | `work/done/27-performance-check/result.md`, `docs/PERFORMANCE.md`, `docs/evidence/load-check.txt` |
+| 28-release-documents | active: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -72,56 +74,70 @@ decision is pending now except D-24's eight rules, which stay "accepted in princ
 to ADR-004 are all Accepted.
 
 ## Failed or not done
+- **No run failed or was blocked.** Every run 01 to 28 passed its full `scripts/verify.sh` before
+  it was merged; every review blocker and should-fix finding was fixed (`work/done/*/review.md`).
 - **GitHub Actions results not verified.** `gh` is not installed and the repository is private,
-  so Claude Code could not read the runs. The workflow's YAML parses and every input it uses
-  exists in the pinned action versions, but nobody has seen a green run yet. Per CLAUDE.md a red
-  run must be fixed before the demo.
-- **No real browser was used.** All page checks were done with curl reading the HTML.
-- **"Under 10 minutes" was measured with warm caches only** (30 s). A first-ever run also downloads
-  Maven libraries and Docker images (D-58).
-- Nothing failed three times; no phase was skipped.
+  so Claude Code could not read any run, including the new `accessibility` job (run 26). Nobody has
+  seen a green run of the release 2 workflow yet. Per CLAUDE.md a red run must be fixed before the demo.
+- **No real browser was used** to judge the pages: checks were done with curl reading the HTML,
+  and in run 26 with axe in a headless Chrome (no violations on the five public pages).
+- **Performance:** the entitlement check misses p95 < 100 ms and p99 < 250 ms under 100 concurrent
+  players (likely a missing `user_id` index on `play_session`, TD-28); reported, not tuned
+  (`docs/PERFORMANCE.md`).
+- **"Under 10 minutes" was measured with warm caches only** (31 s in run 28). A first-ever run also
+  downloads Maven libraries and Docker images (D-58).
+- **The jobs switch is not wired in Compose:** `GAMEFLIX_JOBS_ENABLED` (property
+  `gameflix.jobs.enabled`) works when a service runs outside Docker, but `compose.yaml` does not
+  pass it, although both services' `application.properties` comments say it can switch the jobs
+  off in Compose (`docs/RUNBOOK.md` states the real situation). Run 28 changes documents only.
 
 ## How to run things locally
 - Whole stack from scratch: `scripts/make-env.sh` (only if there is no `.env`), `scripts/build-jars.sh`,
-  `docker compose up --build -d`, then http://localhost:8081
+  `docker compose up --build -d --wait`, then http://localhost:8081
+- The single definition of done: `scripts/verify.sh` (or `scripts/verify.sh quick` for tests only)
 - Fresh demo data (deletes this project's database volume): `scripts/demo-reset.sh`
 - Stop / start without losing data: `docker compose down` / `docker compose up -d`
-- Tests: `scripts/with-env.sh auth ./mvnw test` (needs `docker compose up -d mysql`);
-  `cd catalog-service && ./mvnw test` (and the same in `subscription-service`, `web-frontend`;
-  they need nothing)
+- Demo aid: `scripts/demo-time-travel.sh <username> renew-due | grace-over | deletion-due`
+- Accessibility gate on saved axe JSON: `scripts/a11y-gate.sh <files>`; load check: `java tools/LoadCheck.java`
 - Run one service outside Docker: `scripts/with-env.sh catalog ./mvnw spring-boot:run`
-- The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
+- The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`; pages under `/admin`
+- Operations (logs, roll back to a tag, rotate the signing key): `docs/RUNBOOK.md`
 
 ## For Debra to check
-- Run 26: check the `accessibility` job on GitHub Actions (Claude Code cannot read CI results): it should be green and list an `accessibility-results` artifact; a local scan of the five public pages found no violations (`docs/evidence/a11y/`).
-- Run 18: keep a playing page open in a browser for a few minutes (the heartbeat keeps the session on the account page); with a screen reader, the heartbeat status is announced.
-- Run 16: try the grace banner and `/account/payment` in a browser; the demo uses `scripts/demo-time-travel.sh <username> renew-due` and `grace-over` (D-95 sets the job to 5 s locally).
-- Run 13: try the favorite buttons and `/favorites` in a browser, with a keyboard and a screen reader.
-- Run 11: run `scripts/demo-reset.sh` once after pulling (and within ten days before recording) so Hollow Crown of Vael shows "Moves to Premium on …"; an older volume makes that flow check fail.
-- Run 10: look at `/profiles` and `/account/profiles` in a browser (layout, keyboard use, screen reader reads the avatars as colours).
-1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions.
-   The runs for the latest commits should be green in all four matrix jobs, and each run should
-   list `sbom-<module>` and `test-reports-<module>` artifacts (phase 5 gate). If a step is red,
-   its log names it; the SBOM and Trivy steps are the newest parts (D-55).
-2. **Phase 4 gate in a browser** at http://localhost:8081: register (pick region EU), sign in,
-   browse and filter, open a game, choose a plan, tick the acknowledgement, Pay, then Play. Also:
-   play a tier-3 game on Premium (upgrade message), start a third game on Premium (session
-   limit), end a session on the account page, sign out. Judge the look, the keyboard order and
-   the error text next to fields.
-3. **Phase 1:** paste a token into jwt.io and see the `region` claim (get one with
-   `curl -s -H 'Content-Type: application/json' -d '{"email":"...","password":"..."}' localhost:8080/api/auth/login`).
-4. **Phase 6:** time the README on a machine or user account that has never built the project.
-5. **Before recording (phase 7):** run `scripts/demo-reset.sh` so the database holds only seed
-   data ("Ember Wastes Run" is "Leaving soon" for 7 days after the reset; the current database
-   also holds many test accounts made by the checks). Consider `SESSION_STALE_SECONDS=1800` in
-   `.env` so sessions do not expire mid-demo (D-21).
-6. **Review the code** using `docs/walkthroughs/` and `docs/VERIFICATION.md` (the decisions are
-   all accepted now; a later change is a new log entry that names the one it replaces). Fill in
-   "What Debra changed and why" in `PROMPT_JOURNAL.md`.
+1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions. The
+   runs for the latest commits should be green in all four `build` matrix jobs (each listing
+   `sbom-<module>` and `test-reports-<module>` artifacts) **and in the new `accessibility` job**
+   (run 26), which should list an `accessibility-results` artifact. If a step is red, its log names it.
+2. **A browser walk-through of each release 2 page** at http://localhost:8081 (keyboard and screen
+   reader too): "Who's playing?" (`/profiles`) and `/account/profiles` (run 10); favorites buttons
+   and `/favorites` (run 13); `/history` and "Popular on GameFlix" (run 14); the account page's plan
+   status, billing history, cancel, password and consent (runs 07, 15); `/plans` and the upgrade
+   page (run 17); a playing page kept open for a few minutes, the heartbeat (run 18); the grace
+   banner and `/account/payment` with `scripts/demo-time-travel.sh <username> renew-due` and
+   `grace-over` (run 16); `/account/export` (run 23); `/account/delete` and `/account/recover`
+   (run 24); "Moves to Premium on …" on Hollow Crown of Vael (run 11); as the administrator,
+   `/admin/games`, `/admin/accounts` and `/admin/audit` (runs 20 to 22).
+3. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
+   `/plans` and `/register` (Bootstrap's arrow image); look at them (`docs/evidence/run-26-accessibility-gate.txt`).
+4. **Before recording:** run `scripts/demo-reset.sh` (the database now holds hundreds of test
+   accounts and tens of thousands of sessions from the checks and load runs; Hollow Crown's tier
+   change is 10 days after the reset). Consider `SESSION_STALE_SECONDS=1800` in `.env` so sessions
+   do not expire mid-demo (D-21).
+5. **Phase 1 (release 1):** paste a token into jwt.io and see the `region`, `kid` and `profileId` claims.
+6. **Time the README** on a machine or user account that has never built the project (cold caches).
+7. **Review the decisions:** most of D-67 to D-110 are "Pending review" in `DECISION_LOG.md` (D-67 to D-78
+   from Claude chat's plan, D-80 to D-110 from Claude Code's runs). Review the code using
+   `docs/walkthroughs/README.md` and `docs/VERIFICATION.md`, and fill in "What Debra changed and why"
+   in `PROMPT_JOURNAL.md` (P-05 to P-09 included).
 
 ## Questions for Debra
-- Run 12 search: SPEC-R2 6.4 requires every query word to pass the same level, so "embr was" (one typo, one word start) finds nothing. Should each word be allowed to pass by prefix or by typo (a spec change)?
-1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
+1. Run 12 search: SPEC-R2 6.4 requires every query word to pass the same level, so "embr was" (one
+   typo, one word start) finds nothing. Should each word be allowed to pass by prefix or by typo (a spec change)?
+2. Performance (run 27): add the `user_id` indexes on `play_session` and `subscription` (one small
+   Flyway migration) before the demo, or leave the miss as a reported limitation (TD-28)?
+3. The jobs switch: pass `GAMEFLIX_JOBS_ENABLED` through `compose.yaml` (a one-line change per
+   service), or correct the two `application.properties` comments?
+4. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
    for the 28-table ERD (not in `gameflix-auth-service`).
 
 ## Resolved on 2026-12-02 (prompt P-02)

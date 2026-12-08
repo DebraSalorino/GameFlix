@@ -1,0 +1,42 @@
+Run 28 gate evidence (AC-9): a fresh clone reaches a healthy stack by the README alone, and scripts/flow-check.sh passes on it. 2026-12-07 22:53 EST, Claude Code.
+Method: README 'From clone to running' steps 1 to 4 exactly, in an empty scratch folder (no files copied in; .env made by scripts/make-env.sh).
+
+
+$ git clone <this repository> GameFlix   (local clone of branch run/28-release-documents at c186a92; the README's GitHub URL gets the same files once main is pushed)
+c186a92 [AI-assisted] run 28-release-documents: README, RUNBOOK, module READMEs, KNOWN_LIMITATIONS, TECH_DEBT (TD-29), TEST_REPORT, AI_DISCLOSURE, CHANGELOG 2.0.0, SPEC.md pointer, .env.example, walkthrough index
+$ scripts/make-env.sh
+Created .env with new random secrets.
+$ scripts/build-jars.sh
+Building auth-service ...
+Building catalog-service ...
+Building subscription-service ...
+Building web-frontend ...
+Done. JARs are in each module's target/ folder.
+$ docker compose up --build -d --wait
+ Container gameflix-mysql-1 Healthy 
+ Container gameflix-mysql-1 Healthy 
+ Container gameflix-mysql-1 Healthy 
+ Container gameflix-auth-service-1 Healthy 
+ Container gameflix-subscription-service-1 Healthy 
+ Container gameflix-catalog-service-1 Healthy 
+ Container gameflix-subscription-service-1 Healthy 
+ Container gameflix-catalog-service-1 Healthy 
+ Container gameflix-mysql-1 Healthy 
+ Container gameflix-auth-service-1 Healthy 
+ Container gameflix-web-frontend-1 Healthy 
+$ docker compose ps
+NAME                              STATUS
+gameflix-auth-service-1           Up 11 seconds (healthy)
+gameflix-catalog-service-1        Up 11 seconds (healthy)
+gameflix-mysql-1                  Up 16 seconds (healthy)
+gameflix-subscription-service-1   Up 11 seconds (healthy)
+gameflix-web-frontend-1           Up 5 seconds (healthy)
+Elapsed from git clone to all healthy: 31 seconds
+$ curl http://localhost:8081/  (README step 5 opens it in a browser; driven here by scripts/flow-check.sh)
+status 200
+$ scripts/flow-check.sh
+exit=0
+PASS lines: 145
+TOTAL: 145 passed, 0 failed
+
+(The scratch stack, Compose project 'gameflix', was removed afterwards with docker compose down -v after checking its volume gameflix_mysql_data had been created by this test; this project's own stack 'gameflix-final' had been stopped with docker compose down (data kept) and was started again. Maven libraries and Docker images were cached on this Mac (D-58).)
