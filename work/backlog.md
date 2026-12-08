@@ -38,7 +38,7 @@ numbers below point into it.
 | 29 | 29-follow-ups | Debra's follow-ups: `user_id` indexes and a new load check, the jobs switch in Compose, per-word search matching | 6.4, 9.3, 3.6 | 28 | done |
 | 30 | 30-design-foundation | Self-hosted Bootstrap and fonts, the dark GameFlix theme, new top bar and footer, screenshots script | DESIGN.md | all of 01 to 29 that are done | done |
 | 31 | 31-catalog-data | 100 games and 11 genres seeded from a data file; home-page rows endpoint | DESIGN.md | 30 | done |
-| 32 | 32-cover-art | Cover import script, covers served from the app, generated fallback covers | DESIGN.md | 31 | queued |
+| 32 | 32-cover-art | Cover import script, covers served from the app, generated fallback covers | DESIGN.md | 31 | active |
 | 33 | 33-catalog-page | The catalog page: hero, chips, rows, cover cards, paged grid | DESIGN.md | 32 | queued |
 | 34 | 34-access-explain | An endpoint that explains the access decision without starting a session | DESIGN.md | 30 | queued |
 | 35 | 35-game-page | The game page with the action panel and "Your access" checklist | DESIGN.md | 33, 34 | queued |
