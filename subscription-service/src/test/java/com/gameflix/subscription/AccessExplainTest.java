@@ -568,6 +568,166 @@ class AccessExplainTest {
 
     // ------------------------------------------------------------------ helpers
 
+    // ------------------------------------------------------------------ agreement in risky cases (run 34 review)
+
+    /**
+     * Run 34 review, finding 1. Rule (E-3; SPEC-R2 7.8): an override lets a too-low plan play.
+     * Sends: a US Essential user with an unexpired override for this tier-3 game.
+     * Expects: play and explain both allow (no reason code).
+     */
+    @Test
+    void agrees_overrideWithTooLowPlan() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(3));
+        givenActiveSubscription(essential());
+        givenOverride();
+        // Play is granted here, so startSession saves a session: the stand-in returns it.
+        when(playSessionRepository.save(any(PlaySession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertAgrees(null);
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (SPEC-R2 7.8): without a plan an override allows 1 session.
+     * Sends: a US user with no subscription, an override, and one active session.
+     * Expects: play and explain both answer SESSION_LIMIT; SESSIONS "1 of 1 in use".
+     */
+    @Test
+    void agrees_overrideWithoutPlan_sessionLimitOfOne() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(3));
+        givenNoSubscription();
+        givenOverride();
+        givenActiveSessions(1);
+
+        AccessCheckResponse response = assertAgrees("SESSION_LIMIT");
+        assertCondition(response, 4, "SESSIONS", false, "1 of 1 in use");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (SPEC-R2 7.1): GRACE gives access only for 7 days.
+     * Sends: a US Premium user in GRACE since 8 days before NOW, on a tier-1 game.
+     * Expects: both NO_SUBSCRIPTION; SUBSCRIPTION "Payment failed; access ended".
+     */
+    @Test
+    void agrees_graceExpired() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        Subscription subscription = subscriptionTo(premium());
+        subscription.activate(NOW.minus(Duration.ofDays(8)));
+        subscription.startGrace(NOW.minus(Duration.ofDays(8)));
+        givenCurrentSubscription(subscription);
+
+        AccessCheckResponse response = assertAgrees("NO_SUBSCRIPTION");
+        assertCondition(response, 0, "SUBSCRIPTION", false, "Payment failed; access ended");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (SPEC-R2 7.1): PAST_DUE gives no access.
+     * Sends: a US Premium user whose subscription is PAST_DUE.
+     * Expects: both NO_SUBSCRIPTION; SUBSCRIPTION "Payment failed; access ended".
+     */
+    @Test
+    void agrees_pastDue() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        Subscription subscription = subscriptionTo(premium());
+        subscription.activate(NOW.minus(Duration.ofDays(10)));
+        subscription.startGrace(NOW.minus(Duration.ofDays(10)));
+        subscription.markPastDue();
+        givenCurrentSubscription(subscription);
+
+        AccessCheckResponse response = assertAgrees("NO_SUBSCRIPTION");
+        assertCondition(response, 0, "SUBSCRIPTION", false, "Payment failed; access ended");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (SPEC-R2 7.1): CANCELED gives access only until periodEnd.
+     * Sends: a US Premium user, canceled, whose period ended a day before NOW.
+     * Expects: both NO_SUBSCRIPTION; SUBSCRIPTION "Ended on December 7, 2026".
+     */
+    @Test
+    void agrees_canceledAfterPeriodEnd() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        Subscription subscription = subscriptionTo(premium());
+        subscription.activate(NOW.minus(Duration.ofDays(1)));
+        subscription.cancel(NOW.minus(Duration.ofDays(20)));
+        givenCurrentSubscription(subscription);
+
+        AccessCheckResponse response = assertAgrees("NO_SUBSCRIPTION");
+        assertCondition(response, 0, "SUBSCRIPTION", false, "Ended on December 7, 2026");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (M-05: missing information is never a grant).
+     * Sends: a US Premium user whose ACTIVE subscription has no periodEnd.
+     * Expects: both NO_SUBSCRIPTION; SUBSCRIPTION "No active subscription".
+     */
+    @Test
+    void agrees_activeWithoutPeriodEnd() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        Subscription subscription = subscriptionTo(premium());
+        subscription.activate(null);
+        givenCurrentSubscription(subscription);
+
+        AccessCheckResponse response = assertAgrees("NO_SUBSCRIPTION");
+        assertCondition(response, 0, "SUBSCRIPTION", false, "No active subscription");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (M-05): a game without licence dates is never playable.
+     * Sends: a US Premium user; the rules have no licence dates.
+     * Expects: both LICENSE_EXPIRED; AVAILABILITY "Not in the catalog".
+     */
+    @Test
+    void agrees_missingLicenceDates() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER))
+                .thenReturn(new CatalogAccessRules(GAME_ID, "Test Game", 1, null, null, List.of("US")));
+        givenActiveSubscription(premium());
+
+        AccessCheckResponse response = assertAgrees("LICENSE_EXPIRED");
+        assertCondition(response, 2, "AVAILABILITY", false, "Not in the catalog");
+    }
+
+    /**
+     * Run 34 review, finding 1. Rule (M-05): a token without a region is never a grant.
+     * Sends: a Premium user whose token has no region.
+     * Expects: both REGION_BLOCKED; REGION "No region on your account".
+     */
+    @Test
+    void agrees_missingRegion() {
+        when(catalogClient.getAccessRules(GAME_ID, AUTH_HEADER)).thenReturn(openRules(1));
+        givenActiveSubscription(premium());
+        CurrentUser noRegion = new CurrentUser(42L, "USER", null, PROFILE_ID);
+
+        String playReason = playReason(noRegion);
+        AccessCheckResponse response = entitlementService.explain(noRegion, GAME_ID, AUTH_HEADER);
+
+        assertEquals("REGION_BLOCKED", playReason);
+        assertEquals(playReason, response.reasonCode());
+        assertCondition(response, 3, "REGION", false, "No region on your account");
+    }
+
+    /**
+     * Plays, then explains, for {@link #US_USER}, and asserts both answer the same.
+     *
+     * @param expectedReason the reason code both must give, or null for allowed
+     * @return the explanation, for further checks
+     */
+    private AccessCheckResponse assertAgrees(String expectedReason) {
+        String playReason = playReason(US_USER);
+        AccessCheckResponse response = entitlementService.explain(US_USER, GAME_ID, AUTH_HEADER);
+        assertEquals(expectedReason, playReason, "play");
+        assertEquals(expectedReason, response.reasonCode(), "explain");
+        assertEquals(expectedReason == null, response.allowed());
+        return response;
+    }
+
+    /** Gives user 42 an unexpired override for {@link #GAME_ID}, ending December 15, 2026. */
+    private void givenOverride() {
+        EntitlementOverride override = new EntitlementOverride(42L, GAME_ID, "Support case",
+                Instant.parse("2026-12-15T12:00:00Z"), 1L, NOW.minus(Duration.ofDays(1)));
+        when(entitlementOverrideRepository.existsByUserIdAndGameIdAndExpiresAtAfter(42L, GAME_ID, NOW)).thenReturn(true);
+        when(entitlementOverrideRepository.findFirstByUserIdAndGameIdAndExpiresAtAfterOrderByExpiresAtDesc(42L, GAME_ID, NOW))
+                .thenReturn(Optional.of(override));
+    }
+
     /**
      * Asks the real play decision for this user and {@link #GAME_ID}.
      *

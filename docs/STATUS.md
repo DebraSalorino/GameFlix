@@ -5,7 +5,7 @@ A new session starts here. Written by Claude Code at the end of the unattended r
 
 **Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 29) are
 done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): runs 30 to 33 done.
+**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): runs 30 to 34 done.
 **Code state:** release 2 complete on `main`. 943 automated tests pass (auth 223, catalog 212,
 subscription 240, web 268) and `scripts/flow-check.sh` passes 146 of 146 (`docs/TEST_REPORT.md`).
 The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
@@ -59,7 +59,7 @@ scripts/demo-reset.sh
 | 31-catalog-data | done: 100 games and 11 genres from `seed/games.json`, validated; `GET /api/v1/games/rows`; summaries with `slug` and `leavingOn`. **A database from before run 31 keeps its 12 games until `scripts/demo-reset.sh`** (D-115, D-120, D-122, D-123) | `work/done/31-catalog-data/result.md`, `docs/evidence/run-31-catalog-data.txt` |
 | 32-cover-art | done: `scripts/import-covers.sh` (top crop, 600 × 800, under 200 KB), ten imported covers, a drawn SVG cover for every other game, alt "<title> cover" (D-116, D-118) | `work/done/32-cover-art/result.md`, `docs/evidence/run-32-cover-art.txt` |
 | 33-catalog-page | done: hero, genre chips, rows (Jump back in, New, Last chance, Popular), cover-card fragment, grid of 24 (D-114, D-120) | `work/done/33-catalog-page/result.md`, `docs/evidence/screens/33-catalog-page/` |
-| 34-access-explain | queued | |
+| 34-access-explain | done: `GET /api/v1/access-check` explains the five conditions without playing; region display names (V9, D-124) | `work/done/34-access-explain/result.md` |
 | 35-game-page | queued | |
 | 36-account-and-plans | queued | |
 | 37-admin-and-polish | queued | |

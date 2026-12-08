@@ -422,7 +422,9 @@ public class EntitlementService {
 
     /**
      * The SUBSCRIPTION line: "Active until ...", "Canceled; access until ...", "Payment failed;
-     * access until ...", "Granted by support until ..." or "No active subscription".
+     * access until ...", "Granted by support until ...", "Payment failed; access ended",
+     * "Ended on ..." or "No active subscription". Dates are UTC days; an end moment is the first
+     * moment without access.
      */
     private String subscriptionDetail(Subscription subscription, boolean grants, boolean overrideApplies,
                                       CurrentUser user, CatalogAccessRules rules, Instant now) {
@@ -437,6 +439,18 @@ public class EntitlementService {
         }
         if (overrideApplies) {
             return overrideDetail(user, rules, now);
+        }
+        // A subscription that no longer gives access: say why, so the page can point to the fix
+        // (run 34 review).
+        if (subscription != null) {
+            SubscriptionStatus status = subscription.getStatus();
+            if (status == SubscriptionStatus.GRACE || status == SubscriptionStatus.PAST_DUE) {
+                return "Payment failed; access ended";
+            }
+            if (subscription.getPeriodEnd() != null) {
+                // periodEnd is the first moment without access, shown as a UTC date.
+                return "Ended on " + LONG_DATE.format(subscription.getPeriodEnd());
+            }
         }
         return "No active subscription";
     }

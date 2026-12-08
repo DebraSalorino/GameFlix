@@ -21,7 +21,7 @@ REGION_BLOCKED, SESSION_LIMIT. Details, with dates in UTC ("December 21, 2026"):
 
 | Key | Examples |
 |---|---|
-| SUBSCRIPTION | "Active until …", "Canceled; access until …", "Payment failed; access until …" (GRACE), "Granted by support until …", "No active subscription" |
+| SUBSCRIPTION | "Active until …", "Canceled; access until …", "Payment failed; access until …" (GRACE), "Granted by support until …", "Payment failed; access ended", "Ended on …", "No active subscription" |
 | PLAN | "Premium covers this game", "Essential does not include Premium games", "Granted by support until …", "No plan" |
 | AVAILABILITY | "In the catalog until …", "Not in the catalog yet", "Not in the catalog" |
 | REGION | "Available in the European Union" (from `region_currency.display_name`, V9), "Not available in …", "No region on your account" |

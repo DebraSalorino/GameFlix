@@ -333,6 +333,10 @@ check_game_by_plan() {
 check_access_check() {
   local token json
   token="$(awk '$6 == "gf_token" {print $7}' "$JAR" | tail -1)"
+  if [ -z "$token" ]; then
+    fail "access check: no gf_token cookie in the jar (signed out or expired?)"
+    return
+  fi
   json="$(curl -s --max-time 20 -H "Authorization: Bearer $token" "$SUBSCRIPTION_URL/api/v1/access-check?gameId=$LANTERN_ID")"
   expect_text "access check: tier-1 game allowed on Premium" "$json" '"allowed":true'
   json="$(curl -s --max-time 20 -H "Authorization: Bearer $token" "$SUBSCRIPTION_URL/api/v1/access-check?gameId=$STARFALL_ID")"
