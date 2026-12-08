@@ -22,6 +22,9 @@ CREATE TABLE `users` (
   `marketing_consent_at` datetime(6) DEFAULT NULL,
   `marketing_consent_policy_version` varchar(20) DEFAULT NULL,
   `marketing_consent_withdrawn_at` datetime(6) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `deletion_requested_at` datetime(6) DEFAULT NULL,
+  `recovery_code_hash` char(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_username` (`username`),
   UNIQUE KEY `uk_users_email` (`email`)
