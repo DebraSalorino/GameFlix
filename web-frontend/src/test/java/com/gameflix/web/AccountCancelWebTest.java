@@ -188,6 +188,51 @@ class AccountCancelWebTest {
         assertTrue(html.contains("Download my data"), "\"Download my data\" button missing");
     }
 
+    /**
+     * Run 24-account-deletion, AC-5 (spec.md "Templates": account.html links to /account/delete).
+     * Rule: the account page offers the way to delete the account.
+     * Sends: GET /account with gf_token=T; ACTIVE plan; no invoices.
+     * Expects: 200; a link href="/account/delete".
+     */
+    @Test
+    void account_linksToDeleteAccount() throws Exception {
+        givenAccount(AccountCancelPagesTest.active(), List.of());
+
+        String html = page("/account");
+
+        assertTrue(html.contains("href=\"/account/delete\""), "link to /account/delete missing: " + html);
+    }
+
+    /**
+     * Run 24-account-deletion, AC-5 (idea.md "Behavior", pages: /account/recover is linked from
+     * the login page).
+     * Rule: the sign-in page links to the recovery page.
+     * Sends: GET /login with no cookie.
+     * Expects: 200; a link href="/account/recover".
+     */
+    @Test
+    void login_linksToAccountRecovery() throws Exception {
+        String html = publicPage("/login");
+
+        assertTrue(html.contains("href=\"/account/recover\""), "link to /account/recover missing: " + html);
+    }
+
+    /**
+     * Run 24-account-deletion, AC-5 (spec.md "Templates": login.html shows the restored message
+     * for ?recovered).
+     * Rule: after a successful recovery the sign-in page says the account is back.
+     * Sends: GET /login?recovered with no cookie; then GET /login.
+     * Expects: the first page contains "Your account has been restored. Sign in to continue.";
+     * the plain sign-in page does not.
+     */
+    @Test
+    void login_recovered_showsRestoredMessage() throws Exception {
+        String restored = "Your account has been restored. Sign in to continue.";
+
+        assertTrue(publicPage("/login?recovered").contains(restored), "restored message missing");
+        assertFalse(publicPage("/login").contains(restored), "message shown without ?recovered");
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** Stubs what GET /account reads: /me, the current subscription, no sessions, these invoices. */
@@ -209,6 +254,16 @@ class AccountCancelWebTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return html.replace("&#39;", "'").replace("&#x27;", "'").replace("&apos;", "'");
+    }
+
+    /**
+     * @param path the public page to GET without a cookie
+     * @return the HTML
+     */
+    private String publicPage(String path) throws Exception {
+        return mockMvc.perform(get(path).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     /** Checks the header, main and footer landmarks and the absence of JavaScript. */
