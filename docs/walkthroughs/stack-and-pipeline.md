@@ -10,7 +10,7 @@ SPEC: docs/SPEC.md section 9. Assignment requirements A-09, A-10, A-11.
 | 2 | `compose.yaml` → `mysql` | Starts MySQL 8.0 with the named volume `mysql_data`. On an empty volume, `docker/mysql-init/01-schemas.sh` creates the schemas `auth`, `auth_test`, `catalog`, `subscription` and one account per service with passwords from `.env`. The health check pings MySQL every 10 s. |
 | 3 | `compose.yaml` → three API services | Each `depends_on: mysql: condition: service_healthy`, so none starts before MySQL answers. Each gets its own `SPRING_DATASOURCE_URL` (host `mysql`, port 3306), its own `MYSQL_USER`/`MYSQL_PASSWORD`, and the shared `JWT_SECRET`. Subscription also gets `CATALOG_BASE_URL=http://catalog-service:8082`. |
 | 4 | `<module>/Dockerfile` | `eclipse-temurin:21-jre-alpine`, creates user and group 10001, copies `target/*.jar` as `app.jar`, `USER 10001:10001`, `java -jar app.jar`. No secret is in the image. |
-| 5 | Each service's `DataSeeder` | On empty tables: admin account (Auth), 6 genres and 12 games (Catalog), 3 plans and 3 region currencies (Subscription). |
+| 5 | Each service's `DataSeeder` | On empty tables: admin account (Auth), 11 genres and 100 games from `seed/games.json` (Catalog, run 31), 3 plans and 3 region currencies (Subscription). |
 | 6 | Health checks | Each application container runs `wget -qO- http://localhost:<port>/actuator/health`; only `/actuator/health` is exposed. |
 | 7 | `compose.yaml` → `web-frontend` | Waits until all three services are healthy, then starts on port 8081 with the three service URLs. |
 

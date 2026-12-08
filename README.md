@@ -91,7 +91,7 @@ user gets the 404 page.
 | `scripts/verify.sh quick` | Tests of all four modules (`./mvnw verify`, which includes the API contract test) |
 | `scripts/verify.sh` | The single definition of done: the tests, then build the JARs, start the stack and run `scripts/flow-check.sh` |
 | `scripts/flow-check.sh` | Drives the running site with curl like a browser (register, sign in, subscribe, play, profiles, administration, export, deletion and more); one PASS or FAIL line per check, exit 1 on any FAIL |
-| `scripts/demo-reset.sh` | Fresh demo data: **deletes** this project's database volume, rebuilds and starts the stack, so the seeders run again |
+| `scripts/demo-reset.sh` | Fresh demo data: **deletes** this project's database volume, rebuilds and starts the stack, so the seeders run again. Needed once after run 31 to get the 100 games (a database seeded earlier keeps its 12) |
 | `scripts/demo-time-travel.sh <username> renew-due` | Moves the period end of the user's ACTIVE or CANCELED subscription to one minute ago |
 | `scripts/demo-time-travel.sh <username> grace-over` | Moves the grace start of the user's GRACE subscription to 8 days ago |
 | `scripts/demo-time-travel.sh <username> deletion-due` | Moves the deletion request of a PENDING_DELETION account to 15 days ago |
@@ -148,7 +148,7 @@ reads when run outside Docker.
 | Module | Command | Needs | Tests |
 |---|---|---|---|
 | auth-service | `scripts/with-env.sh auth ./mvnw test` | MySQL from Compose (`docker compose up -d mysql`) | 223 |
-| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 212 |
+| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 237 |
 | subscription-service | `cd subscription-service && ./mvnw test` | nothing | 240 |
 | web-frontend | `cd web-frontend && ./mvnw test` | nothing | 268 |
 

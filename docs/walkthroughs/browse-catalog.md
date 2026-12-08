@@ -41,10 +41,21 @@ Subscription can still answer LICENSE_EXPIRED: `tierRank` (from `currentTierRank
 ## `GET /api/v1/genres`
 `GameService.listGenreNames` → `GenreRepository.findAllByOrderByNameAsc` → names A to Z.
 
-## Seed data (`DataSeeder.run`, M-07)
-Runs at startup; does nothing if `game` already has rows. Saves 6 genres and 12 invented games:
-4 per tier; "Ember Wastes Run" ends 7 days after first start (leaving soon); "Nebula Courier"
-starts 30 days after first start (hidden); "Frostline Siege Works" is DRAFT; "Clockwork
-Greenhouse" is US only.
+## Seed data (`DataSeeder.run`, M-07; run 31, D-115)
+Runs at startup; does nothing if `game` already has rows. Reads `seed/games.json` with Jackson
+into `SeedGame` records, checks every entry (`validate`: required values, tier 1 to 3, a known
+status, unique slugs) before saving anything, then saves the 11 genres in order of first
+appearance and the 100 games in file order (`toGame`: licence dates are days from the first
+start; a `tierChange` becomes a second tier entry at midnight UTC). The first 12 entries are the
+release 2 games in their old order: "Ember Wastes Run" ends 7 days after first start (leaving
+soon); "Nebula Courier" starts 30 days after first start (hidden); "Frostline Siege Works" is
+DRAFT; "Clockwork Greenhouse" is US only. 94 games are visible on day one.
+
+## Home page rows (`GET /api/v1/games/rows`; run 31, D-120)
+`GameController.rows` → `GameService.rows(playHistoryService.popular(12))`: the visible games
+newest first; `newest` is the first 12; `leavingSoon` the leaving-soon games sorted by licence
+end (stable sort, so ties stay newest first), at most 12; `featured` the first leaving-soon
+game, else the newest. Every summary now also has `slug` and `leavingOn` (`GameService.leavingOn`).
+Tests: `GameServiceTest` (rows section), `GameRowsSecurityTest`, `DataSeederTest`, `SeedFileTest`.
 
 Evidence: `docs/evidence/phase-2.txt`, `docs/evidence/prompt-02.txt` (D-63, D-64). Tests: `GameServiceTest` (10, including `draftGame_hasNoAccessRules`, `publishedGameOutsideLicenseWindow_stillHasAccessRules`, `tierFilter_returnsGamesAvailableAtThatTier`), `AdminPathSecurityTest` (E-7).

@@ -18,3 +18,9 @@
   the check now reads `/?q=ember+wastes` (Ember Wastes Run leaves 7 days after a reset). The
   `expect_text` line and its expected text are unchanged; it proves the same rule (idea.md
   Constraints).
+- **A-6 (SPEC-R2 3.1 and 10):** SPEC-R2 says seed data stays in Java and one game gets a tier
+  change. D-115 moved Catalog's seed to `seed/games.json`, and that file schedules three tier
+  changes. Notes were added to both SPEC-R2 lines; D-123.
+- **A-7 (the 94 check, review finding 1):** the count of visible games is 94 only for the first
+  days after a reset, as licences start and end. The flow check accepts 85 to 99, so it still
+  proves the 100-game seed is loaded (a 12-game volume fails) without failing a few days later.

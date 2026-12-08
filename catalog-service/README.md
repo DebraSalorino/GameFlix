@@ -40,9 +40,11 @@ Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:330
 `JWT_KEY_ID` (default `k1`), and during a key rotation only `JWT_PREVIOUS_SECRET` and
 `JWT_PREVIOUS_KEY_ID` (`docs/RUNBOOK.md`).
 
-Flyway creates the tables from `src/main/resources/db/migration` (`V1__init.sql` onward) and Hibernate only validates them (ADR-005); `schema.sql` documents the result. `DataSeeder` adds 6 genres and 12
-sample games to an empty database, each with a tier-schedule entry; "Hollow Crown of Vael" also
-gets a future entry moving it to tier 2 ten days after the first start.
+Flyway creates the tables from `src/main/resources/db/migration` (`V1__init.sql` onward) and Hibernate only validates them (ADR-005); `schema.sql` documents the result. `DataSeeder` reads
+`src/main/resources/seed/games.json` (run 31, D-115) and adds its 11 genres and 100 invented games
+to an empty database, each with a tier-schedule entry; three games also get a scheduled tier
+change ("Hollow Crown of Vael" moves to tier 2 ten days after the first start). A database seeded
+before run 31 keeps its 12 games until `scripts/demo-reset.sh`.
 
 ## API contract (run 25)
 `docs/api/catalog.openapi.json` lists every path and method of this service. `ApiContractTest`

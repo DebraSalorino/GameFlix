@@ -73,7 +73,8 @@ about error bodies, validation, records, logging, comments and tests.
   per phase per service. Never edit a migration after it is committed.
 - Keep each module's `schema.sql` as documentation: regenerate it from the migrated database at
   the end of each phase.
-- Seed data stays in each `DataSeeder` (Java), which runs after Flyway.
+- Seed data stays in each `DataSeeder` (Java), which runs after Flyway. (Since run 31, D-115,
+  Catalog's `DataSeeder` reads its games from `seed/games.json`.)
 - The auth integration tests run Flyway against `auth_test`.
 
 ### 3.2 Correlation id, source address and the audit log (REQ-ADM-024; REQ-CMP-009, 010)
@@ -554,7 +555,9 @@ its tables from Flyway. Add the `accessibility` job. Pin new actions to full com
 ## 10. Seed data and demo tools
 
 - Seeds (only on empty tables): each seeded game gets one tier-schedule entry; one tier-3 game
-  also gets a future entry dropping it to tier 2 in 10 days.
+  also gets a future entry dropping it to tier 2 in 10 days. (Since run 31, D-123, the data file
+  schedules three tier changes: Hollow Crown of Vael and Cinder Crown to tier 2 in 10 days,
+  Rustline to tier 1 in 5 days.)
 - `.env.example` and `scripts/make-env.sh`: add every new variable with a comment. When `.env`
   already exists, append only the missing non-secret keys; never print the file.
 - `scripts/flow-check.sh`: turn the phase 4 curl checks into a re-runnable script (R0), and add

@@ -42,7 +42,7 @@ scripts/demo-reset.sh
 ```
 It runs `docker compose down -v` for this project only: **every local account, subscription,
 session, favorite and audit row is deleted**. It then rebuilds the JARs and images, starts the
-stack and waits for the frontend, so the seeders run on empty tables (12 games, 3 plans, the
+stack and waits for the frontend, so the seeders run on empty tables (100 games, 3 plans, the
 region currencies, the administrator).
 
 ## Roll back to a tag (`v1.0-demo`)

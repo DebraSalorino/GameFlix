@@ -31,9 +31,6 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class GameController {
 
-    // How many games the home page's "Popular on GameFlix" row shows (run 31).
-    private static final int HOME_ROW_SIZE = 12;
-
     private final GameService gameService;
     private final PlayHistoryService playHistoryService;
 
@@ -54,7 +51,7 @@ public class GameController {
      */
     @GetMapping("/games/rows")
     public GameRowsResponse rows() {
-        return gameService.rows(playHistoryService.popular(HOME_ROW_SIZE));
+        return gameService.rows(playHistoryService.popular(GameService.ROW_SIZE));
     }
 
     /**

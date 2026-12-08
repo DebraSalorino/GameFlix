@@ -2,8 +2,8 @@
 # =====================================================================
 # Resets the demo (docs/SPEC.md section 10, phase 7): deletes the GameFlix
 # database volume, rebuilds the JARs and images, and starts the stack, so
-# every seeder runs again on empty tables (12 games with fresh license
-# dates, 3 plans, 3 regions, the administrator).
+# every seeder runs again on empty tables (100 games from seed/games.json
+# with fresh license dates, 3 plans, 3 regions, the administrator).
 #
 # WARNING: this deletes every account, subscription and session in THIS
 # project's Compose database. It touches nothing else on the Mac.

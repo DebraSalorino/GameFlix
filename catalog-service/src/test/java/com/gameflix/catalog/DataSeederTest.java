@@ -290,6 +290,35 @@ class DataSeederTest {
     }
 
     /**
+     * Rule (review, run 31): an entry with no genres stops start-up before anything is saved,
+     * naming the entry, instead of failing later with a NullPointerException.
+     * Sends: run() on an empty catalog; the second entry, "Beta Run", has "genres": [].
+     * Expects: IllegalStateException naming "Beta Run" and position 2; nothing saved.
+     */
+    @Test
+    void seedFromFile_noGenres_stopsNamingTheEntry() {
+        String json = "[" + entry("Alpha Quest", "alpha-quest", 1, "PUBLISHED") + ","
+                + entry("Beta Run", "beta-run", 2, "PUBLISHED").replace("\"genres\": [\"Action\"]", "\"genres\": []")
+                + "]";
+
+        assertStopsNaming(json, "Beta Run", 2);
+    }
+
+    /**
+     * Rule (review, run 31): a scheduled tier change to a tier outside 1 to 3 stops start-up
+     * before anything is saved, naming the entry.
+     * Sends: run() on an empty catalog; the first entry, "Alpha Quest", has tierChange tierRank 5.
+     * Expects: IllegalStateException naming "Alpha Quest" and position 1; nothing saved.
+     */
+    @Test
+    void seedFromFile_tierChangeToTierFive_stopsNamingTheEntry() {
+        String json = "[" + entry("Alpha Quest", "alpha-quest", 1, "PUBLISHED")
+                .replace("\"tierChange\": null", "\"tierChange\": {\"tierRank\": 5, \"inDays\": 3}") + "]";
+
+        assertStopsNaming(json, "Alpha Quest", 1);
+    }
+
+    /**
      * Rule (spec.md "Validation"): a file that is not valid JSON also stops start-up before
      * anything is saved.
      * Sends: run() on an empty catalog with the text "[{ not json".

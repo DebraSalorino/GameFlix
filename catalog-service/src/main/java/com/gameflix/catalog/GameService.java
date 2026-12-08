@@ -44,8 +44,8 @@ public class GameService {
     // Defaults for the optional paging parameters (docs/SPEC.md section 6).
     private static final int DEFAULT_PAGE = 0;
     private static final int DEFAULT_SIZE = 12;
-    // How many games each home-page row holds (run 31).
-    private static final int ROW_SIZE = 12;
+    // How many games each home-page row holds (run 31); GameController uses it for "popular".
+    static final int ROW_SIZE = 12;
 
     private final GameRepository gameRepository;
     private final GenreRepository genreRepository;

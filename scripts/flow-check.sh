@@ -178,11 +178,13 @@ check_browse() {
   # Same rule, same expected text (work/done/31-catalog-data/assumptions.md A-5).
   html="$(page "$BASE/?q=ember+wastes" | text_of)"
   expect_text "leaving soon badge" "$html" "Leaving soon"
-  # Run 31 (D-115, D-120): the 100-game seed shows 94 visible games, and the home page's rows
-  # endpoint names a featured game.
+  # Run 31 (D-115, D-120): the 100-game seed shows 94 visible games right after a reset; as
+  # licences start and end over the following weeks the number moves a little, so any count from
+  # 85 to 99 passes (a volume still holding release 2's 12 games fails: run demo-reset.sh). The
+  # home page's rows endpoint names a featured game.
   local json
   json="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games?size=48")"
-  expect_text "94 visible games after a reset (size=48)" "$json" '"totalElements":94'
+  expect_match "the 100-game seed is loaded (94 visible after a reset, size=48)" "$json" '"totalElements":(8[5-9]|9[0-9]),'
   # Only the start of the answer, where "featured" is: the check pipes the text into grep -q,
   # which stops at the first match, and under pipefail a long text then counts as a failure.
   json="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games/rows" | head -c 300)"

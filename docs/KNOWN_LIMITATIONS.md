@@ -28,7 +28,7 @@ so the addition does not force a rewrite.
 
 | Limit | Where | Note |
 |---|---|---|
-| Until run 32, game images are still loaded from placehold.co (Catalog seed data), the only outside request a page makes. Signed-in and administrator pages are restyled by the theme only until runs 33 to 37. | Web (run 30) | D-114 |
+| Since run 31 the games' covers are addresses such as `/covers/ember-wastes-run.jpg`, which the web frontend serves only from run 32; until then the catalog shows empty image boxes. Signed-in and administrator pages are restyled by the theme only until runs 33 to 37. | Web (runs 30, 31) | D-114, D-115 |
 | The API contract files are checked for paths and methods only; bodies, statuses and access rules are written by hand (REQ-MNT-004, 005). | Auth, Catalog, Subscription (run 25, D-76, TD-26) | |
 | The accessibility gate scans five public pages only; signed-in and administrator pages are not scanned, and the CI job has not been seen running by Claude Code (REQ-USA-001, 007). | CI (run 26, D-77, TD-27) | Debra checks the job on GitHub Actions. |
 | Performance (REQ-PRF-001 to 006) is reported, not enforced: after run 29's `user_id` indexes, search, API, page and the entitlement p99 thresholds pass; starting a session still misses p95 < 100 ms (116 ms, then 109 ms on a second run). | Subscription (runs 27 and 29, `docs/PERFORMANCE.md`, TD-28) | Synchronous play history and the default pool remain. |
@@ -36,10 +36,9 @@ so the addition does not force a rewrite.
 | An access token cannot be revoked: after logout or a refresh-token family revocation it still works for up to 15 minutes. Two browser tabs refreshing at the same instant can look like token reuse and sign the user out. | All (ADR-006) | Refresh tokens (7 days) keep users signed in between. |
 | One running subscription per user (checkout is refused while one is active). | Subscription | Plan changes (run 17) and expiry (run 16) are built. |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
-| Catalog search loads every game, then filters and scores it in Java (typo tolerance by edit distance, run 12). | Catalog (TD-05) | Fine for 12 games. |
+| Catalog search loads every game, then filters and scores it in Java (typo tolerance by edit distance, run 12). | Catalog (TD-05) | Fine for 100 games (run 31; `docs/PERFORMANCE.md`). |
 | A whole-word match ("run" in "Ember Wastes Run") ranks below the start of a longer word ("Rune Ledger Tactics"), following the score levels of SPEC-R2 6.4. (Since run 29, D-113, a query mixing a typo and a word start, such as "embr was", finds the game.) | Catalog (runs 12, 29) | |
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
-| Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
 | Renewal, grace and expiry happen on the lifecycle job's next run (every 60 seconds by default), not at the exact second; payment is simulated (no Stripe, no payment-failure email). After the job has been down for several periods it catches up one interval (and one invoice) per run, and the paying user has no access until it has. The grace banner's date is in UTC. | Subscription, web (run 16) | D-65, D-68 |
 | Access rules are cached for 60 seconds, so a tier or licensing change, and also a game being unpublished (DRAFT, ARCHIVED, or no tier in effect), can take up to 60 seconds to reach the access decision and the heartbeat's "left the catalog" rule (D-63, D-98); an outage longer than that stops new plays (503). Blocking overrides are not built (D-74). | Subscription (run 19) | D-74, D-75, D-99 |

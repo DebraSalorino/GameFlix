@@ -64,7 +64,7 @@ ended_at)` and on `subscription (user_id)` in a new Flyway migration; recording 
 after the response; then measure again and size the pool from the result (TD-28).
 
 **Search passed**, although it still loads every game and filters in Java (TD-05): the catalog
-holds only 12 games. It would slow down as the catalog grows.
+holds 100 games since run 31 (measured with 12). It would slow down as the catalog grows.
 
 ## After the indexes (run 29)
 
