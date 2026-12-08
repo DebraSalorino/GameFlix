@@ -152,3 +152,27 @@ Report once at the end. Record this prompt in PROMPT_JOURNAL.md."
 full `scripts/verify.sh` passed. Results in `work/done/*/result.md` and `docs/STATUS.md`.
 
 **What Debra changed and why:**
+
+## P-10 · 2026-12-07 · Run 29: three follow-ups
+
+**Prompt:** "Three follow-ups, as one new run named 29-follow-ups under the same
+protocol (spec, tests first, review, full verify, merge). Add it to
+work/backlog.md and log each item in DECISION_LOG.md as decided by Debra
+on Claude (chat)'s recommendation.
+
+1. Add the missing user_id indexes with a Flyway migration in each service
+   that needs one. Then run scripts/demo-reset.sh, rerun tools/LoadCheck.java
+   and add the new numbers to docs/PERFORMANCE.md beside the old ones.
+2. Pass GAMEFLIX_JOBS_ENABLED through compose.yaml to the services that
+   have jobs, default true, add it to .env.example, and correct the two
+   settings-file comments.
+3. Search: each query word may match by word start or by typo on its own.
+   A game matches when every query word matches some title word; its score
+   is the lowest level any word needed. "embr was" must find Ember Wastes
+   Run. Update SPEC-R2.md section 6.4 to say so.
+
+Do not stop to report until the run is merged."
+
+**What was produced:** Run 29-follow-ups (D-111 to D-113): `work/done/29-follow-ups/result.md`.
+
+**What Debra changed and why:**
