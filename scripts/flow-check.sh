@@ -172,8 +172,12 @@ check_browse() {
   local html
   html="$(page "$BASE/" | text_of)"
   expect_text "home grid" "$html" "Lantern Moth Puzzleworks"
-  expect_text "leaving soon badge" "$html" "Leaving soon"
   expect_match "game count" "$html" "[0-9]+ games"
+  # Since run 31 the first page holds the 12 newest of 94 games and none of them is leaving
+  # soon, so the badge is checked on a search that lists Ember Wastes Run (leaving in 7 days).
+  # Same rule, same expected text (work/done/31-catalog-data/assumptions.md A-5).
+  html="$(page "$BASE/?q=ember+wastes" | text_of)"
+  expect_text "leaving soon badge" "$html" "Leaving soon"
   # Run 31 (D-115, D-120): the 100-game seed shows 94 visible games, and the home page's rows
   # endpoint names a featured game.
   local json

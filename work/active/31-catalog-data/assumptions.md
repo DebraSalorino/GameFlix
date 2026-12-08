@@ -13,3 +13,8 @@
   Puzzle and EU. Two checks were added.
 - **A-4:** the security test asserts 200 for `/api/v1/games/rows` (not just "not 401"):
   `/rows` also matched the public `/api/v1/games/{gameId}` pattern before, and answered 400.
+- **A-5 (one flow check's page changed):** "leaving soon badge" looked for "Leaving soon" on the
+  first page of `/`. With 94 games the first page is the 12 newest and none is leaving soon, so
+  the check now reads `/?q=ember+wastes` (Ember Wastes Run leaves 7 days after a reset). The
+  `expect_text` line and its expected text are unchanged; it proves the same rule (idea.md
+  Constraints).
