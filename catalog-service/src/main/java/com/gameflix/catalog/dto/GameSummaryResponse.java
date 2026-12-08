@@ -1,5 +1,6 @@
 package com.gameflix.catalog.dto;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -19,6 +20,10 @@ import java.util.List;
  * @param genres           genre names, A to Z
  * @param tierRequired     the plan tier needed to play: 1, 2 or 3
  * @param leavingSoon      true when the license ends within the next 14 days
+ * @param slug             the game's URL name, for example "ember-wastes-run" (run 31; the web
+ *                         frontend finds the cover file by it)
+ * @param leavingOn        the license end's date (UTC) when leaving soon, else null (run 31; the
+ *                         catalog shows "Leaves Dec 21")
  */
 public record GameSummaryResponse(
         Long gameId,
@@ -27,5 +32,7 @@ public record GameSummaryResponse(
         String coverImage,
         List<String> genres,
         int tierRequired,
-        boolean leavingSoon) {
+        boolean leavingSoon,
+        String slug,
+        LocalDate leavingOn) {
 }

@@ -6,11 +6,14 @@ import com.gameflix.catalog.dto.GameDetailResponse;
 import com.gameflix.catalog.dto.GamePageResponse;
 import com.gameflix.catalog.dto.GameSearchParams;
 import com.gameflix.catalog.dto.GameSummaryResponse;
+import com.gameflix.catalog.dto.GameRowsResponse;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,6 +44,8 @@ public class GameService {
     // Defaults for the optional paging parameters (docs/SPEC.md section 6).
     private static final int DEFAULT_PAGE = 0;
     private static final int DEFAULT_SIZE = 12;
+    // How many games each home-page row holds (run 31).
+    private static final int ROW_SIZE = 12;
 
     private final GameRepository gameRepository;
     private final GenreRepository genreRepository;
@@ -498,6 +503,62 @@ public class GameService {
     }
 
     /**
+     * The home page's rows (run 31, D-120; docs/design/DESIGN.md "Catalog"): the newest visible
+     * games, the visible games leaving soonest, one featured game for the hero, and the popular
+     * games the caller passes in (from {@link PlayHistoryService#popular(int)}, which needs the
+     * play history this class does not read).
+     *
+     * @param popular the "Popular on GameFlix" row, already computed
+     * @return featured (the game leaving soonest, else the newest, else null) and the three rows
+     */
+    public GameRowsResponse rows(List<GameSummaryResponse> popular) {
+        Instant now = clock.instant();
+
+        // Visible games, newest release first (the repository's order).
+        List<Game> visible = new ArrayList<>();
+        for (Game game : gameRepository.findAllByOrderByReleaseDateDescIdAsc()) {
+            if (isVisible(game, now)) {
+                visible.add(game);
+            }
+        }
+
+        // "New on GameFlix": the first ROW_SIZE of them.
+        List<GameSummaryResponse> newest = new ArrayList<>();
+        for (Game game : visible) {
+            if (newest.size() == ROW_SIZE) {
+                break;
+            }
+            newest.add(toSummary(game, now));
+        }
+
+        // "Last chance to play": the leaving-soon games, the soonest license end first. List.sort
+        // keeps equal ends in their old order, so ties stay newest release first.
+        List<Game> leaving = new ArrayList<>();
+        for (Game game : visible) {
+            if (isLeavingSoon(game, now)) {
+                leaving.add(game);
+            }
+        }
+        leaving.sort((first, second) -> first.getLicenseEnd().compareTo(second.getLicenseEnd()));
+        List<GameSummaryResponse> leavingSoon = new ArrayList<>();
+        for (Game game : leaving) {
+            if (leavingSoon.size() == ROW_SIZE) {
+                break;
+            }
+            leavingSoon.add(toSummary(game, now));
+        }
+
+        // The hero: the game leaving soonest, else the newest game, else nothing at all.
+        GameSummaryResponse featured = null;
+        if (!leavingSoon.isEmpty()) {
+            featured = leavingSoon.get(0);
+        } else if (!newest.isEmpty()) {
+            featured = newest.get(0);
+        }
+        return new GameRowsResponse(featured, newest, leavingSoon, popular);
+    }
+
+    /**
      * Loads a game by id, visible or not.
      *
      * @param gameId the game's id
@@ -527,7 +588,23 @@ public class GameService {
                 game.getCoverImage(),
                 genreNames(game),
                 currentTierRank(game, now),
-                isLeavingSoon(game, now));
+                isLeavingSoon(game, now),
+                game.getSlug(),
+                leavingOn(game, now));
+    }
+
+    /**
+     * The date a leaving-soon game leaves, in UTC (run 31), for notes such as "Leaves Dec 21".
+     *
+     * @param game the game
+     * @param now  the current moment
+     * @return the license end's date, or null when the game is not leaving soon
+     */
+    LocalDate leavingOn(Game game, Instant now) {
+        if (!isLeavingSoon(game, now)) {
+            return null;
+        }
+        return LocalDate.ofInstant(game.getLicenseEnd(), ZoneOffset.UTC);
     }
 
     /**

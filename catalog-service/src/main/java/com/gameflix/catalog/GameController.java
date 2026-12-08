@@ -4,6 +4,7 @@ import com.gameflix.catalog.dto.AccessRulesResponse;
 import com.gameflix.catalog.dto.GameDetailResponse;
 import com.gameflix.catalog.dto.GamePageResponse;
 import com.gameflix.catalog.dto.GameSearchParams;
+import com.gameflix.catalog.dto.GameRowsResponse;
 import com.gameflix.catalog.dto.GameSummaryResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +31,9 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class GameController {
 
+    // How many games the home page's "Popular on GameFlix" row shows (run 31).
+    private static final int HOME_ROW_SIZE = 12;
+
     private final GameService gameService;
     private final PlayHistoryService playHistoryService;
 
@@ -40,6 +44,17 @@ public class GameController {
     public GameController(GameService gameService, PlayHistoryService playHistoryService) {
         this.gameService = gameService;
         this.playHistoryService = playHistoryService;
+    }
+
+    /**
+     * The home page's rows: featured, newest, leaving soon, popular (public; run 31, D-120).
+     * Like "popular", a fixed path that wins over {@code /games/{gameId}}.
+     *
+     * @return the four parts of the catalog home page
+     */
+    @GetMapping("/games/rows")
+    public GameRowsResponse rows() {
+        return gameService.rows(playHistoryService.popular(HOME_ROW_SIZE));
     }
 
     /**

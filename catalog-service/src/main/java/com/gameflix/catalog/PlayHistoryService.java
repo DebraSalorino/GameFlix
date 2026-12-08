@@ -115,13 +115,23 @@ public class PlayHistoryService {
     }
 
     /**
-     * "Popular on GameFlix": up to four visible games with the most plays over all profiles, then
-     * the newest release (REQ-CAT-019). Never-played games count as 0, so with no history at all
-     * this is simply the four newest games.
+     * "Popular on GameFlix" for an empty search: up to four games (REQ-CAT-019).
      *
      * @return up to four summaries
      */
     public List<GameSummaryResponse> popular() {
+        return popular(POPULAR_LIMIT);
+    }
+
+    /**
+     * "Popular on GameFlix": up to {@code limit} visible games with the most plays over all
+     * profiles, then the newest release (REQ-CAT-019). Never-played games count as 0, so with no
+     * history at all this is simply the newest games. The home page's row asks for 12 (run 31).
+     *
+     * @param limit how many games at most
+     * @return up to {@code limit} summaries
+     */
+    public List<GameSummaryResponse> popular(int limit) {
         Instant now = clock.instant();
 
         // Total plays per game, looked up by game id.
@@ -144,7 +154,7 @@ public class PlayHistoryService {
 
         List<GameSummaryResponse> result = new ArrayList<>();
         for (Game game : visible) {
-            if (result.size() == POPULAR_LIMIT) {
+            if (result.size() == limit) {
                 break;
             }
             result.add(gameService.toSummary(game, now));

@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // SECURITY: browsing the catalog is public (docs/SPEC.md section 6).
                         // "{gameId}" matches one path segment only, so .../access-rules is NOT public.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/games", "/api/v1/games/popular", "/api/v1/games/{gameId}", "/api/v1/genres").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/games", "/api/v1/games/popular", "/api/v1/games/rows", "/api/v1/games/{gameId}", "/api/v1/genres").permitAll()
                         // SECURITY: the health check is public for Docker; only health is exposed.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // SECURITY: everything else, including /access-rules, needs a valid token.

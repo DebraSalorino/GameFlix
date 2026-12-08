@@ -25,6 +25,19 @@
         }
       }
     },
+    "/api/v1/games/rows": {
+      "get": {
+        "operationId": "listHomeRows",
+        "summary": "The catalog home page rows: featured, newest, leaving soon, popular (run 31)",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "featured (a game summary or null) and three lists of up to 12 game summaries"
+          }
+        }
+      }
+    },
     "/api/v1/games": {
       "get": {
         "operationId": "searchGames",
