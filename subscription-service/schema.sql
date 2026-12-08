@@ -42,6 +42,7 @@ CREATE TABLE `subscription` (
   `version` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `FK8lkqdq029r91j37wwfkc4k5ci` (`plan_id`),
+  KEY `ix_subscription_user_status` (`user_id`,`status`),
   CONSTRAINT `FK8lkqdq029r91j37wwfkc4k5ci` FOREIGN KEY (`plan_id`) REFERENCES `plan` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
@@ -57,7 +58,8 @@ CREATE TABLE `play_session` (
   `profile_id` bigint DEFAULT NULL,
   `device` varchar(200) DEFAULT NULL,
   `end_reason` varchar(30) DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `ix_play_session_user_ended` (`user_id`,`ended_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;
 
