@@ -11,6 +11,8 @@
         <p>No favorites yet. Use "Add to favorites" on any game.</p>
         <p><a th:href="@{/}">Browse games</a></p>
     </div>
+    <!-- A hidden h2, so the cards' h3 titles do not skip a heading level. -->
+    <h2 class="visually-hidden" th:unless="${#lists.isEmpty(favorites)}">Your favorite games</h2>
     <div class="gf-grid" th:unless="${#lists.isEmpty(favorites)}">
         <div class="gf-grid-item" th:each="game : ${favorites}">
             <!-- The shared cards (fragments.html): a link to the game, or the greyed "gone" card.

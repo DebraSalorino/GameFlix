@@ -4,6 +4,7 @@ One line per user-visible change, newest first within each date.
 
 ## 2.1.0 (in progress: UX backlog, runs 30 to 37)
 
+- Plans, checkout, account, profiles, favorites, history and the playing page use panels, cover cards and order summaries; no inline styles on these pages (run 36).
 - The game page has a breadcrumb, the cover beside the details, a "Your access" checklist of the five conditions, a leaving-soon notice and "More like this" (run 35).
 - `GET /api/v1/access-check` explains, without playing, each of the five access conditions for a game; regions have readable names (run 34, D-124).
 - The catalog page has a featured game, genre chips, rows (Jump back in, New on GameFlix, Last chance to play, Popular) and cover cards; a grid of 24 games a page (run 33).

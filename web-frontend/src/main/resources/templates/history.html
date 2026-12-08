@@ -12,6 +12,8 @@
         <p>Nothing played yet.</p>
         <p><a th:href="@{/}">Browse games</a></p>
     </div>
+    <!-- A hidden h2, so the cards' h3 titles do not skip a heading level. -->
+    <h2 class="visually-hidden" th:unless="${#lists.isEmpty(history)}">Games you played</h2>
     <div class="gf-grid" th:unless="${#lists.isEmpty(history)}">
         <!-- #temporals formats the time in UTC as "Dec 7, 2026". -->
         <div class="gf-grid-item" th:each="entry : ${history}"
@@ -19,7 +21,7 @@
             <!-- th:block holds the condition: th:replace runs before th:if on one element. -->
             <th:block th:if="${entry.available}"><article th:replace="~{fragments :: cover-card(${entry}, null, ${lastPlayed}, false, false)}"></article></th:block>
             <th:block th:unless="${entry.available}"><article th:replace="~{fragments :: cover-card-gone(${entry.title}, ${entry.coverUrl()}, 'No longer available')}"></article></th:block>
-            <p class="gf-grid-item-line" th:unless="${entry.available}" th:text="${lastPlayed}">Last played Dec 7, 2026</p>
+            <p class="gf-grid-item-line gf-note" th:unless="${entry.available}" th:text="${lastPlayed}">Last played Dec 7, 2026</p>
             <p class="gf-grid-item-line" th:text="${entry.playCount == 1} ? 'Played once' : 'Played ' + ${entry.playCount} + ' times'">Played 2 times</p>
         </div>
     </div>

@@ -14,7 +14,7 @@
       "orientationAngle": 0,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-08T17:27:52.135Z",
+    "timestamp": "2026-12-08T17:35:43.395Z",
     "url": "http://localhost:8081/plans",
     "toolOptions": {
       "reporter": "v1"
@@ -2374,7 +2374,7 @@
                   "fgColor": "#f2f4f8",
                   "bgColor": "#151922",
                   "contrastRatio": 15.97,
-                  "fontSize": "21.0pt (28.004px)",
+                  "fontSize": "19.5pt (26px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "3:1"
                 },
@@ -2549,7 +2549,7 @@
                   "fgColor": "#f2f4f8",
                   "bgColor": "#151922",
                   "contrastRatio": 15.97,
-                  "fontSize": "21.0pt (28.004px)",
+                  "fontSize": "19.5pt (26px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "3:1"
                 },
@@ -2724,7 +2724,7 @@
                   "fgColor": "#f2f4f8",
                   "bgColor": "#151922",
                   "contrastRatio": 15.97,
-                  "fontSize": "21.0pt (28.004px)",
+                  "fontSize": "19.5pt (26px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "3:1"
                 },

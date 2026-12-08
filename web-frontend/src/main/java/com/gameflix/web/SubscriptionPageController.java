@@ -316,7 +316,8 @@ public class SubscriptionPageController {
 
     /**
      * The game's cover for the playing page (run 36). The picture is an extra: if Catalog does
-     * not answer, the page shows no picture and the session still runs.
+     * not answer, answers 404 (a hidden game) or answers nothing, the page shows no picture and
+     * the session still runs.
      *
      * @param gameId the game being played
      * @return the cover address, or null
@@ -328,7 +329,7 @@ public class SubscriptionPageController {
                 return null;
             }
             return game.coverUrl();
-        } catch (RestClientException catalogDown) {
+        } catch (RestClientException noCover) {
             return null;
         }
     }

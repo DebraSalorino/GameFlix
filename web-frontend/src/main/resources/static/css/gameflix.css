@@ -978,20 +978,17 @@ summary:focus-visible,
 
 /* ---------- Order summary --------------------------------------------------------------------
    The plan, interval and amount above a payment form: label on the left, value on the right. */
-.gf-summary,
-.gf-details {
+.gf-summary {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 24px;
   margin: 0 0 24px;
 }
-.gf-summary dt,
-.gf-details dt {
+.gf-summary dt {
   color: var(--gf-muted);
   font-weight: 400;
 }
-.gf-summary dd,
-.gf-details dd {
+.gf-summary dd {
   margin: 0;
   color: var(--gf-text);
 }
@@ -1044,8 +1041,20 @@ summary:focus-visible,
   gap: 24px;
   align-items: start;
 }
-.gf-account .gf-panel {
+/* The sessions table has six columns: its panel spans both columns. */
+.gf-account-wide {
+  grid-column: 1 / -1;
+}
+/* A table scrolls sideways inside its own box on a narrow screen; the heading stays put. */
+.gf-table-scroll {
   overflow-x: auto;
+}
+/* Section headings inside panels (DESIGN.md: 26px section heading). */
+.gf-panel h2 {
+  font-size: 26px;
+}
+.gf-panel h3 {
+  font-size: 20px;
 }
 @media (max-width: 899.98px) {
   .gf-account {

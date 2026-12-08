@@ -47,13 +47,4 @@ public record PlayedGame(Long gameId, String title, String coverImage, Instant l
     public boolean leavingSoon() {
         return false;
     }
-
-    /**
-     * Read by the shared cover card's callers for the plan badge; history does not know the tier.
-     *
-     * @return 0 (no tier)
-     */
-    public int tierRequired() {
-        return 0;
-    }
 }

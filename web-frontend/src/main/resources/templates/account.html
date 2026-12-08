@@ -22,7 +22,7 @@
     <section class="gf-panel" aria-labelledby="plan-heading">
     <h2 id="plan-heading">Plan</h2>
 
-    <dl class="gf-details">
+    <dl class="gf-summary">
         <dt>Username</dt><dd th:text="${user.username}">debra_s</dd>
         <dt>Email</dt><dd th:text="${user.email} ?: 'none'">debra@example.com</dd>
         <dt>Region</dt><dd th:text="${user.region}">US</dd>
@@ -70,7 +70,8 @@
     <section class="gf-panel" aria-labelledby="billing-heading">
     <h2 id="billing-heading">Billing history</h2>
     <p th:if="${#lists.isEmpty(invoices)}">No invoices yet.</p>
-    <table class="table" th:unless="${#lists.isEmpty(invoices)}">
+    <div class="gf-table-scroll" th:unless="${#lists.isEmpty(invoices)}">
+    <table class="table">
         <caption>Simulated charges; no real payment is ever taken.</caption>
         <thead>
         <tr><th scope="col">Date (UTC)</th><th scope="col">Kind</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr>
@@ -84,14 +85,16 @@
         </tr>
         </tbody>
     </table>
+    </div>
     </section>
 
     <!-- Sessions: the sessions that count against the plan's limit, each with an End button. -->
-    <section class="gf-panel" aria-labelledby="sessions-heading">
+    <section class="gf-panel gf-account-wide" aria-labelledby="sessions-heading">
     <h2 id="sessions-heading">Sessions</h2>
     <p class="text-muted">Active sessions on this account, with the profile and device of each.</p>
     <p th:if="${sessions.isEmpty()}">No active sessions.</p>
-    <table class="table" th:unless="${sessions.isEmpty()}">
+    <div class="gf-table-scroll" th:unless="${sessions.isEmpty()}">
+    <table class="table">
         <caption>A session stops counting 180 seconds after its last heartbeat, or when you end it.</caption>
         <thead>
         <tr><th scope="col">Game</th><th scope="col">Profile</th><th scope="col">Device</th><th scope="col">Started (UTC)</th><th scope="col">Last seen (UTC)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
@@ -113,6 +116,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
     </section>
 
     <!-- Security (docs/SPEC-R2.md sections 4.3, 8.2): change the password; afterwards every device

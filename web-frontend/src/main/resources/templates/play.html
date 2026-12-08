@@ -13,7 +13,7 @@
         <!-- The cover from Catalog; left out when Catalog did not answer (playCover is null). -->
         <img class="gf-play-cover" th:if="${playCover != null}" th:src="${playCover}" alt="">
         <h1 th:text="'Now playing ' + ${playSession.gameTitle}">Now playing</h1>
-        <p th:text="'Started ' + ${#temporals.format(playSession.startedAt, 'HH:mm', 'UTC')} + ' UTC'">Started 14:05 UTC</p>
+        <p th:if="${playSession.startedAt != null}" th:text="'Started ' + ${#temporals.format(playSession.startedAt, 'HH:mm', 'UTC')} + ' UTC'">Started 14:05 UTC</p>
         <p class="text-muted">This is a simulated session; no game is streamed.</p>
         <form th:action="@{/account/sessions/{id}/end(id=${playSession.sessionId})}" method="post">
             <button type="submit" class="btn btn-outline-danger">End session</button>

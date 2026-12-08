@@ -60,3 +60,4 @@ beside the code (the run's `work/done/<slug>/` folder has its spec, review and r
 | 33-catalog-page | `catalog-page.md` |
 | 34-access-explain | `access-check.md` |
 | 35-game-page | `game-page.md` |
+| 36-account-and-plans | `account-and-plans.md` |

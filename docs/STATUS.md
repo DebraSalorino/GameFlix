@@ -5,7 +5,7 @@ A new session starts here. Written by Claude Code at the end of the unattended r
 
 **Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 29) are
 done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): runs 30 to 35 done.
+**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): runs 30 to 36 done.
 **Code state:** release 2 complete on `main`. 943 automated tests pass (auth 223, catalog 212,
 subscription 240, web 268) and `scripts/flow-check.sh` passes 146 of 146 (`docs/TEST_REPORT.md`).
 The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
@@ -61,7 +61,7 @@ scripts/demo-reset.sh
 | 33-catalog-page | done: hero, genre chips, rows (Jump back in, New, Last chance, Popular), cover-card fragment, grid of 24 (D-114, D-120) | `work/done/33-catalog-page/result.md`, `docs/evidence/screens/33-catalog-page/` |
 | 34-access-explain | done: `GET /api/v1/access-check` explains the five conditions without playing; region display names (V9, D-124) | `work/done/34-access-explain/result.md` |
 | 35-game-page | done: game page after the mockup with the "Your access" checklist, leaving notice, More like this (D-125, D-126) | `work/done/35-game-page/result.md`, `docs/evidence/screens/35-game-page/` |
-| 36-account-and-plans | queued | |
+| 36-account-and-plans | done: plans, checkout family, account, profiles, favorites, history and playing pages in the design (D-127) | `work/done/36-account-and-plans/result.md`, `docs/evidence/screens/36-account-and-plans/` |
 | 37-admin-and-polish | queued | |
 
 ## Done (release 1)
