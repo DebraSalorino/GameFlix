@@ -73,6 +73,19 @@ public class ServiceErrorHandler {
     }
 
     /**
+     * Adds {@code currentPath} (for example "/plans") to every page, so the top bar can mark the
+     * link of the page being shown with aria-current="page" (docs/design/DESIGN.md, run 30).
+     * Thymeleaf 3.1 no longer lets templates read the request itself, so the path is passed in.
+     *
+     * @param request the browser's request
+     * @return the request path, without the query string
+     */
+    @ModelAttribute("currentPath")
+    public String currentPath(HttpServletRequest request) {
+        return request.getRequestURI();
+    }
+
+    /**
      * Adds {@code isAdmin} to every page, so the navigation shows "Admin" only to administrators
      * (docs/SPEC-R2.md section 8.3).
      *

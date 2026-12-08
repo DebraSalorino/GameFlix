@@ -2,7 +2,7 @@
 <!-- The audit log of the three services, newest first, 50 rows per page (docs/SPEC-R2.md sections
      3.2 and 8.3). Read-only. Rows from the same request (same correlation id as the row above) are
      marked "same request". Before and after values are shown as text (th:text escapes them). -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Audit log')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>

@@ -2,7 +2,7 @@
 <!-- Error page (docs/SPEC.md section 8, A-08): a plain message and a link home. Rendered by
      ServiceErrorHandler (with "message") and by Spring Boot for its own errors such as an
      unknown URL (without "message"). No technical details are ever shown. -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Something went wrong')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>

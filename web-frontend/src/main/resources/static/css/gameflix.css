@@ -1,0 +1,507 @@
+/*
+ * gameflix.css: the GameFlix look (docs/design/DESIGN.md, D-114, D-117).
+ *
+ * Bootstrap 5.3.3 (bootstrap.min.css, loaded first) does the layout, forms and tables. Its dark
+ * theme is switched on by data-bs-theme="dark" on each page's <html>. This file comes second, so
+ * its rules win: it sets the GameFlix design values once, points Bootstrap's own variables at
+ * them, and adds the GameFlix pieces (top bar, panels, buttons, avatars).
+ *
+ * One section per component, each with a heading comment. Colours are only ever written in the
+ * "Design values" section; everything else uses var(--gf-...).
+ */
+
+/* ---------- Fonts ---------------------------------------------------------------------------
+ * Self-hosted from static/fonts/ (OFL licence files beside them), so no page asks another host
+ * for anything. font-display: swap shows the text at once in a system font and swaps the real
+ * font in when it has loaded, instead of hiding the text while it loads. */
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/chakra-petch-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+
+/* ---------- Design values -------------------------------------------------------------------
+ * The twelve named values from DESIGN.md. Change a colour here and every page follows. */
+:root {
+  --gf-bg: #0B0D12;          /* page background */
+  --gf-surface: #151922;     /* cards, panels, inputs */
+  --gf-border: #1E2430;      /* hairlines */
+  --gf-text: #F2F4F8;        /* main text */
+  --gf-text-2: #C9CFDA;      /* body copy on panels, links */
+  --gf-muted: #9AA3B2;       /* secondary text; at least 4.5:1 on bg and surface */
+  --gf-accent: #9D8CFF;      /* primary buttons (dark text on it), active link underline */
+  --gf-focus: #B4A7FF;       /* keyboard focus outline */
+  --gf-brand: #F4511E;       /* only the "FLIX" half of the logo */
+  --gf-warn: #FFB547;        /* leaving-soon badges and warning notices */
+  --gf-ok: #7FE0C4;          /* passed checks, success */
+  --gf-danger: #FF8A80;      /* errors and destructive actions */
+
+  /* Two more border shades from DESIGN.md: inputs, and outline buttons. */
+  --gf-border-input: #2A3140;
+  --gf-border-strong: #3A4354;
+
+  --gf-font-heading: "Chakra Petch", system-ui, sans-serif;
+  --gf-font-body: "Inter", system-ui, sans-serif;
+  --gf-radius: 10px;         /* controls and covers */
+  --gf-radius-panel: 14px;   /* panels */
+  --gf-radius-hero: 16px;    /* the catalog hero */
+}
+
+/* ---------- Bootstrap's variables -----------------------------------------------------------
+ * Bootstrap reads its colours from --bs-* variables. Pointing them at the design values themes
+ * every Bootstrap class the templates already use (forms, tables, text-muted, borders). */
+[data-bs-theme="dark"] {
+  --bs-body-bg: var(--gf-bg);
+  --bs-body-color: var(--gf-text);
+  --bs-body-font-family: var(--gf-font-body);
+  --bs-body-font-size: 1rem;
+  --bs-body-line-height: 1.5;
+  --bs-emphasis-color: var(--gf-text);
+  --bs-secondary-color: var(--gf-muted);
+  --bs-secondary-bg: var(--gf-surface);
+  --bs-tertiary-bg: var(--gf-surface);
+  --bs-border-color: var(--gf-border);
+  --bs-link-color: var(--gf-text-2);
+  --bs-link-color-rgb: 201, 207, 218;
+  --bs-link-hover-color: #FFFFFF;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+  --bs-heading-color: var(--gf-text);
+  --bs-form-invalid-color: var(--gf-danger);
+  --bs-form-invalid-border-color: var(--gf-danger);
+  --bs-form-valid-color: var(--gf-ok);
+  --bs-form-valid-border-color: var(--gf-ok);
+}
+
+/* ---------- Page and text -------------------------------------------------------------------- */
+body {
+  background: var(--gf-bg);
+  color: var(--gf-text);
+  font-family: var(--gf-font-body);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+/* The main area grows, so the footer sits at the bottom of short pages. */
+main {
+  flex: 1 0 auto;
+}
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--gf-font-heading);
+  font-weight: 600;
+  color: var(--gf-text);
+}
+h1, .h1 {
+  font-weight: 700;
+}
+a {
+  color: var(--gf-text-2);
+}
+a:hover {
+  color: #FFFFFF;
+}
+/* Bootstrap's text colours are too dark on this background; these pass 4.5:1. */
+.text-muted, .text-body-secondary, .form-text {
+  color: var(--gf-muted) !important;
+}
+.text-danger {
+  color: var(--gf-danger) !important;
+}
+.text-success {
+  color: var(--gf-ok) !important;
+}
+.text-warning {
+  color: var(--gf-warn) !important;
+}
+
+/* ---------- Focus outline --------------------------------------------------------------------
+ * Every control shows a clear ring when reached with the keyboard (Tab), and only then
+ * (:focus-visible), so mouse users do not see it on every click. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  outline: 2px solid var(--gf-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+/* ---------- Top bar --------------------------------------------------------------------------
+ * The logo, the main links, the search box and the account menu (fragments.html). It wraps
+ * onto more lines on a narrow screen instead of hiding anything. */
+.gf-topbar {
+  background: var(--gf-bg);
+  border-bottom: 1px solid var(--gf-border);
+  margin-bottom: 24px;
+}
+.gf-topbar-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.gf-logo {
+  font-family: var(--gf-font-heading);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  text-decoration: none;
+}
+.gf-logo-flix {
+  color: var(--gf-brand);
+}
+.gf-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gf-nav a {
+  display: inline-block;
+  padding: 10px 0;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+/* The page you are on (aria-current="page"): white, with the accent underline. */
+.gf-nav a[aria-current="page"] {
+  color: #FFFFFF;
+  border-bottom-color: var(--gf-accent);
+}
+.gf-search {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gf-search input {
+  flex: 1;
+  min-width: 0;
+}
+.gf-account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.gf-account-links a {
+  font-weight: 500;
+}
+
+/* ---------- Account menu ---------------------------------------------------------------------
+ * A <details> element: the browser opens and closes it on click or Enter, so no JavaScript is
+ * needed. The <summary> is the profile chip (avatar and name). */
+.gf-menu {
+  position: relative;
+}
+.gf-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+/* Hide the default triangle; the chevron after the name shows that it opens. */
+.gf-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.gf-menu > summary::after {
+  content: "\25BE";
+  color: var(--gf-muted);
+}
+.gf-menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  min-width: 200px;
+  margin: 8px 0 0;
+  padding: 8px;
+  list-style: none;
+  background: var(--gf-surface);
+  border: 1px solid var(--gf-border-input);
+  border-radius: var(--gf-radius);
+}
+.gf-menu-list a,
+.gf-menu-list button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  text-decoration: none;
+  color: var(--gf-text-2);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+}
+.gf-menu-list a:hover,
+.gf-menu-list button:hover {
+  background: var(--gf-bg);
+  color: #FFFFFF;
+}
+
+/* ---------- Notices --------------------------------------------------------------------------
+ * Bootstrap alerts, shown as dark panels with a 1px border in the matching colour. The text
+ * always says what happened; the colour only adds to it. */
+.alert {
+  background: var(--gf-surface);
+  color: var(--gf-text);
+  border: 1px solid var(--gf-border-strong);
+  border-radius: var(--gf-radius);
+}
+.alert-success {
+  border-color: var(--gf-ok);
+}
+.alert-warning {
+  border-color: var(--gf-warn);
+}
+.alert-danger {
+  border-color: var(--gf-danger);
+}
+.alert a {
+  color: #FFFFFF;
+}
+.gf-grace {
+  max-width: 1360px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+}
+
+/* ---------- Panels ---------------------------------------------------------------------------
+ * The box used for forms, plan cards and account sections. Bootstrap cards look the same. */
+.gf-panel,
+.card {
+  background: var(--gf-surface);
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-radius-panel);
+  color: var(--gf-text);
+}
+.gf-panel {
+  padding: 22px;
+}
+
+/* ---------- Buttons --------------------------------------------------------------------------
+ * Primary: violet fill with dark text. Secondary: an outline. Danger: an outline in the danger
+ * colour. Bootstrap's button classes are mapped onto these, so the templates keep their
+ * classes. Each button is at least 44px tall, a comfortable target on a touch screen. */
+.btn {
+  --bs-btn-border-radius: var(--gf-radius);
+  --bs-btn-font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-sm {
+  --bs-btn-border-radius: 8px;
+}
+.btn-primary,
+.btn-success,
+.btn-warning {
+  --bs-btn-color: var(--gf-bg);
+  --bs-btn-bg: var(--gf-accent);
+  --bs-btn-border-color: var(--gf-accent);
+  --bs-btn-hover-color: var(--gf-bg);
+  --bs-btn-hover-bg: var(--gf-focus);
+  --bs-btn-hover-border-color: var(--gf-focus);
+  --bs-btn-active-color: var(--gf-bg);
+  --bs-btn-active-bg: var(--gf-focus);
+  --bs-btn-active-border-color: var(--gf-focus);
+  --bs-btn-disabled-color: var(--gf-bg);
+  --bs-btn-disabled-bg: var(--gf-accent);
+  --bs-btn-disabled-border-color: var(--gf-accent);
+}
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-dark,
+.btn-secondary {
+  --bs-btn-color: var(--gf-text);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--gf-border-strong);
+  --bs-btn-hover-color: var(--gf-text);
+  --bs-btn-hover-bg: var(--gf-surface);
+  --bs-btn-hover-border-color: var(--gf-focus);
+  --bs-btn-active-color: var(--gf-text);
+  --bs-btn-active-bg: var(--gf-surface);
+  --bs-btn-active-border-color: var(--gf-focus);
+}
+.btn-danger,
+.btn-outline-danger {
+  --bs-btn-color: var(--gf-danger);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--gf-danger);
+  --bs-btn-hover-color: var(--gf-bg);
+  --bs-btn-hover-bg: var(--gf-danger);
+  --bs-btn-hover-border-color: var(--gf-danger);
+  --bs-btn-active-color: var(--gf-bg);
+  --bs-btn-active-bg: var(--gf-danger);
+  --bs-btn-active-border-color: var(--gf-danger);
+}
+.btn-link {
+  --bs-btn-color: var(--gf-text-2);
+  --bs-btn-hover-color: #FFFFFF;
+}
+
+/* ---------- Forms ----------------------------------------------------------------------------
+ * Inputs on the surface colour with a visible border, 44px tall. */
+.form-control,
+.form-select {
+  background-color: var(--gf-surface);
+  border-color: var(--gf-border-input);
+  color: var(--gf-text);
+  min-height: 44px;
+  border-radius: var(--gf-radius);
+}
+.form-control::placeholder {
+  color: var(--gf-muted);
+}
+.form-check-input {
+  background-color: var(--gf-surface);
+  border-color: var(--gf-border-strong);
+}
+.form-check-input:checked {
+  background-color: var(--gf-accent);
+  border-color: var(--gf-accent);
+}
+.form-label {
+  font-weight: 500;
+}
+
+/* ---------- Tables ---------------------------------------------------------------------------
+ * Hairline rows, no zebra stripes. A wide table scrolls inside .table-responsive on a phone. */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--gf-text);
+  --bs-table-border-color: var(--gf-border);
+  --bs-table-striped-bg: transparent;
+}
+.table th {
+  color: var(--gf-muted);
+  font-weight: 600;
+}
+
+/* ---------- Badges ---------------------------------------------------------------------------
+ * Small labels (plan names, status). The light text-bg-* classes keep dark text. */
+.badge {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border-radius: 6px;
+}
+.text-bg-warning {
+  background-color: var(--gf-warn) !important;
+  color: var(--gf-bg) !important;
+}
+.text-bg-secondary {
+  background-color: var(--gf-border-strong) !important;
+  color: var(--gf-text) !important;
+}
+.text-bg-light,
+.bg-light {
+  background-color: var(--gf-surface) !important;
+  color: var(--gf-text) !important;
+}
+
+/* ---------- Avatars --------------------------------------------------------------------------
+ * A profile is a coloured circle with its initial (docs/SPEC-R2.md section 8.2), no image
+ * files. Each colour keeps at least 4.5:1 contrast with the white letter. */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #FFFFFF;
+  font-family: var(--gf-font-heading);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.avatar-sm { width: 24px; height: 24px; font-size: 0.8rem; }
+.avatar-lg { width: 96px; height: 96px; font-size: 2.5rem; }
+.avatar-1 { background: #1D4ED8; }
+.avatar-2 { background: #047857; }
+.avatar-3 { background: #B91C1C; }
+.avatar-4 { background: #7E22CE; }
+.avatar-5 { background: #C2410C; }
+.avatar-6 { background: #0F766E; }
+.avatar-7 { background: #BE185D; }
+.avatar-8 { background: #374151; }
+
+/* ---------- Game images ----------------------------------------------------------------------
+ * The release 2 cover style, kept until the cover cards of run 33. */
+.cover {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--gf-surface);
+}
+
+/* ---------- Footer --------------------------------------------------------------------------- */
+.gf-footer {
+  border-top: 1px solid var(--gf-border);
+  margin-top: 48px;
+  padding: 24px;
+  color: var(--gf-muted);
+  font-size: 14px;
+}
+.gf-footer-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+/* ---------- Helpers -------------------------------------------------------------------------- */
+/* Text for screen readers only (a label the design does not show). Bootstrap's .visually-hidden
+   does the same; this name says why it is here. */
+.gf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
