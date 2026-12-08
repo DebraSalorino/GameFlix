@@ -1,0 +1,13 @@
+# Run 31 evidence (2026-12-08 11:06 EST, branch run/31-catalog-data, after scripts/demo-reset.sh)
+
+$ curl -s "http://localhost:8082/api/v1/games?size=48" (totals only)
+totalElements 94  totalPages 2  size 48  on this page 48
+
+$ curl -s http://localhost:8082/api/v1/games/rows (titles only)
+featured: Saltglass (leavingOn 2026-12-12 , slug saltglass )
+newest 12 : Mossback, Iron Litany, Starlane Haulers, Sky Orchard, Vanta Rally, Gilded Pursuit, Lantern Moth Puzzleworks, Cinder Crown, Hollowpoint Meridian, Starfall Cartographers, Cradle of Static, Velocity Pebble Rally
+leavingSoon 5 : Saltglass, Ember Wastes Run, Deep Signal, Glasshouse Nine, Tidebreaker Atoll
+popular 12 : Mossback, Iron Litany, Starlane Haulers, Sky Orchard, Vanta Rally, Gilded Pursuit, Lantern Moth Puzzleworks, Cinder Crown, Hollowpoint Meridian, Starfall Cartographers, Cradle of Static, Velocity Pebble Rally
+
+$ curl -s http://localhost:8082/api/v1/genres
+["Action","Adventure","Horror","Platformer","Puzzle","Racing","RPG","Shooter","Simulation","Sports","Strategy"]

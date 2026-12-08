@@ -174,6 +174,15 @@ check_browse() {
   expect_text "home grid" "$html" "Lantern Moth Puzzleworks"
   expect_text "leaving soon badge" "$html" "Leaving soon"
   expect_match "game count" "$html" "[0-9]+ games"
+  # Run 31 (D-115, D-120): the 100-game seed shows 94 visible games, and the home page's rows
+  # endpoint names a featured game.
+  local json
+  json="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games?size=48")"
+  expect_text "94 visible games after a reset (size=48)" "$json" '"totalElements":94'
+  # Only the start of the answer, where "featured" is: the check pipes the text into grep -q,
+  # which stops at the first match, and under pipefail a long text then counts as a failure.
+  json="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games/rows" | head -c 300)"
+  expect_match "rows endpoint has a featured game" "$json" '"featured":\{"gameId":[0-9]+'
 }
 
 # 2. Filters: genre and region together; the empty state with the active filters and Clear link.
