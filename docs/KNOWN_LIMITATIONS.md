@@ -28,7 +28,7 @@ so the addition does not force a rewrite.
 
 | Limit | Where | Note |
 |---|---|---|
-| Only 10 of the 100 games have cover art; the other 90 show a drawn cover. Portrait covers are cropped to the 16:9 catalog cards until run 33 changes the cards. Signed-in and administrator pages are restyled by the theme only until runs 33 to 37. | Web (runs 30 to 32) | D-114, D-116, D-118 |
+| Only 10 of the 100 games have cover art; the other 90 show a drawn cover. The game page, favorites, history and administrator pages keep the release 2 layout, restyled by the theme only, until runs 35 to 37. | Web (runs 30 to 33) | D-114, D-116, D-118 |
 | The API contract files are checked for paths and methods only; bodies, statuses and access rules are written by hand (REQ-MNT-004, 005). | Auth, Catalog, Subscription (run 25, D-76, TD-26) | |
 | The accessibility gate scans five public pages only; signed-in and administrator pages are not scanned, and the CI job has not been seen running by Claude Code (REQ-USA-001, 007). | CI (run 26, D-77, TD-27) | Debra checks the job on GitHub Actions. |
 | Performance (REQ-PRF-001 to 006) is reported, not enforced: after run 29's `user_id` indexes, search, API, page and the entitlement p99 thresholds pass; starting a session still misses p95 < 100 ms (116 ms, then 109 ms on a second run). | Subscription (runs 27 and 29, `docs/PERFORMANCE.md`, TD-28) | Synchronous play history and the default pool remain. |

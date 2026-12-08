@@ -21,7 +21,7 @@
             <h2 class="gf-hero-title" id="hero-title" th:text="${featured.title}">Title</h2>
             <p class="gf-hero-meta">
                 <span th:text="${#strings.listJoin(featured.genres, ', ')}">Action, Roguelike</span><span
-                      th:if="${leavingNotes.get(featured.gameId) != null}" th:text="' · ' + ${leavingNotes.get(featured.gameId)}"> · Leaves Dec 21</span>
+                      th:if="${featuredLeaving != null}" th:text="' · ' + ${featuredLeaving}"> · Leaves Dec 21</span>
             </p>
             <p class="gf-hero-description" th:text="${featured.shortDescription}">Short description</p>
             <p class="gf-hero-actions">

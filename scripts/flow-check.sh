@@ -210,6 +210,10 @@ check_browse() {
   expect_text "home hero" "$html" 'class="gf-hero"'
   html="$(page "$BASE/?q=embr")"
   expect_text "search shows Ember Wastes Run" "$html" "Ember Wastes Run"
+  # A filter view has no rows, so its cards are the grid's: 24 a page (run 33 review).
+  local cards
+  cards="$(page "$BASE/?tier=3" | grep -o 'class="gf-card"' | wc -l | tr -d ' ')"
+  expect_match "the grid shows 24 games a page" "$cards" '^24$'
   if grep -qF -- 'class="gf-hero"' <<< "$html"; then
     fail "a search shows no hero"
   else

@@ -230,6 +230,12 @@ public class CatalogPageController {
         model.addAttribute("featured", featured);
         model.addAttribute("featuredWide", featured == null ? null : CoverResolver.wide(featured.slug(), featured.coverImage()));
         model.addAttribute("featuredPlayable", featuredPlayable);
+        // The hero's own "Leaves Dec 21", from the featured game itself (not from a row).
+        String featuredLeaving = null;
+        if (featured != null && featured.leavingOn() != null) {
+            featuredLeaving = "Leaves " + SHORT_DATE.format(featured.leavingOn());
+        }
+        model.addAttribute("featuredLeaving", featuredLeaving);
         model.addAttribute("rowNewest", rowNewest);
         model.addAttribute("rowLeaving", rowLeaving);
         model.addAttribute("rowPopular", rowPopular);
@@ -245,9 +251,17 @@ public class CatalogPageController {
      */
     private void addJumpBack(String token, List<GameSummary> rowJumpBack, Map<Long, String> playedNotes) {
         try {
-            for (PlayedGame played : catalogClient.listHistory(token)) {
+            List<PlayedGame> history = catalogClient.listHistory(token);
+            if (history == null) {
+                return;
+            }
+            for (PlayedGame played : history) {
                 if (rowJumpBack.size() == ROW_SIZE) {
                     break;
+                }
+                // A game that has left the catalog cannot be opened again: no card for it.
+                if (!played.available()) {
+                    continue;
                 }
                 // No genres or tier in the history: the card shows no plan badge and no genre.
                 rowJumpBack.add(new GameSummary(played.gameId(), played.title(), null, played.coverImage(),

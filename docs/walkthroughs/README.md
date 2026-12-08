@@ -57,3 +57,4 @@ beside the code (the run's `work/done/<slug>/` folder has its spec, review and r
 | 30-design-foundation | `design-foundation.md` |
 | 31-catalog-data | `browse-catalog.md` (seed data, home page rows) |
 | 32-cover-art | `cover-art.md` |
+| 33-catalog-page | `catalog-page.md` |

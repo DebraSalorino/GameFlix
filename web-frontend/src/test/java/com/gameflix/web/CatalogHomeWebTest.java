@@ -454,6 +454,78 @@ class CatalogHomeWebTest {
 
     // ------------------------------------------------------------------ helpers
 
+    // ------------------------------------------------------------------ failure cases (run 33 review)
+
+    /**
+     * Rule (run 33 review finding 1): a played game that has left the catalog gets no card in
+     * "Jump back in", because its page would say "Game not found".
+     * Sends: GET / with gf_token=T; profile 40; history holds only an unavailable game.
+     * Expects: 200; no "Jump back in"; no link to /games/23.
+     */
+    @Test
+    void home_unavailableHistoryGame_notInJumpBackIn() throws Exception {
+        signedInWithProfile();
+        PlayedGame gone = new PlayedGame(23L, "Harbor Ghosts", null, Instant.parse("2026-12-08T12:00:00Z"), 1, false);
+        when(catalogClient.listHistory("T")).thenReturn(List.of(gone));
+
+        String html = page(get("/").cookie(new Cookie("gf_token", "T")));
+
+        assertFalse(html.contains("Jump back in"), "no row for a game that left the catalog: " + html);
+        assertFalse(html.contains("href=\"/games/23\""), "no link to the unavailable game");
+    }
+
+    /**
+     * Rule (run 33 review finding 4; contract "Home mode": the history is an extra).
+     * Sends: GET / with gf_token=T; profile 40; listHistory throws.
+     * Expects: 200; no "Jump back in"; "New on GameFlix" still shown.
+     */
+    @Test
+    void home_historyFails_noJumpBackIn() throws Exception {
+        signedInWithProfile();
+        when(catalogClient.listHistory("T")).thenThrow(new ResourceAccessException("Catalog down"));
+
+        String html = page(get("/").cookie(new Cookie("gf_token", "T")));
+
+        assertFalse(html.contains("Jump back in"), "no row when the history fails: " + html);
+        assertTrue(html.contains("New on GameFlix"), "the other rows still show");
+    }
+
+    /**
+     * Rule (run 33 review finding 4; contract "Plan names": on failure each badge says "Tier N").
+     * Sends: GET / signed out; listPlans throws.
+     * Expects: 200; badges "Tier 1" and "Tier 2"; no "Premium".
+     */
+    @Test
+    void home_plansFail_badgesSayTier() throws Exception {
+        when(subscriptionClient.listPlans(any())).thenThrow(new ResourceAccessException("Subscription down"));
+
+        String html = page(get("/"));
+
+        assertTrue(html.contains("Tier 1"), "tier badge for Ember: " + html);
+        assertTrue(html.contains("Tier 2"), "tier badge for Neon Courier");
+        assertFalse(html.contains("Premium"), "no plan names without plans");
+    }
+
+    /**
+     * Rule (run 33 review finding 4; contract "Hero": "Play now" only when the plan is known to
+     * include the game).
+     * Sends: GET / with gf_token=T; profile 40; currentSubscription throws.
+     * Expects: 200; the hero offers "Details", not "Play now".
+     */
+    @Test
+    void hero_subscriptionFails_offersDetails() throws Exception {
+        signedInWithProfile();
+        when(catalogClient.listHistory("T")).thenReturn(List.of());
+        when(subscriptionClient.currentSubscription("T")).thenThrow(new ResourceAccessException("Subscription down"));
+
+        String html = page(get("/").cookie(new Cookie("gf_token", "T")));
+
+        String hero = hero(html);
+        assertNotNull(hero, "no section.gf-hero: " + html);
+        assertTrue(hasLink(hero, "/games/5", "Details"), "Details when the subscription is unknown: " + hero);
+        assertFalse(hero.contains("Play now"), "no Play now when the subscription is unknown");
+    }
+
     /** Makes gf_token=T belong to account 12 with profile 40 (Debra) selected; no favorites. */
     private void signedInWithProfile() {
         when(authClient.me("T")).thenReturn(ProfilePagesTest.user(40L, 1));

@@ -523,7 +523,7 @@ summary:focus-visible,
 .gf-catalog {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 48px;
 }
 
 /* ---------- Hero -----------------------------------------------------------------------------
