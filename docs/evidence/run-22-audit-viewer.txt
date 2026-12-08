@@ -1,0 +1,39 @@
+Run 22-audit-viewer evidence. 2026-12-07 19:03 EST.
+
+$ scripts/verify.sh (full, after the review fixes)
+PASS audit page shows this run's GAME_CREATED (Catalog): found "GAME_CREATED GAME 26 "
+PASS audit page shows this run's OVERRIDE_CREATED (Subscription): found ""userId":81,"
+PASS audit filter shows Auth rows only
+TOTAL: 133 passed, 0 failed
+VERIFY FULL: PASS
+
+$ module tests
+tests 786 failures 0 errors 0 skipped 0 {'subscription-service': 211, 'catalog-service': 182, 'auth-service': 146, 'web-frontend': 247}
+
+$ docker compose ps
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/22-audit-viewer/acceptance.sh
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AuditEntry.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AuditPage.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/AuditRow.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/AuditLogMerger.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/AdminAuditPageController.java exists
+PASS contract: web-frontend/src/main/resources/templates/admin/audit.html exists
+PASS contract: web-frontend/src/main/resources/templates/admin/audit.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/admin/audit.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/admin/index.html links to /admin/audit
+PASS contract: AuthClient has adminAudit for /api/v1/admin/audit
+PASS contract: CatalogClient has adminAudit for /api/v1/admin/audit
+PASS contract: SubscriptionClient has adminAudit for /api/v1/admin/audit
+PASS AC-6: scripts/flow-check.sh has the /admin/audit step with OVERRIDE_CREATED
+PASS records: docs/walkthroughs/audit-viewer.md exists
+PASS records: DECISION_LOG.md has a new row for run 22
+PASS live: GET /admin/audit without a cookie redirects to /login
+PASS live: register and sign in a throwaway USER through the web form
+PASS live: GET /admin/audit as a USER is the 404 page
+TOTAL: 18 passed, 0 failed, 0 skipped
