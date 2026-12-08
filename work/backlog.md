@@ -40,7 +40,7 @@ numbers below point into it.
 | 31 | 31-catalog-data | 100 games and 11 genres seeded from a data file; home-page rows endpoint | DESIGN.md | 30 | done |
 | 32 | 32-cover-art | Cover import script, covers served from the app, generated fallback covers | DESIGN.md | 31 | done |
 | 33 | 33-catalog-page | The catalog page: hero, chips, rows, cover cards, paged grid | DESIGN.md | 32 | done |
-| 34 | 34-access-explain | An endpoint that explains the access decision without starting a session | DESIGN.md | 30 | queued |
+| 34 | 34-access-explain | An endpoint that explains the access decision without starting a session | DESIGN.md | 30 | active |
 | 35 | 35-game-page | The game page with the action panel and "Your access" checklist | DESIGN.md | 33, 34 | queued |
 | 36 | 36-account-and-plans | Plans, checkout, account, profiles, favorites, history and play pages | DESIGN.md | 33 | queued |
 | 37 | 37-admin-and-polish | Administrator pages, remaining forms and error pages, consistency pass, documents | DESIGN.md | 35, 36 | queued |
