@@ -11,3 +11,6 @@ target/
 *.iml
 .vscode/
 .DS_Store
+
+# Debra's full-size cover art originals (D-118): only the resized covers are committed.
+cover-originals/

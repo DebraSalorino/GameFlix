@@ -176,3 +176,25 @@ Do not stop to report until the run is merged."
 **What was produced:** Run 29-follow-ups (D-111 to D-113): `work/done/29-follow-ups/result.md`.
 
 **What Debra changed and why:**
+
+## P-11 · 2026-12-08 · UX backlog: setup and runs 30 to 37
+
+**Prompt:** "Set up the UX backlog from the files just extracted (docs/design/,
+work/ux-backlog-rows.md, work/assets/):
+1. Append the rows in work/ux-backlog-rows.md to work/backlog.md, and move
+   each folder in work/assets/ux-runs/ to work/active/.
+2. Append that file's decision rows to DECISION_LOG.md with the next free
+   numbers.
+3. Commit as "[AI-assisted] UX backlog setup" and push.
+Then run 30 to 37 in order under work/RUN-PROTOCOL.md and
+docs/design/DESIGN.md, without stopping for approval and without stopping
+to report between runs. Report once at the end. Record this prompt in
+PROMPT_JOURNAL.md."
+
+(Before this prompt Debra unzipped `gameflix-ux-setup.zip` into the repository and created
+`cover-originals/`.)
+
+**What was produced:** backlog rows 30 to 37, D-114 to D-120, `cover-originals/` git-ignored
+(D-118); runs 30 to 37 (`work/done/30-*` to `work/done/37-*`).
+
+**What Debra changed and why:**

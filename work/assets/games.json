@@ -1,0 +1,2481 @@
+[
+ {
+  "title": "Lantern Moth Puzzleworks",
+  "slug": "lantern-moth-puzzleworks",
+  "shortDescription": "Light paper lanterns to guide moths through folding rooms.",
+  "longDescription": "Each room is a sheet of folded paper. Crease it, light a lantern and watch the moths find a path you did not know was there.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Paper Fold Studio",
+  "releaseDate": "2026-09-12",
+  "genres": [
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/lantern-moth-puzzleworks.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Velocity Pebble Rally",
+  "slug": "velocity-pebble-rally",
+  "shortDescription": "Race pebble-shaped cars down rain-soaked mountain roads.",
+  "longDescription": "Tiny round cars, huge mountains and weather that changes every lap. Learn each hairpin, then do it again in the rain.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Gravel Bay Games",
+  "releaseDate": "2026-06-03",
+  "genres": [
+   "Sports",
+   "Action"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/velocity-pebble-rally.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Clockwork Greenhouse",
+  "slug": "clockwork-greenhouse",
+  "shortDescription": "Repair the gears of an old greenhouse to make it bloom again.",
+  "longDescription": "An abandoned glasshouse runs on brass gears and patience. Fix one mechanism at a time and the plants come back room by room.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Brass Sprout Interactive",
+  "releaseDate": "2025-11-20",
+  "genres": [
+   "Puzzle",
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/clockwork-greenhouse.jpg",
+  "demoNote": "US only: REGION_BLOCKED for EU and UK accounts"
+ },
+ {
+  "title": "Quiet Harbor Lights",
+  "slug": "quiet-harbor-lights",
+  "shortDescription": "Keep a lighthouse running and help lost boats find their way.",
+  "longDescription": "Trim the lamp, read the weather and answer the radio. A calm game about small jobs that matter to someone out at sea.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Low Tide Collective",
+  "releaseDate": "2025-04-08",
+  "genres": [
+   "Adventure",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/quiet-harbor-lights.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Ember Wastes Run",
+  "slug": "ember-wastes-run",
+  "shortDescription": "Outrun a firestorm across a desert of glass.",
+  "longDescription": "The desert redraws itself every night. Scavenge parts, bolt them to your rig and decide which roads are worth the fuel.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Cinder Path Works",
+  "releaseDate": "2026-03-27",
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 7,
+  "tierChange": null,
+  "coverImage": "/covers/ember-wastes-run.jpg",
+  "demoNote": "Leaving soon (license ends 7 days after first start)"
+ },
+ {
+  "title": "Iron Tideline Tactics",
+  "slug": "iron-tideline-tactics",
+  "shortDescription": "Command a fleet of tide-powered ships in turn-based battles.",
+  "longDescription": "The tide decides who can move. Plan around it, hold the shallows and strike when the water turns in your favour.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Harbor Gate Software",
+  "releaseDate": "2026-01-15",
+  "genres": [
+   "Strategy"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/iron-tideline-tactics.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Pitchside Legends 2049",
+  "slug": "pitchside-legends-2049",
+  "shortDescription": "Manage a future football club from the youth team to the final.",
+  "longDescription": "Scout, train and pick the eleven. Stadiums float, boots are smart, and the dressing room still needs a good talk at half time.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Corner Flag Labs",
+  "releaseDate": "2025-08-30",
+  "genres": [
+   "Sports"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/pitchside-legends-2049.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Frostline Siege Works",
+  "slug": "frostline-siege-works",
+  "shortDescription": "Design and defend a fortress through a winter that never ends.",
+  "longDescription": "Walls crack in the cold and supplies run thin. Build smart, ration well and hold the gate until the thaw that may never come.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Northwall Forge",
+  "releaseDate": "2026-10-02",
+  "genres": [
+   "Strategy",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "DRAFT",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/frostline-siege-works.jpg",
+  "demoNote": "DRAFT: hidden; play requests answer 404 (D-63)"
+ },
+ {
+  "title": "Starfall Cartographers",
+  "slug": "starfall-cartographers",
+  "shortDescription": "Map a shattered sky and the islands that float in it.",
+  "longDescription": "Your party charts islands no one has named. Every map you finish changes what the next expedition can reach.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Long Orbit Studio",
+  "releaseDate": "2026-07-19",
+  "genres": [
+   "RPG",
+   "Adventure"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/starfall-cartographers.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Hollow Crown of Vael",
+  "slug": "hollow-crown-of-vael",
+  "shortDescription": "Claim a cursed throne one difficult choice at a time.",
+  "longDescription": "Every ruler of Vael has worn the crown and regretted it. Choose your allies, your lies and what you are willing to lose.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Grey Banner Games",
+  "releaseDate": "2025-12-05",
+  "genres": [
+   "RPG"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": {
+   "tierRank": 2,
+   "inDays": 10
+  },
+  "coverImage": "/covers/hollow-crown-of-vael.jpg",
+  "demoNote": "Tier drops to Premium in 10 days (kept from release 2)"
+ },
+ {
+  "title": "Rune Ledger Tactics",
+  "slug": "rune-ledger-tactics",
+  "shortDescription": "Spend runes like coins in a war fought on a merchant's ledger.",
+  "longDescription": "Magic costs money and the books must balance. Outspend, outbluff and outlast rival houses on a battlefield of contracts.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Inkwell Strategy House",
+  "releaseDate": "2025-02-14",
+  "genres": [
+   "RPG",
+   "Strategy"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/rune-ledger-tactics.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Nebula Courier",
+  "slug": "nebula-courier",
+  "shortDescription": "Deliver parcels between space stations before the jump gates close.",
+  "longDescription": "Tight schedules, fragile cargo and gates that will not wait. Upgrade your ship and learn the shortcuts the charts leave out.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Bright Wake Interactive",
+  "releaseDate": "2026-11-28",
+  "genres": [
+   "Action"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": 30,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/nebula-courier.jpg",
+  "demoNote": "Not yet licensed: hidden until 30 days after first start"
+ },
+ {
+  "title": "Hollow Circuit",
+  "slug": "hollow-circuit",
+  "shortDescription": "Night racing on a track that rewires itself each lap.",
+  "longDescription": "The circuit is alive. Barriers move, shortcuts open and close, and the best line is never the same twice.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Third Lantern Games",
+  "releaseDate": "2024-05-17",
+  "genres": [
+   "Racing"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/hollow-circuit.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Lantern Vale",
+  "slug": "lantern-vale",
+  "shortDescription": "Walk a valley where every lantern holds a memory.",
+  "longDescription": "Light a lantern and the valley shows you what happened there. A gentle mystery told through places, not cutscenes.",
+  "publisher": "Farshore Publishing",
+  "developer": "Greywether Games",
+  "releaseDate": "2023-10-06",
+  "genres": [
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/lantern-vale.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Paper Kingdoms",
+  "slug": "paper-kingdoms",
+  "shortDescription": "Fold, cut and conquer on a tabletop made of paper.",
+  "longDescription": "Armies are folded from card and castles pop up from the page. Simple to learn, sharp enough to lose friends over.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Fox and Ferry",
+  "releaseDate": "2022-03-11",
+  "genres": [
+   "Strategy"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/paper-kingdoms.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Grimwood Hollow",
+  "slug": "grimwood-hollow",
+  "shortDescription": "Something in the wood knows the way home. You do not.",
+  "longDescription": "Follow the trail markers before dark. The forest rearranges itself when you are not looking, and it is rarely kind about it.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Marrow Lane Games",
+  "releaseDate": "2024-10-25",
+  "genres": [
+   "Horror",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/grimwood-hollow.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Quiet Orbit",
+  "slug": "quiet-orbit",
+  "shortDescription": "Nudge satellites into perfect orbits with as little fuel as possible.",
+  "longDescription": "One burn, one arc, one clean orbit. A calm physics puzzler with a soundtrack made for late evenings.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Clearwater Forge",
+  "releaseDate": "2021-07-02",
+  "genres": [
+   "Puzzle",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/quiet-orbit.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Rustline",
+  "slug": "rustline",
+  "shortDescription": "Hold the last train line against scavengers from the wastes.",
+  "longDescription": "Ride the armored train, patch it between stations and keep the engine alive. Every carriage you lose stays lost.",
+  "publisher": "Signal Hill Games",
+  "developer": "Halfmoon Yard",
+  "releaseDate": "2023-02-24",
+  "genres": [
+   "Action",
+   "Shooter"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": {
+   "tierRank": 1,
+   "inDays": 5
+  },
+  "coverImage": "/covers/rustline.jpg",
+  "demoNote": "Tier drops to Essential in 5 days"
+ },
+ {
+  "title": "Cinder Crown",
+  "slug": "cinder-crown",
+  "shortDescription": "A kingdom of ash needs a ruler. The volcano has its own candidate.",
+  "longDescription": "Fight up the mountain through courts of fire. Every boss you spare joins your council, and every one you defeat is remembered.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Seventh Tide",
+  "releaseDate": "2026-08-14",
+  "genres": [
+   "RPG",
+   "Action"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": {
+   "tierRank": 2,
+   "inDays": 10
+  },
+  "coverImage": "/covers/cinder-crown.jpg",
+  "demoNote": "Tier drops to Premium in 10 days"
+ },
+ {
+  "title": "Sky Orchard",
+  "slug": "sky-orchard",
+  "shortDescription": "Grow fruit trees on islands in the clouds.",
+  "longDescription": "Plant, graft and trade across a sky full of small farms. Weather is your neighbor, and sometimes a difficult one.",
+  "publisher": "Northgate Interactive",
+  "developer": "Open Window Works",
+  "releaseDate": "2026-11-06",
+  "genres": [
+   "Adventure",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/sky-orchard.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Starlane Haulers",
+  "slug": "starlane-haulers",
+  "shortDescription": "Run a freight company along the busiest lanes in the galaxy.",
+  "longDescription": "Buy ships, win contracts and keep the lanes clear. A logistics game where one late delivery can sink a quarter.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Paper Anchor",
+  "releaseDate": "2026-11-13",
+  "genres": [
+   "Strategy",
+   "Simulation"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/starlane-haulers.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Vanta Rally",
+  "slug": "vanta-rally",
+  "shortDescription": "Rally through landscapes so dark you drive by sound.",
+  "longDescription": "Headlights reach a few meters. Your co-driver's voice and the growl of the surface are the rest of the map.",
+  "publisher": "Farshore Publishing",
+  "developer": "Mapleforge",
+  "releaseDate": "2026-10-30",
+  "genres": [
+   "Racing"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/vanta-rally.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Mossback",
+  "slug": "mossback",
+  "shortDescription": "An old tortoise carries a whole garden on its shell.",
+  "longDescription": "Tilt, grow and balance the garden as the tortoise walks. Short levels, soft colors and puzzles that reward a second look.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Northfield Assembly",
+  "releaseDate": "2026-12-01",
+  "genres": [
+   "Puzzle",
+   "Platformer"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/mossback.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Iron Litany",
+  "slug": "iron-litany",
+  "shortDescription": "Armored pilgrims fight their way up a cathedral the size of a city.",
+  "longDescription": "Every floor has its own order of knights and its own rules. Learn the rite, break it and climb.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Wren Harbor",
+  "releaseDate": "2026-12-01",
+  "genres": [
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/iron-litany.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Deep Signal",
+  "slug": "deep-signal",
+  "shortDescription": "A research station under the ice is still transmitting.",
+  "longDescription": "Follow the signal down. Read the logs, restore the power and decide how much of the truth you want to carry back up.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Sundial Assembly",
+  "releaseDate": "2022-09-16",
+  "genres": [
+   "Adventure",
+   "Horror"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 10,
+  "tierChange": null,
+  "coverImage": "/covers/deep-signal.jpg",
+  "demoNote": "Leaving soon"
+ },
+ {
+  "title": "Glasshouse Nine",
+  "slug": "glasshouse-nine",
+  "shortDescription": "Nine rooms of mirrors. One beam of light. No wrong answers, only long ones.",
+  "longDescription": "Rotate mirrors and prisms to carry a beam through nine connected rooms. Solutions overlap, so every fix can break another room.",
+  "publisher": "Signal Hill Games",
+  "developer": "Owlbridge Interactive",
+  "releaseDate": "2023-06-09",
+  "genres": [
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 12,
+  "tierChange": null,
+  "coverImage": "/covers/glasshouse-nine.jpg",
+  "demoNote": "Leaving soon"
+ },
+ {
+  "title": "Tidebreaker Atoll",
+  "slug": "tidebreaker-atoll",
+  "shortDescription": "Sail a ring of islands where the sea keeps the old gods' debts.",
+  "longDescription": "Build a crew, learn the tides and bargain with what lives below. A sea-faring adventure with turn-based battles on deck.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Quiet Anvil",
+  "releaseDate": "2024-01-19",
+  "genres": [
+   "RPG",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 13,
+  "tierChange": null,
+  "coverImage": "/covers/tidebreaker-atoll.jpg",
+  "demoNote": "Leaving soon"
+ },
+ {
+  "title": "Frost Harbor",
+  "slug": "frost-harbor",
+  "shortDescription": "Keep a frozen port open with icebreakers and careful planning.",
+  "longDescription": "Ships arrive on a schedule that does not care about the weather. Clear channels, stack cargo and keep the harbor moving.",
+  "publisher": "Northgate Interactive",
+  "developer": "Slate Meadow Games",
+  "releaseDate": "2023-12-08",
+  "genres": [
+   "Puzzle",
+   "Simulation"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/frost-harbor.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Coldwater Run",
+  "slug": "coldwater-run",
+  "shortDescription": "Downhill kayak racing through glacier meltwater.",
+  "longDescription": "Read the rapids, pick your gate and hold your line. Time trials and head-to-head runs on eight icy rivers.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Hightide Workshop",
+  "releaseDate": "2022-12-02",
+  "genres": [
+   "Racing",
+   "Sports"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/coldwater-run.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Ashen Relay",
+  "slug": "ashen-relay",
+  "shortDescription": "Carry the message through a city that fell yesterday.",
+  "longDescription": "Sprint between safe houses while the front line moves around you. Fast, tense missions where getting out matters more than winning.",
+  "publisher": "Farshore Publishing",
+  "developer": "Saltpan Studio",
+  "releaseDate": "2025-05-23",
+  "genres": [
+   "Shooter",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/ashen-relay.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Bramblegate",
+  "slug": "bramblegate",
+  "shortDescription": "A village behind a wall of thorns, and a hero who has to go out.",
+  "longDescription": "Classic turn-based questing with a small party and a big map. The thorns grow back, so plan your way home.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Pocket Comet Studio",
+  "releaseDate": "2021-11-12",
+  "genres": [
+   "RPG"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/bramblegate.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Copper Kite Squadron",
+  "slug": "copper-kite-squadron",
+  "shortDescription": "Dogfights in patched-up biplanes over a clockwork coast.",
+  "longDescription": "Easy to pick up arcade flying with missions that take five minutes and medals that take much longer.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Lamplighter Digital",
+  "releaseDate": "2020-08-21",
+  "genres": [
+   "Action",
+   "Shooter"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/copper-kite-squadron.jpg",
+  "demoNote": "Not available in EU"
+ },
+ {
+  "title": "Dune Sparrow",
+  "slug": "dune-sparrow",
+  "shortDescription": "Glide a tiny bird across ruins swallowed by sand.",
+  "longDescription": "Ride thermals, dive through arches and wake the old machines. A flowing platformer that rarely makes you stop.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Little Furnace",
+  "releaseDate": "2022-05-27",
+  "genres": [
+   "Platformer",
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/dune-sparrow.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Echo Foundry",
+  "slug": "echo-foundry",
+  "shortDescription": "Record your own moves and work alongside your echoes.",
+  "longDescription": "Each run leaves an echo that repeats what you did. Stack three of you to open a door one of you never could.",
+  "publisher": "Signal Hill Games",
+  "developer": "Thistle Yard",
+  "releaseDate": "2024-08-02",
+  "genres": [
+   "Puzzle",
+   "Platformer"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/echo-foundry.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Fallow Kings",
+  "slug": "fallow-kings",
+  "shortDescription": "Rule a farming kingdom where the seasons vote.",
+  "longDescription": "Harvests set your power and winters test it. Balance granaries, festivals and neighbors who watch your fields closely.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Low Ceiling Collective",
+  "releaseDate": "2023-04-14",
+  "genres": [
+   "Strategy",
+   "Simulation"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/fallow-kings.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Gloamwater",
+  "slug": "gloamwater",
+  "shortDescription": "A flooded town, a rowing boat and something following your wake.",
+  "longDescription": "Row street by street through a drowned town at dusk. The quieter you are, the longer you last.",
+  "publisher": "Northgate Interactive",
+  "developer": "Kettle Black Software",
+  "releaseDate": "2025-10-17",
+  "genres": [
+   "Horror"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/gloamwater.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Harrow Peak Rescue",
+  "slug": "harrow-peak-rescue",
+  "shortDescription": "Run a mountain rescue team through a brutal winter season.",
+  "longDescription": "Plan routes, read the snowpack and bring everyone down. Calm decisions under pressure are the whole game.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Stonecrop Interactive",
+  "releaseDate": "2021-01-29",
+  "genres": [
+   "Simulation",
+   "Sports"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/harrow-peak-rescue.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Inkfall",
+  "slug": "inkfall",
+  "shortDescription": "Every wall is a page and you are the only ink left.",
+  "longDescription": "Splash, dash and draw your own platforms across a sketchbook world that is being erased behind you.",
+  "publisher": "Farshore Publishing",
+  "developer": "Old Mill Software",
+  "releaseDate": "2020-03-06",
+  "genres": [
+   "Platformer",
+   "Action"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": -30,
+  "tierChange": null,
+  "coverImage": "/covers/inkfall.jpg",
+  "demoNote": "License ended 30 days ago: hidden; shows as unavailable in play history"
+ },
+ {
+  "title": "Jade Meridian",
+  "slug": "jade-meridian",
+  "shortDescription": "Six rival trading houses and one road through the mountains.",
+  "longDescription": "A tactical RPG about caravans, contracts and the people who guard them. Battles are short; the consequences are not.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Tin Sparrow Works",
+  "releaseDate": "2026-05-08",
+  "genres": [
+   "RPG",
+   "Strategy"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/jade-meridian.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Kestrel Division",
+  "slug": "kestrel-division",
+  "shortDescription": "Lead a four-pilot wing through a campaign that remembers every loss.",
+  "longDescription": "Squad tactics in the air. Pilots gain skills and scars, and the roster you finish with is the story.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Bramble & Byte",
+  "releaseDate": "2026-04-17",
+  "genres": [
+   "Shooter",
+   "Strategy"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/kestrel-division.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Lowlight Courier",
+  "slug": "lowlight-courier",
+  "shortDescription": "Deliver across a city that only wakes after midnight.",
+  "longDescription": "Motorbike runs through wet streets, with routes you choose and shortcuts you earn. Arrive late and the client remembers.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Copperleaf Studio",
+  "releaseDate": "2024-11-15",
+  "genres": [
+   "Racing",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/lowlight-courier.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Marrowfield",
+  "slug": "marrowfield",
+  "shortDescription": "Farm by day. Board the windows by dusk.",
+  "longDescription": "Plant enough to eat and build enough to last the night. Each season the things in the corn learn something new.",
+  "publisher": "Signal Hill Games",
+  "developer": "Bluecoat Studio",
+  "releaseDate": "2023-10-27",
+  "genres": [
+   "Horror",
+   "Strategy"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/marrowfield.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Northlight Expedition",
+  "slug": "northlight-expedition",
+  "shortDescription": "Cross the ice to the pole before the sun goes for the winter.",
+  "longDescription": "Pack the sledges, choose your team and read the sky. A survival journey where turning back is always an option.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Third Lantern Games",
+  "releaseDate": "2022-02-18",
+  "genres": [
+   "Adventure",
+   "Simulation"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/northlight-expedition.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Obsidian Choir",
+  "slug": "obsidian-choir",
+  "shortDescription": "An abbey of black glass sings to those who should not listen.",
+  "longDescription": "Explore a monastery where each chapel changes your party. Gain power from the choir, and lose a little of yourself each time.",
+  "publisher": "Northgate Interactive",
+  "developer": "Greywether Games",
+  "releaseDate": "2025-09-05",
+  "genres": [
+   "RPG",
+   "Horror"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/obsidian-choir.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Parcel and Plume",
+  "slug": "parcel-and-plume",
+  "shortDescription": "Sort the mail for a town of very particular birds.",
+  "longDescription": "Stamp, weigh and route parcels before the evening flight. A cheerful sorting puzzle that gets fast without getting mean.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Fox and Ferry",
+  "releaseDate": "2021-06-11",
+  "genres": [
+   "Puzzle",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/parcel-and-plume.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Quarry Nine",
+  "slug": "quarry-nine",
+  "shortDescription": "The mining colony stopped answering. Your squad is the reply.",
+  "longDescription": "Co-op style missions through tunnels that shift with every blast. Bring light, bring ammunition and watch the ceiling.",
+  "publisher": "Farshore Publishing",
+  "developer": "Marrow Lane Games",
+  "releaseDate": "2022-10-14",
+  "genres": [
+   "Shooter"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/quarry-nine.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Redwater Circuit",
+  "slug": "redwater-circuit",
+  "shortDescription": "Powerboat racing on rivers the color of rust.",
+  "longDescription": "Twelve circuits, real wakes and rivals who hold a grudge between seasons. Trim the hull and find the fast water.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Clearwater Forge",
+  "releaseDate": "2025-03-21",
+  "genres": [
+   "Racing",
+   "Sports"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/redwater-circuit.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Saltglass",
+  "slug": "saltglass",
+  "shortDescription": "Walk a dry seabed and read the story left in the salt.",
+  "longDescription": "A short, strange walking adventure. Ships sit where the water left them, and every one has a puzzle in its hold.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Halfmoon Yard",
+  "releaseDate": "2020-10-09",
+  "genres": [
+   "Adventure",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 4,
+  "tierChange": null,
+  "coverImage": "/covers/saltglass.jpg",
+  "demoNote": "Leaving soon"
+ },
+ {
+  "title": "Thornwake",
+  "slug": "thornwake",
+  "shortDescription": "The forest is waking angry and you are holding the axe.",
+  "longDescription": "Fast action combat against living wood. Burn nothing you might need later; the forest keeps score.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Seventh Tide",
+  "releaseDate": "2024-03-29",
+  "genres": [
+   "Action",
+   "RPG"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/thornwake.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Umbral Tide",
+  "slug": "umbral-tide",
+  "shortDescription": "When the dark tide comes in, the island changes hands.",
+  "longDescription": "By day you fortify. By night the tide brings them ashore. Hold the lighthouse until the season ends.",
+  "publisher": "Signal Hill Games",
+  "developer": "Open Window Works",
+  "releaseDate": "2026-02-20",
+  "genres": [
+   "Horror",
+   "Action"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/umbral-tide.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Vellum Thieves",
+  "slug": "vellum-thieves",
+  "shortDescription": "Plan the perfect library heist, one quiet turn at a time.",
+  "longDescription": "A stealth tactics game set among shelves and scholars. Every guard has a habit, and every habit is a door.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Paper Anchor",
+  "releaseDate": "2021-09-03",
+  "genres": [
+   "Strategy",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/vellum-thieves.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Wildermark",
+  "slug": "wildermark",
+  "shortDescription": "An open frontier, a blank map and a horse with opinions.",
+  "longDescription": "Ride out, make camp and decide what kind of stranger you are. Towns remember, and the map fills in as you go.",
+  "publisher": "Northgate Interactive",
+  "developer": "Mapleforge",
+  "releaseDate": "2023-08-18",
+  "genres": [
+   "RPG",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/wildermark.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Yarrow and Bone",
+  "slug": "yarrow-and-bone",
+  "shortDescription": "Brew remedies for a village that is hiding something.",
+  "longDescription": "You are the new apothecary. Mix cures, listen at the counter and work out why nobody goes near the well.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Northfield Assembly",
+  "releaseDate": "2022-10-28",
+  "genres": [
+   "Horror",
+   "Puzzle"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/yarrow-and-bone.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Zephyr Line",
+  "slug": "zephyr-line",
+  "shortDescription": "Build an airship route network across a continent of islands.",
+  "longDescription": "Lay routes, set fares and keep the fleet in the air. A relaxed management game with weather that keeps you honest.",
+  "publisher": "Farshore Publishing",
+  "developer": "Wren Harbor",
+  "releaseDate": "2020-06-19",
+  "genres": [
+   "Simulation",
+   "Strategy"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/zephyr-line.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Anvil Coast",
+  "slug": "anvil-coast",
+  "shortDescription": "Forge weapons for both sides and try to stay neutral.",
+  "longDescription": "Run a coastal smithy during a long war. Who you supply decides which flags fly over the harbor next year.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Sundial Assembly",
+  "releaseDate": "2025-01-31",
+  "genres": [
+   "Strategy",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/anvil-coast.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Bellwether Down",
+  "slug": "bellwether-down",
+  "shortDescription": "Guide one stubborn sheep across a country in the fog.",
+  "longDescription": "A comic road trip with puzzles. Bridges are out, gates are locked and the sheep has ideas of its own.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Owlbridge Interactive",
+  "releaseDate": "2024-04-26",
+  "genres": [
+   "Adventure",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/bellwether-down.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Cradle of Static",
+  "slug": "cradle-of-static",
+  "shortDescription": "The colony ship woke you early. It did not wake you alone.",
+  "longDescription": "Corridor by corridor, restore the ship and learn what the crew did. Ammunition is scarce; information is scarcer.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Quiet Anvil",
+  "releaseDate": "2026-06-26",
+  "genres": [
+   "Shooter",
+   "Horror"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/cradle-of-static.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Driftwood Parliament",
+  "slug": "driftwood-parliament",
+  "shortDescription": "Govern a raft city where every plank gets a vote.",
+  "longDescription": "Pass laws, trade with passing ships and keep the rafts lashed together. Politics is easier when the floor does not move.",
+  "publisher": "Signal Hill Games",
+  "developer": "Slate Meadow Games",
+  "releaseDate": "2021-04-23",
+  "genres": [
+   "Strategy"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/driftwood-parliament.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Ember and Oar",
+  "slug": "ember-and-oar",
+  "shortDescription": "Row a fire boat down a canyon river in the longest race on record.",
+  "longDescription": "Stage racing by rowing boat with a crew you train yourself. Rest, repairs and rivalry between every leg.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Hightide Workshop",
+  "releaseDate": "2022-07-15",
+  "genres": [
+   "Sports",
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/ember-and-oar.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Fenwright",
+  "slug": "fenwright",
+  "shortDescription": "A marsh witch for hire in a country that fears the water.",
+  "longDescription": "Take contracts, brew charms and choose which monsters deserve the name. Small stories that add up to a big one.",
+  "publisher": "Northgate Interactive",
+  "developer": "Saltpan Studio",
+  "releaseDate": "2024-06-21",
+  "genres": [
+   "RPG"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/fenwright.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Gilded Pursuit",
+  "slug": "gilded-pursuit",
+  "shortDescription": "Vintage grand-prix cars, mountain passes and a prize nobody admits exists.",
+  "longDescription": "A racing adventure across one long road trip. Tune by hand, sleep in barns and never trust the car in second place.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Pocket Comet Studio",
+  "releaseDate": "2026-09-25",
+  "genres": [
+   "Racing",
+   "Action"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/gilded-pursuit.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Hearthless",
+  "slug": "hearthless",
+  "shortDescription": "The house is warm. Every room except the one you are in.",
+  "longDescription": "Explore a winter manor by the light of one stove you must carry with you. Leave it behind and the cold comes in.",
+  "publisher": "Farshore Publishing",
+  "developer": "Lamplighter Digital",
+  "releaseDate": "2025-12-19",
+  "genres": [
+   "Horror",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/hearthless.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Ironbark Derby",
+  "slug": "ironbark-derby",
+  "shortDescription": "Log-rolling, axe-throwing and the wildest sled race in the north.",
+  "longDescription": "A lumber festival in eight events. Play a quick round or a full season with a team of unlikely champions.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Little Furnace",
+  "releaseDate": "2023-03-03",
+  "genres": [
+   "Sports",
+   "Racing"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/ironbark-derby.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Jetsam Kings",
+  "slug": "jetsam-kings",
+  "shortDescription": "Build a fortress from whatever the sea throws at you.",
+  "longDescription": "Grab crates, planks and the occasional piano, then defend the pile against rival crews. Chaotic and quick.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Thistle Yard",
+  "releaseDate": "2020-11-27",
+  "genres": [
+   "Action",
+   "Platformer"
+  ],
+  "tierRank": 1,
+  "status": "ARCHIVED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/jetsam-kings.jpg",
+  "demoNote": "ARCHIVED: hidden from the catalog"
+ },
+ {
+  "title": "Kiln Street",
+  "slug": "kiln-street",
+  "shortDescription": "Run the busiest pottery on a street that never sleeps.",
+  "longDescription": "Throw, glaze and fire to order. A cozy shop sim where a steady hand matters more than a fast one.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Low Ceiling Collective",
+  "releaseDate": "2021-12-10",
+  "genres": [
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/kiln-street.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Lumen Trials",
+  "slug": "lumen-trials",
+  "shortDescription": "Carry a single light through a temple built to put it out.",
+  "longDescription": "Every chamber has wind, water or shadow waiting. Shield the flame, time the jump and keep going.",
+  "publisher": "Signal Hill Games",
+  "developer": "Kettle Black Software",
+  "releaseDate": "2025-07-11",
+  "genres": [
+   "Puzzle",
+   "Platformer"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/lumen-trials.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Midwinter Post",
+  "slug": "midwinter-post",
+  "shortDescription": "Deliver the mail by sled before the pass closes for the year.",
+  "longDescription": "Choose your route, pack your sled and look after the dogs. Every letter you carry has a short story attached.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Stonecrop Interactive",
+  "releaseDate": "2022-12-16",
+  "genres": [
+   "Simulation",
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/midwinter-post.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Nightjar Protocol",
+  "slug": "nightjar-protocol",
+  "shortDescription": "A stealth unit that officially does not exist, in a war that officially ended.",
+  "longDescription": "Plan in daylight, move at night. Squad stealth with real consequences for every alarm you trip.",
+  "publisher": "Northgate Interactive",
+  "developer": "Old Mill Software",
+  "releaseDate": "2026-03-13",
+  "genres": [
+   "Shooter",
+   "Strategy"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/nightjar-protocol.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Orchard Thief",
+  "slug": "orchard-thief",
+  "shortDescription": "Steal the golden pear from the most over-guarded garden in the kingdom.",
+  "longDescription": "Bounce on hedges, dodge gardeners and never touch the lawn. A bright, tricky platformer with a level editor.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Tin Sparrow Works",
+  "releaseDate": "2020-09-18",
+  "genres": [
+   "Platformer"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/orchard-thief.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Pale Meridian",
+  "slug": "pale-meridian",
+  "shortDescription": "An expedition to the edge of the map, where the compass gives up.",
+  "longDescription": "Lead scholars and sailors past the last chart. Supplies, morale and curiosity are all resources, and all run out.",
+  "publisher": "Farshore Publishing",
+  "developer": "Bramble & Byte",
+  "releaseDate": "2025-11-07",
+  "genres": [
+   "Adventure",
+   "RPG"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/pale-meridian.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Quillfall",
+  "slug": "quillfall",
+  "shortDescription": "Write the spell correctly or it writes you.",
+  "longDescription": "A word-building RPG. Spells are sentences, enemies exploit bad grammar, and the final boss is an editor.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Copperleaf Studio",
+  "releaseDate": "2023-05-26",
+  "genres": [
+   "RPG",
+   "Puzzle"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/quillfall.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Riftwater Angler",
+  "slug": "riftwater-angler",
+  "shortDescription": "Fishing, but the lake goes down further than it should.",
+  "longDescription": "Relaxed casting on the surface, stranger catches below. Upgrade your line and decide how deep is deep enough.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Bluecoat Studio",
+  "releaseDate": "2024-07-12",
+  "genres": [
+   "Sports",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/riftwater-angler.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Scarlet Viaduct",
+  "slug": "scarlet-viaduct",
+  "shortDescription": "A runaway train, a bridge two miles long and no brakes.",
+  "longDescription": "Fight carriage to carriage toward the engine. Each run changes the passengers, the cargo and who is on your side.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Third Lantern Games",
+  "releaseDate": "2024-09-13",
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/scarlet-viaduct.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Tallow and Tin",
+  "slug": "tallow-and-tin",
+  "shortDescription": "Keep a mining town lit, fed and just about solvent.",
+  "longDescription": "Candles and canned food are your whole economy. Set prices, sink shafts and survive the company inspector.",
+  "publisher": "Signal Hill Games",
+  "developer": "Greywether Games",
+  "releaseDate": "2021-03-19",
+  "genres": [
+   "Strategy",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/tallow-and-tin.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Undertow Saints",
+  "slug": "undertow-saints",
+  "shortDescription": "Divers who guard a sunken city from the things that want it back.",
+  "longDescription": "Underwater action with a crew of specialists. Air is your timer, and the city gets deeper every mission.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Fox and Ferry",
+  "releaseDate": "2026-01-23",
+  "genres": [
+   "Action",
+   "RPG"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/undertow-saints.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Verdant Engine",
+  "slug": "verdant-engine",
+  "shortDescription": "Design a machine that grows itself.",
+  "longDescription": "Connect roots, pipes and gears into a living factory. An automation game where the parts sometimes have other plans.",
+  "publisher": "Northgate Interactive",
+  "developer": "Marrow Lane Games",
+  "releaseDate": "2025-06-06",
+  "genres": [
+   "Simulation",
+   "Puzzle"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/verdant-engine.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Whitecap Syndicate",
+  "slug": "whitecap-syndicate",
+  "shortDescription": "Smuggle, bribe and outsail the navy across a stormy trade sea.",
+  "longDescription": "Build a fleet nobody can prove is yours. Real-time sailing, slow-burning strategy and a lot of plausible deniability.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Clearwater Forge",
+  "releaseDate": "2023-11-17",
+  "genres": [
+   "Strategy",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/whitecap-syndicate.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Yonder Station",
+  "slug": "yonder-station",
+  "shortDescription": "Run a railway station at the very end of the line.",
+  "longDescription": "Sell tickets, fix the clock and get to know the regulars. A slow, warm game about a place people pass through.",
+  "publisher": "Farshore Publishing",
+  "developer": "Halfmoon Yard",
+  "releaseDate": "2024-02-09",
+  "genres": [
+   "Simulation",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/yonder-station.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Zinc Harbor Heist",
+  "slug": "zinc-harbor-heist",
+  "shortDescription": "One night, one vault and a crew that does not get on.",
+  "longDescription": "Plan each role's route on a shared timeline, then press play and watch it go wrong in new ways.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Seventh Tide",
+  "releaseDate": "2022-06-24",
+  "genres": [
+   "Strategy",
+   "Puzzle"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/zinc-harbor-heist.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Aster Hollow",
+  "slug": "aster-hollow",
+  "shortDescription": "A village on a comet, and a festival that must happen before it melts.",
+  "longDescription": "Meet the neighbors, gather what the festival needs and watch the tail grow longer every evening.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Open Window Works",
+  "releaseDate": "2020-05-08",
+  "genres": [
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/aster-hollow.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Blackbriar Run",
+  "slug": "blackbriar-run",
+  "shortDescription": "A night race through a forest that wants the trophy for itself.",
+  "longDescription": "Twelve stages, one headlight and roots across the road. Finish first, or at least finish.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Paper Anchor",
+  "releaseDate": "2025-10-31",
+  "genres": [
+   "Racing",
+   "Horror"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/blackbriar-run.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Cobalt Reprise",
+  "slug": "cobalt-reprise",
+  "shortDescription": "An old war machine wakes up with one mission left in memory.",
+  "longDescription": "Pilot a rebuilt walker through a campaign of loud, short battles. Upgrades are salvage, and salvage is everywhere.",
+  "publisher": "Signal Hill Games",
+  "developer": "Mapleforge",
+  "releaseDate": "2023-07-07",
+  "genres": [
+   "Shooter",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/cobalt-reprise.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Dawnforge Trials",
+  "slug": "dawnforge-trials",
+  "shortDescription": "Arena sport with hammers, shields and a very large ball.",
+  "longDescription": "Three-a-side matches that last four minutes. Easy rules, deep teamwork and a league that runs all season.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Northfield Assembly",
+  "releaseDate": "2024-12-06",
+  "genres": [
+   "Sports",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/dawnforge-trials.jpg",
+  "demoNote": "Not available in US"
+ },
+ {
+  "title": "Eidolon Post",
+  "slug": "eidolon-post",
+  "shortDescription": "Night shift at a post office that delivers to the dead.",
+  "longDescription": "Sort the letters, mind the rules on the wall and do not read the ones addressed to you.",
+  "publisher": "Northgate Interactive",
+  "developer": "Wren Harbor",
+  "releaseDate": "2026-10-16",
+  "genres": [
+   "Horror",
+   "Simulation"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": 21,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/eidolon-post.jpg",
+  "demoNote": "Coming soon: hidden for 21 days"
+ },
+ {
+  "title": "Farthing Lane",
+  "slug": "farthing-lane",
+  "shortDescription": "Open a shop on a street where every neighbor is a rival and a friend.",
+  "longDescription": "Stock shelves, set prices and trade favors. A gentle business sim that fits in a lunch break.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Sundial Assembly",
+  "releaseDate": "2021-08-13",
+  "genres": [
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/farthing-lane.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Gravel Saints",
+  "slug": "gravel-saints",
+  "shortDescription": "Gravel cycling across three countries and one very bad weather front.",
+  "longDescription": "Manage effort, pick your line and fix your own punctures. Long-distance racing with real tactics.",
+  "publisher": "Farshore Publishing",
+  "developer": "Owlbridge Interactive",
+  "releaseDate": "2022-04-01",
+  "genres": [
+   "Racing",
+   "Sports"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/gravel-saints.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Hollowpoint Meridian",
+  "slug": "hollowpoint-meridian",
+  "shortDescription": "Two snipers, one valley and a ceasefire that ends at noon.",
+  "longDescription": "A slow, precise shooter about patience, wind and nerve. Every mission is a single decision you prepare for an hour.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Quiet Anvil",
+  "releaseDate": "2026-07-31",
+  "genres": [
+   "Shooter"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/hollowpoint-meridian.jpg",
+  "demoNote": "US only"
+ },
+ {
+  "title": "Isle of Small Storms",
+  "slug": "isle-of-small-storms",
+  "shortDescription": "Collect weather in jars and return it to where it belongs.",
+  "longDescription": "Each jar holds a tiny storm with its own temper. Match them to the right island and the map comes back to life.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Slate Meadow Games",
+  "releaseDate": "2023-01-20",
+  "genres": [
+   "Adventure",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/isle-of-small-storms.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Juniper Assembly",
+  "slug": "juniper-assembly",
+  "shortDescription": "A council of forest spirits, and you hold the deciding vote.",
+  "longDescription": "Negotiate between spirits with long memories. Tactical battles happen only when talks fail, and they often do.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Hightide Workshop",
+  "releaseDate": "2025-04-25",
+  "genres": [
+   "Strategy",
+   "RPG"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/juniper-assembly.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Kelpie Cup",
+  "slug": "kelpie-cup",
+  "shortDescription": "Water polo, but everyone is riding something with opinions.",
+  "longDescription": "Fast, silly team sport with river horses that do not always go where you point them. Great with friends.",
+  "publisher": "Signal Hill Games",
+  "developer": "Saltpan Studio",
+  "releaseDate": "2020-07-24",
+  "genres": [
+   "Sports"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/kelpie-cup.jpg",
+  "demoNote": "Not available in US"
+ },
+ {
+  "title": "Longshadow Depot",
+  "slug": "longshadow-depot",
+  "shortDescription": "Clear a rail depot where the shadows arrive before the trains.",
+  "longDescription": "Light is your ammunition. Keep the lamps burning and push the dark back one platform at a time.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Pocket Comet Studio",
+  "releaseDate": "2024-10-04",
+  "genres": [
+   "Shooter",
+   "Horror"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/longshadow-depot.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Mirebloom",
+  "slug": "mirebloom",
+  "shortDescription": "Hop across a swamp that flowers wherever you land.",
+  "longDescription": "Every jump leaves a bloom you can use on the way back. A platformer about making your own path, literally.",
+  "publisher": "Northgate Interactive",
+  "developer": "Lamplighter Digital",
+  "releaseDate": "2025-08-08",
+  "genres": [
+   "Platformer",
+   "Adventure"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/mirebloom.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Nettle and Crown",
+  "slug": "nettle-and-crown",
+  "shortDescription": "Raise a hedge-knight from nothing to a seat at the table.",
+  "longDescription": "Tournaments, land disputes and bad harvests. A slow-burn RPG where reputation is the stat that matters.",
+  "publisher": "Harbor Row Publishing",
+  "developer": "Little Furnace",
+  "releaseDate": "2022-11-11",
+  "genres": [
+   "RPG",
+   "Strategy"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/nettle-and-crown.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Outrigger Nine",
+  "slug": "outrigger-nine",
+  "shortDescription": "Island-hopping canoe races across a warm, wide sea.",
+  "longDescription": "Read the swell, trim the sail and learn each island's shortcut. Bright, breezy racing with a long career mode.",
+  "publisher": "Farshore Publishing",
+  "developer": "Thistle Yard",
+  "releaseDate": "2021-05-14",
+  "genres": [
+   "Racing",
+   "Adventure"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/outrigger-nine.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Pinion",
+  "slug": "pinion",
+  "shortDescription": "One wing, a lot of wind and a very tall clock tower.",
+  "longDescription": "Climb a tower of moving gears with a glider that only turns left. Short, clever and harder than it looks.",
+  "publisher": "Pinewood Arcade",
+  "developer": "Low Ceiling Collective",
+  "releaseDate": "2020-02-14",
+  "genres": [
+   "Platformer",
+   "Puzzle"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/pinion.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Questing Hours",
+  "slug": "questing-hours",
+  "shortDescription": "An adventurer's guild, run from behind the front desk.",
+  "longDescription": "Hire heroes, read contracts and send the right party out. You never swing a sword, and it is still your fault.",
+  "publisher": "GameFlix Sample Publishing",
+  "developer": "Kettle Black Software",
+  "releaseDate": "2021-10-22",
+  "genres": [
+   "RPG",
+   "Simulation"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/questing-hours.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Roanmoor Stakes",
+  "slug": "roanmoor-stakes",
+  "shortDescription": "Train, breed and race horses across a windswept moor.",
+  "longDescription": "Manage a stable through ten seasons. The moor is hard on legs, and the best trainers know when not to run.",
+  "publisher": "Bright Ledger Media",
+  "developer": "Stonecrop Interactive",
+  "releaseDate": "2023-09-01",
+  "genres": [
+   "Sports",
+   "Strategy"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/roanmoor-stakes.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Sable Run",
+  "slug": "sable-run",
+  "shortDescription": "A fox, a stolen star and every guard dog in the city.",
+  "longDescription": "Rooftop platforming at full speed. Chain wall-runs and slides to keep the star's light from fading.",
+  "publisher": "Signal Hill Games",
+  "developer": "Old Mill Software",
+  "releaseDate": "2024-05-31",
+  "genres": [
+   "Platformer",
+   "Action"
+  ],
+  "tierRank": 2,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/sable-run.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Tinderbox Tactics",
+  "slug": "tinderbox-tactics",
+  "shortDescription": "Small squads, small maps and fires that spread on their own.",
+  "longDescription": "Turn-based battles where the terrain burns. Use it, avoid it or put it out; the wind decides the rest.",
+  "publisher": "Kiln & Kettle Games",
+  "developer": "Tin Sparrow Works",
+  "releaseDate": "2022-08-05",
+  "genres": [
+   "Strategy"
+  ],
+  "tierRank": 1,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": -365,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/tinderbox-tactics.jpg",
+  "demoNote": ""
+ },
+ {
+  "title": "Vesper Atlas",
+  "slug": "vesper-atlas",
+  "shortDescription": "Chart the constellations of a sky that rearranges itself each night.",
+  "longDescription": "Travel with an astronomer and her stubborn apprentice. The stars you name become the roads you can take.",
+  "publisher": "Northgate Interactive",
+  "developer": "Bramble & Byte",
+  "releaseDate": "2026-11-20",
+  "genres": [
+   "Adventure",
+   "RPG"
+  ],
+  "tierRank": 3,
+  "status": "PUBLISHED",
+  "permittedRegions": [
+   "US",
+   "EU",
+   "UK"
+  ],
+  "licenseStartOffsetDays": 14,
+  "licenseEndOffsetDays": 1095,
+  "tierChange": null,
+  "coverImage": "/covers/vesper-atlas.jpg",
+  "demoNote": "Coming soon: hidden for 14 days"
+ }
+]

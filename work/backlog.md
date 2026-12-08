@@ -36,5 +36,13 @@ numbers below point into it.
 | 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | done |
 | 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | done |
 | 29 | 29-follow-ups | Debra's follow-ups: `user_id` indexes and a new load check, the jobs switch in Compose, per-word search matching | 6.4, 9.3, 3.6 | 28 | done |
+| 30 | 30-design-foundation | Self-hosted Bootstrap and fonts, the dark GameFlix theme, new top bar and footer, screenshots script | DESIGN.md | all of 01 to 29 that are done | queued |
+| 31 | 31-catalog-data | 100 games and 11 genres seeded from a data file; home-page rows endpoint | DESIGN.md | 30 | queued |
+| 32 | 32-cover-art | Cover import script, covers served from the app, generated fallback covers | DESIGN.md | 31 | queued |
+| 33 | 33-catalog-page | The catalog page: hero, chips, rows, cover cards, paged grid | DESIGN.md | 32 | queued |
+| 34 | 34-access-explain | An endpoint that explains the access decision without starting a session | DESIGN.md | 30 | queued |
+| 35 | 35-game-page | The game page with the action panel and "Your access" checklist | DESIGN.md | 33, 34 | queued |
+| 36 | 36-account-and-plans | Plans, checkout, account, profiles, favorites, history and play pages | DESIGN.md | 33 | queued |
+| 37 | 37-admin-and-polish | Administrator pages, remaining forms and error pages, consistency pass, documents | DESIGN.md | 35, 36 | queued |
 
 Run 28 starts when every other run is done or blocked, and documents what was actually built.

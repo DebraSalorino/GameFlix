@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameFlix game page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#C9CFDA}a:hover{color:#FFFFFF}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #B4A7FF;outline-offset:3px}
+.card .art{transition:transform .15s ease,box-shadow .15s ease}
+.card:hover .art{transform:translateY(-4px);box-shadow:0 0 0 2px #B4A7FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0B0D12; color: #F2F4F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<header style="border-bottom: 1px solid #1E2430">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<a href="Main.dc.html" style="font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none">GAME<span style="color: #F4511E">FLIX</span></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-weight: 500; flex: 1 1 auto">
+<a href="Main.dc.html" style="color: #FFFFFF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid {{accent}}">Browse</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">Favorites</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">History</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">Plans</a>
+</nav>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{true}}">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #F2F4F8; padding: 4px 0">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #2F7F86; display: flex; align-items: center; justify-content: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700">D</span>
+<span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-weight: 600">Debra</span><span style="font-size: 13px; color: #9AA3B2">{{planLabel}}</span></span>
+</a>
+</sc-if>
+<sc-if value="{{isVisitor}}" hint-placeholder-val="{{false}}">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid #3A4354; color: #F2F4F8; font-weight: 600; text-decoration: none">Sign in</a>
+</sc-if>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 24px 40px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<nav aria-label="Breadcrumb" style="color: #9AA3B2; font-size: 14px"><a href="Main.dc.html">Browse</a> / <a href="Main.dc.html">Action</a> / <span style="color: #F2F4F8">Ember Wastes Run</span></nav>
+
+<section style="display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: stretch">
+<div style="flex: 3 1 520px; min-width: 0; position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #2A1320">
+<svg role="img" aria-label="Key art: a low sun over red dunes with a lone rig on the ridge" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<rect width="640" height="360" fill="#2A1320"></rect>
+<circle cx="440" cy="160" r="110" fill="#FF7A3D"></circle>
+<circle cx="440" cy="160" r="76" fill="#FFB547"></circle>
+<polygon points="0,250 180,170 330,246 470,190 640,256 640,360 0,360" fill="#C4452D"></polygon>
+<polygon points="0,300 140,246 300,300 460,256 640,310 640,360 0,360" fill="#7A2A2A"></polygon>
+<polygon points="0,340 200,300 400,345 640,326 640,360 0,360" fill="#1A0D16"></polygon>
+<polygon points="296,244 318,228 344,228 356,244" fill="#1A0D16"></polygon>
+<circle cx="308" cy="246" r="7" fill="#1A0D16"></circle><circle cx="344" cy="246" r="7" fill="#1A0D16"></circle>
+</svg>
+</div>
+
+<div style="flex: 2 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B0D12; background: #FFB547; border-radius: 6px; padding: 4px 10px">Leaving Dec 21</span>
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #C9CFDA; border: 1px solid #3A4354; border-radius: 6px; padding: 3px 10px">Premium</span>
+</div>
+<h1 style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 52px; line-height: 1.02; text-transform: uppercase">Ember Wastes Run</h1>
+<p style="margin: 0; color: #9AA3B2; font-weight: 500">Action · Roguelike · 2024 · Kiln &amp; Kettle Games</p>
+
+<div style="background: #151922; border: 1px solid #1E2430; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{isIncluded}}" hint-placeholder-val="{{true}}">
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FE0C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"></path></svg>Included in your Premium plan</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Game.dc.html" style="flex: 1 1 180px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 10px; background: {{accent}}; color: #0B0D12; font-weight: 600; font-size: 17px; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#0B0D12"><path d="M6 4l14 8-14 8z"></path></svg>Play now</a>
+<button type="button" aria-label="Add to favorites" style="width: 52px; height: 52px; border-radius: 10px; border: 1px solid #3A4354; background: transparent; color: #F2F4F8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"></path></svg></button>
+</div>
+<p style="margin: 0; color: #9AA3B2; font-size: 14px">Playing as Debra. 1 of 2 sessions in use on this account.</p>
+</sc-if>
+<sc-if value="{{isUpgrade}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0; font-weight: 600; font-size: 17px">This game is included with Premium. Upgrade to play.</p>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 10px; background: {{accent}}; color: #0B0D12; font-weight: 600; font-size: 17px; text-decoration: none">Upgrade to Premium</a>
+<p style="margin: 0; color: #9AA3B2; font-size: 14px">You pay $2.42 today for the rest of this billing period, then $14.99 a month.</p>
+</sc-if>
+<sc-if value="{{isVisitor}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0; font-weight: 600; font-size: 17px">Included with Premium and Ultimate</p>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 10px; background: {{accent}}; color: #0B0D12; font-weight: 600; font-size: 17px; text-decoration: none">Create an account to play</a>
+<p style="margin: 0; color: #9AA3B2; font-size: 14px">Plans start at $9.99 a month. <a href="Main.dc.html">Compare plans</a></p>
+</sc-if>
+</div>
+
+<p style="margin: 0; display: flex; gap: 10px; color: #FFB547; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Leaves GameFlix on December 21, 2026. Your play history keeps it after that.</p>
+</div>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 32px 40px">
+<div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 26px">About this game</h2>
+<p style="margin: 0; color: #C9CFDA; font-size: 17px; max-width: 68ch">Outrun the firestorm across a desert that redraws itself every night. Scavenge parts from wrecks, bolt them onto your rig and decide which roads are worth the fuel. Every run ends in the dunes; the only question is how far you got.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 24px">
+<div><dt style="color: #9AA3B2; font-size: 14px">Publisher</dt><dd style="margin: 2px 0 0; font-weight: 500">Kiln &amp; Kettle Games</dd></div>
+<div><dt style="color: #9AA3B2; font-size: 14px">Developer</dt><dd style="margin: 2px 0 0; font-weight: 500">Saltpan Studio</dd></div>
+<div><dt style="color: #9AA3B2; font-size: 14px">Released</dt><dd style="margin: 2px 0 0; font-weight: 500">March 14, 2024</dd></div>
+<div><dt style="color: #9AA3B2; font-size: 14px">Genres</dt><dd style="margin: 2px 0 0; font-weight: 500">Action, Roguelike</dd></div>
+<div><dt style="color: #9AA3B2; font-size: 14px">Available in</dt><dd style="margin: 2px 0 0; font-weight: 500">United States, European Union</dd></div>
+<div><dt style="color: #9AA3B2; font-size: 14px">Plan</dt><dd style="margin: 2px 0 0; font-weight: 500">Premium and Ultimate</dd></div>
+</dl>
+</div>
+
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{true}}">
+<aside aria-labelledby="access" style="flex: 2 1 360px; min-width: 0; background: #151922; border: 1px solid #1E2430; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px; align-self: flex-start">
+<h2 id="access" style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 20px">Your access</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+<li style="display: flex; gap: 12px; align-items: flex-start">
+<sc-if value="{{c.ok}}" hint-placeholder-val="{{true}}"><svg role="img" aria-label="Passed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M4 12l5 5L20 6"></path></svg></sc-if>
+<sc-if value="{{c.bad}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="Not met" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2.5" stroke-linecap="round" style="flex: none; margin-top: 2px"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+<span style="display: flex; flex-direction: column; line-height: 1.35"><span style="font-weight: 600">{{c.label}}</span><span style="color: #9AA3B2; font-size: 14px">{{c.detail}}</span></span>
+</li>
+</sc-for>
+</ul>
+</aside>
+</sc-if>
+</section>
+
+<section aria-labelledby="more" style="display: flex; flex-direction: column; gap: 18px">
+<h2 id="more" style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 26px">More like this</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px">
+<sc-for list="{{more}}" as="item" hint-placeholder-count="6">
+<a class="card" href="Game.dc.html" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #F2F4F8; min-width: 0">
+<span class="art" style="display: block; position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: {{item.c1}}">
+<svg aria-hidden="true" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle cx="{{item.cx}}" cy="{{item.cy}}" r="{{item.r}}" fill="{{item.c2}}"></circle><polygon points="{{item.p1}}" fill="{{item.c3}}"></polygon><polygon points="{{item.p2}}" fill="{{item.c4}}"></polygon></svg>
+<span style="position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: #0B0D12; color: #F2F4F8; border-radius: 5px; padding: 3px 8px">{{item.tier}}</span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 12px; background: #0B0D12; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em">{{item.title}}</span>
+</span>
+<span style="color: #9AA3B2; font-size: 14px">{{item.genre}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+</main>
+
+<footer style="border-top: 1px solid #1E2430">
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: #9AA3B2; font-size: 14px">
+<span>GameFlix is a course project for HCDD 412. Game titles and artwork are invented.</span>
+<span>Region: United States · Prices in USD</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"viewer":{"editor":"enum","default":"Included in plan","options":["Included in plan","Needs upgrade","Visitor"]},"accent":{"editor":"color","default":"#9D8CFF","options":["#9D8CFF","#3DD6C6","#FF7A3D","#F2C94C"]},"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+renderVals() {
+const viewer = this.props.viewer ?? 'Included in plan';
+const isIncluded = viewer === 'Included in plan';
+const isUpgrade = viewer === 'Needs upgrade';
+const isVisitor = viewer === 'Visitor';
+const P = [['#1B2748','#F2B544','#3D5BA9','#0E1530'],['#33161A','#FFC2A8','#A63D4A','#1C0B0E'],['#0F2E2E','#7FE0C4','#1F6F6B','#081C1C'],['#2B1B45','#F28FD0','#6B46C1','#150C26'],['#2E2A14','#F2E394','#8C7A1F','#17150A'],['#11283A','#9AD8FF','#2F6E99','#07141E']];
+const S = [{cx:84,cy:52,r:26,p1:'0,120 40,84 76,116 120,90 120,160 0,160',p2:'0,140 50,118 120,146 120,160 0,160'},{cx:38,cy:44,r:20,p1:'20,160 60,60 100,160',p2:'0,160 34,104 70,160'},{cx:60,cy:70,r:34,p1:'0,96 120,76 120,160 0,160',p2:'0,128 120,112 120,160 0,160'},{cx:92,cy:36,r:14,p1:'10,160 10,70 44,50 44,160',p2:'54,160 54,92 96,72 96,160'}];
+const mk = (title, genre, tier, i) => { const p = P[i % P.length]; const s = S[(i + 1) % S.length]; return { title, genre, tier, c1: p[0], c2: p[1], c3: p[2], c4: p[3], cx: s.cx, cy: s.cy, r: s.r, p1: s.p1, p2: s.p2 }; };
+const check = (label, detail, ok) => ({ label, detail, ok, bad: !ok });
+return {
+accent: this.props.accent ?? '#9D8CFF',
+isIncluded, isUpgrade, isVisitor, signedIn: !isVisitor,
+planLabel: isUpgrade ? 'Essential plan' : 'Premium plan',
+checks: [
+check('Subscription', 'Active until December 31, 2026', true),
+check('Plan', isUpgrade ? 'Essential does not include Premium games' : 'Premium covers this game', !isUpgrade),
+check('Availability', 'In the catalog until December 21, 2026', true),
+check('Region', 'Available in the United States', true),
+check('Sessions', isUpgrade ? '0 of 1 in use' : '1 of 2 in use', true)
+],
+more: [mk('Rustline','Action','Premium',1), mk('Iron Litany','Action','Premium',3), mk('Cinder Crown','RPG','Ultimate',4), mk('Hollow Circuit','Racing','Essential',5), mk('Deep Signal','Adventure','Essential',2), mk('Tidebreaker','RPG','Premium',0)]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameFlix catalog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#C9CFDA}a:hover{color:#FFFFFF}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #B4A7FF;outline-offset:3px}
+.card .art{transition:transform .15s ease,box-shadow .15s ease}
+.card:hover .art{transform:translateY(-4px);box-shadow:0 0 0 2px #B4A7FF}
+.chip:hover{border-color:#B4A7FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0B0D12; color: #F2F4F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<header style="border-bottom: 1px solid #1E2430; background: #0B0D12">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<a href="Main.dc.html" style="font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none">GAME<span style="color: #F4511E">FLIX</span></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-weight: 500">
+<a href="Main.dc.html" style="color: #FFFFFF; text-decoration: none; padding: 10px 0; border-bottom: 2px solid {{accent}}">Browse</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">Favorites</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">History</a>
+<a href="Main.dc.html" style="text-decoration: none; padding: 10px 0">Plans</a>
+</nav>
+<form role="search" style="flex: 1 1 260px; display: flex; align-items: center; gap: 10px; background: #151922; border: 1px solid #2A3140; border-radius: 10px; padding: 0 14px; min-width: 0">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<label for="q" style="position: absolute; left: -9999px">Search games</label>
+<input id="q" type="search" placeholder="Search games" style="flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; color: #F2F4F8; font: inherit">
+</form>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #F2F4F8; padding: 4px 0">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #2F7F86; display: flex; align-items: center; justify-content: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700">D</span>
+<span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-weight: 600">Debra</span><span style="font-size: 13px; color: #9AA3B2">Premium plan</span></span>
+</a>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px 40px 64px; display: flex; flex-direction: column; gap: 48px">
+
+<section aria-label="Featured" style="display: flex; flex-wrap: wrap; background: #151922; border: 1px solid #1E2430; border-radius: 16px; overflow: hidden">
+<div style="flex: 1 1 420px; padding: 48px; display: flex; flex-direction: column; gap: 18px; justify-content: center; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B0D12; background: #FFB547; border-radius: 6px; padding: 4px 10px">Leaving Dec 21</span>
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #C9CFDA; border: 1px solid #3A4354; border-radius: 6px; padding: 3px 10px">Included in your plan</span>
+</div>
+<h1 style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 60px; line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase">Ember Wastes Run</h1>
+<p style="margin: 0; color: #9AA3B2; font-weight: 500">Action · Roguelike · 2024 · Kiln &amp; Kettle Games</p>
+<p style="margin: 0; max-width: 520px; color: #C9CFDA; font-size: 17px">Outrun the firestorm across a desert that redraws itself every night. Scavenge, upgrade your rig and see how far the road goes this time.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px">
+<a href="Game.dc.html" style="display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 26px; border-radius: 10px; background: {{accent}}; color: #0B0D12; font-weight: 600; font-size: 16px; text-decoration: none">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#0B0D12"><path d="M6 4l14 8-14 8z"></path></svg>Play now</a>
+<a href="Game.dc.html" style="display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid #3A4354; color: #F2F4F8; font-weight: 600; text-decoration: none">Details</a>
+<button type="button" aria-label="Add Ember Wastes Run to favorites" style="width: 48px; height: 48px; border-radius: 10px; border: 1px solid #3A4354; background: transparent; color: #F2F4F8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"></path></svg></button>
+</div>
+</div>
+<div style="flex: 1 1 420px; min-height: 380px; background: #2A1320; position: relative">
+<svg role="img" aria-label="Cover art: a low sun over red dunes with a lone rig on the ridge" viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<rect width="640" height="420" fill="#2A1320"></rect>
+<circle cx="430" cy="190" r="120" fill="#FF7A3D"></circle>
+<circle cx="430" cy="190" r="84" fill="#FFB547"></circle>
+<polygon points="0,300 180,210 330,290 470,230 640,300 640,420 0,420" fill="#C4452D"></polygon>
+<polygon points="0,350 140,290 300,350 460,300 640,360 640,420 0,420" fill="#7A2A2A"></polygon>
+<polygon points="0,395 200,350 400,400 640,380 640,420 0,420" fill="#1A0D16"></polygon>
+<polygon points="296,288 318,272 344,272 356,288" fill="#1A0D16"></polygon>
+<circle cx="308" cy="290" r="7" fill="#1A0D16"></circle><circle cx="344" cy="290" r="7" fill="#1A0D16"></circle>
+</svg>
+</div>
+</section>
+
+<section aria-label="Filters" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<sc-for list="{{genres}}" as="g" hint-placeholder-count="7">
+<a class="chip" href="Main.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid {{g.border}}; background: {{g.bg}}; color: {{g.fg}}; font-weight: 500; text-decoration: none">{{g.name}}</a>
+</sc-for>
+<span style="flex: 1 1 0"></span>
+<label for="tier" style="color: #9AA3B2; font-size: 14px">Availability</label>
+<select id="tier" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #2A3140; background: #151922; color: #F2F4F8; font: inherit">
+<option>Included in my plan</option><option>Essential and up</option><option>Premium and up</option><option>Everything</option>
+</select>
+</section>
+
+<section aria-labelledby="row1" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px">
+<h2 id="row1" style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 26px">Jump back in</h2>
+<a href="Main.dc.html" style="font-weight: 500">Full history</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px">
+<sc-for list="{{recent}}" as="item" hint-placeholder-count="6">
+<a class="card" href="Game.dc.html" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #F2F4F8; min-width: 0">
+<span class="art" style="display: block; position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: {{item.c1}}">
+<svg aria-hidden="true" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle cx="{{item.cx}}" cy="{{item.cy}}" r="{{item.r}}" fill="{{item.c2}}"></circle><polygon points="{{item.p1}}" fill="{{item.c3}}"></polygon><polygon points="{{item.p2}}" fill="{{item.c4}}"></polygon></svg>
+<span style="position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: #0B0D12; color: #F2F4F8; border-radius: 5px; padding: 3px 8px">{{item.tier}}</span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 12px; background: #0B0D12; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em">{{item.title}}</span>
+</span>
+<span style="display: flex; flex-direction: column; line-height: 1.35"><span style="color: #9AA3B2; font-size: 14px">{{item.genre}}</span><span style="color: {{item.noteColor}}; font-size: 14px; font-weight: 500">{{item.note}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="row2" style="display: flex; flex-direction: column; gap: 18px">
+<h2 id="row2" style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 26px">New on GameFlix</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px">
+<sc-for list="{{fresh}}" as="item" hint-placeholder-count="6">
+<a class="card" href="Game.dc.html" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #F2F4F8; min-width: 0">
+<span class="art" style="display: block; position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: {{item.c1}}">
+<svg aria-hidden="true" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle cx="{{item.cx}}" cy="{{item.cy}}" r="{{item.r}}" fill="{{item.c2}}"></circle><polygon points="{{item.p1}}" fill="{{item.c3}}"></polygon><polygon points="{{item.p2}}" fill="{{item.c4}}"></polygon></svg>
+<span style="position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: #0B0D12; color: #F2F4F8; border-radius: 5px; padding: 3px 8px">{{item.tier}}</span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 12px; background: #0B0D12; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em">{{item.title}}</span>
+</span>
+<span style="display: flex; flex-direction: column; line-height: 1.35"><span style="color: #9AA3B2; font-size: 14px">{{item.genre}}</span><span style="color: {{item.noteColor}}; font-size: 14px; font-weight: 500">{{item.note}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="row3" style="display: flex; flex-direction: column; gap: 18px">
+<h2 id="row3" style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-weight: 600; font-size: 26px">Last chance to play</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px">
+<sc-for list="{{leaving}}" as="item" hint-placeholder-count="6">
+<a class="card" href="Game.dc.html" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #F2F4F8; min-width: 0">
+<span class="art" style="display: block; position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: {{item.c1}}">
+<svg aria-hidden="true" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle cx="{{item.cx}}" cy="{{item.cy}}" r="{{item.r}}" fill="{{item.c2}}"></circle><polygon points="{{item.p1}}" fill="{{item.c3}}"></polygon><polygon points="{{item.p2}}" fill="{{item.c4}}"></polygon></svg>
+<span style="position: absolute; left: 8px; top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: #0B0D12; color: #F2F4F8; border-radius: 5px; padding: 3px 8px">{{item.tier}}</span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 12px; background: #0B0D12; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em">{{item.title}}</span>
+</span>
+<span style="display: flex; flex-direction: column; line-height: 1.35"><span style="color: #9AA3B2; font-size: 14px">{{item.genre}}</span><span style="color: {{item.noteColor}}; font-size: 14px; font-weight: 500">{{item.note}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+
+</main>
+
+<footer style="border-top: 1px solid #1E2430">
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: #9AA3B2; font-size: 14px">
+<span>GameFlix is a course project for HCDD 412. Game titles and artwork are invented.</span>
+<span>Region: United States · Prices in USD</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#9D8CFF","options":["#9D8CFF","#3DD6C6","#FF7A3D","#F2C94C"]},"$preview":{"width":1440,"height":2080}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#9D8CFF';
+const P = [['#1B2748','#F2B544','#3D5BA9','#0E1530'],['#2A1320','#FF7A3D','#C4452D','#1A0D16'],['#0F2E2E','#7FE0C4','#1F6F6B','#081C1C'],['#2B1B45','#F28FD0','#6B46C1','#150C26'],['#2E2A14','#F2E394','#8C7A1F','#17150A'],['#11283A','#9AD8FF','#2F6E99','#07141E'],['#33161A','#FFC2A8','#A63D4A','#1C0B0E'],['#1A2B1A','#C8F27A','#3F7D3A','#0C160C']];
+const S = [{cx:84,cy:52,r:26,p1:'0,120 40,84 76,116 120,90 120,160 0,160',p2:'0,140 50,118 120,146 120,160 0,160'},{cx:38,cy:44,r:20,p1:'20,160 60,60 100,160',p2:'0,160 34,104 70,160'},{cx:60,cy:70,r:34,p1:'0,96 120,76 120,160 0,160',p2:'0,128 120,112 120,160 0,160'},{cx:92,cy:36,r:14,p1:'10,160 10,70 44,50 44,160',p2:'54,160 54,92 96,72 96,160'}];
+const mk = (title, genre, tier, note, hot, i) => { const p = P[i % P.length]; const s = S[i % S.length]; return { title, genre, tier, note, noteColor: hot ? '#FFB547' : '#9AA3B2', c1: p[0], c2: p[1], c3: p[2], c4: p[3], cx: s.cx, cy: s.cy, r: s.r, p1: s.p1, p2: s.p2 }; };
+const names = ['All', 'Action', 'Adventure', 'Puzzle', 'Racing', 'RPG', 'Strategy'];
+return {
+accent,
+genres: names.map((name, i) => ({ name, bg: i === 0 ? '#F2F4F8' : '#151922', fg: i === 0 ? '#0B0D12' : '#F2F4F8', border: i === 0 ? '#F2F4F8' : '#2A3140' })),
+recent: [mk('Hollow Circuit','Racing','Essential','Played yesterday',false,5), mk('Lantern Vale','Adventure','Premium','Played 2 days ago',false,2), mk('Paper Kingdoms','Strategy','Essential','Played last week',false,4), mk('Grimwood Hollow','Horror','Premium','Played last week',false,3), mk('Quiet Orbit','Puzzle','Essential','Played Nov 28',false,0), mk('Rustline','Action','Premium','Played Nov 20',false,6)],
+fresh: [mk('Cinder Crown','RPG','Ultimate','Upgrade to play',false,1), mk('Sky Orchard','Adventure','Essential','Added this week',false,7), mk('Starlane Haulers','Strategy','Premium','Added this week',false,0), mk('Vanta Rally','Racing','Ultimate','Upgrade to play',false,3), mk('Mossback','Puzzle','Essential','Added Dec 1',false,2), mk('Iron Litany','Action','Premium','Added Dec 1',false,6)],
+leaving: [mk('Ember Wastes Run','Action','Premium','Leaves Dec 21',true,1), mk('Deep Signal','Adventure','Essential','Leaves Dec 24',true,5), mk('Glasshouse','Puzzle','Essential','Leaves Dec 28',true,7), mk('Tidebreaker','RPG','Premium','Leaves Dec 31',true,0), mk('Frost Harbor','Puzzle','Premium','Leaves Jan 3',true,2), mk('Coldwater Run','Racing','Essential','Leaves Jan 5',true,4)]
+};
+}
+}
+</script>
+</body>
+</html>
