@@ -34,6 +34,6 @@ numbers below point into it.
 | 25 | 25-api-contract | OpenAPI files and a test that fails on drift | 9.1 | 22, 24 | done |
 | 26 | 26-accessibility-gate | axe scan of the public pages as a CI job | 9.2 | 22, 24 | done |
 | 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | done |
-| 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | queued |
+| 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | active |
 
 Run 28 starts when every other run is done or blocked, and documents what was actually built.
