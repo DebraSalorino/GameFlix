@@ -36,3 +36,8 @@ three plans and the region currencies to an empty database.
 
 Since run 03 it also has the administrator-only `GET /api/v1/admin/audit?page=&size=` (its audit
 log, newest first) and echoes or creates an `X-Correlation-Id` on every response.
+
+## API contract (run 25)
+`docs/api/subscription.openapi.json` lists every path and method of this service. `ApiContractTest`
+fails the build when a controller and the file disagree, so change both in the same commit
+(`docs/walkthroughs/api-contract.md`).

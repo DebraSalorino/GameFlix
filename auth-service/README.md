@@ -250,3 +250,8 @@ Security choices, following the Module 5 lecture: the workflow token is read-onl
 ### Module 5 AI use
 
 _To be written by Debra._
+
+## API contract (run 25)
+`docs/api/auth.openapi.json` lists every path and method of this service. `ApiContractTest`
+fails the build when a controller and the file disagree, so change both in the same commit
+(`docs/walkthroughs/api-contract.md`).
