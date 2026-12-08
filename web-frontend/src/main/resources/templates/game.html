@@ -10,15 +10,15 @@
     <nav class="gf-breadcrumb" aria-label="Breadcrumb">
         <ol>
             <li><a th:href="@{/}">Browse</a></li>
-            <li th:if="${breadcrumbGenre != null}"><a th:href="@{/(genre=${breadcrumbGenre})}" th:text="${breadcrumbGenre}">Action</a></li>
-            <li><span aria-current="page" th:text="${game.title}">Title</span></li>
+            <li th:if="${breadcrumbGenre != null}"><span class="gf-breadcrumb-sep" aria-hidden="true">/</span> <a th:href="@{/(genre=${breadcrumbGenre})}" th:text="${breadcrumbGenre}">Action</a></li>
+            <li><span class="gf-breadcrumb-sep" aria-hidden="true">/</span> <span aria-current="page" th:text="${game.title}">Title</span></li>
         </ol>
     </nav>
 
-    <div class="gf-game-top">
+    <div class="gf-game-top" th:classappend="${wideArt != null} ? 'gf-game-top-wide'">
         <!-- Key art: the wide art when the game has it, otherwise the portrait cover (run 32's CoverResolver). -->
         <div class="gf-game-art">
-            <img th:src="${wideArt ?: game.coverUrl()}" th:alt="${game.title} + ' cover'">
+            <img th:src="${wideArt ?: game.coverUrl()}" th:alt="${game.title} + (${wideArt != null} ? ' art' : ' cover')">
         </div>
 
         <div class="gf-game-main">
@@ -118,7 +118,7 @@
     <section class="gf-row" th:unless="${#lists.isEmpty(moreLikeThis)}" aria-labelledby="more-heading">
         <h2 class="gf-row-title" id="more-heading">More like this</h2>
         <div class="gf-grid">
-            <th:block th:each="game : ${moreLikeThis}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, null, false, false)}"></article></th:block>
+            <th:block th:each="similar : ${moreLikeThis}"><article th:replace="~{fragments :: cover-card(${similar}, ${planNames.get(similar.tierRequired)}, null, false, false)}"></article></th:block>
         </div>
     </section>
 </main>

@@ -59,3 +59,4 @@ beside the code (the run's `work/done/<slug>/` folder has its spec, review and r
 | 32-cover-art | `cover-art.md` |
 | 33-catalog-page | `catalog-page.md` |
 | 34-access-explain | `access-check.md` |
+| 35-game-page | `game-page.md` |

@@ -809,19 +809,24 @@ summary:focus-visible,
 .gf-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--gf-muted);
+  font-size: 14px;
 }
-/* A slash between the items, drawn by CSS so screen readers do not read it. */
-.gf-breadcrumb li + li::before {
-  content: "/";
-  margin-right: 8px;
+/* The slash between the items is a span with aria-hidden="true" in game.html, so screen readers
+   skip it (a slash drawn with CSS content would be read out). */
+.gf-breadcrumb-sep {
   color: var(--gf-muted);
 }
+/* Each link is a 44px-tall target (DESIGN.md rule 4). */
 .gf-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--gf-text-2);
 }
 .gf-breadcrumb [aria-current="page"] {
@@ -832,6 +837,13 @@ summary:focus-visible,
   grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
+}
+/* Wide art (16:9) takes the full width above the details instead of the portrait column. */
+.gf-game-top-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gf-game-top-wide .gf-game-art img {
+  aspect-ratio: 16 / 9;
 }
 .gf-game-art img {
   width: 100%;
@@ -870,9 +882,9 @@ summary:focus-visible,
   color: var(--gf-ok);
   font-weight: 700;
 }
-.gf-sessions-line {
+.gf-action-panel p.gf-sessions-line {
   color: var(--gf-muted);
-  margin-top: 12px;
+  margin: 12px 0 0;
 }
 .gf-notice {
   margin: 0;

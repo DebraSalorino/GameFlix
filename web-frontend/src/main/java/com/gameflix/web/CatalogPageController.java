@@ -466,6 +466,11 @@ public class CatalogPageController {
                 log.warn("Access details could not be loaded for game {}: {}", game.gameId(), accessCheckFailed.getMessage());
             }
         }
+        // An answer without conditions explains nothing: treat it like a failed call.
+        if (token != null && !accessUnavailable && (accessCheck == null || accessCheck.conditions() == null
+                || accessCheck.conditions().isEmpty())) {
+            accessUnavailable = true;
+        }
         if (accessCheck != null && accessCheck.conditions() != null) {
             for (AccessCheckCondition condition : accessCheck.conditions()) {
                 accessRows.add(new AccessRow(accessLabel(condition.key()), condition.passed(), condition.detail()));
@@ -514,7 +519,7 @@ public class CatalogPageController {
                         if (moreLikeThis.size() == MORE_LIKE_THIS_SIZE) {
                             break;
                         }
-                        if (!other.gameId().equals(game.gameId())) {
+                        if (!game.gameId().equals(other.gameId())) {
                             moreLikeThis.add(other);
                         }
                     }
