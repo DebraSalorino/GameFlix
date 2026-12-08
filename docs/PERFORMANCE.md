@@ -70,7 +70,7 @@ holds only 12 games. It would slow down as the catalog grows.
 
 Run 29 (D-111) added `V8__user_id_indexes.sql` in Subscription: `play_session (user_id, ended_at)`
 and `subscription (user_id, status)`. Then `scripts/demo-reset.sh` (seed data only) and the same
-`java tools/LoadCheck.java`, at 2026-12-07 23:10 EST on the same Mac
+`java tools/LoadCheck.java`, at 2026-12-07 23:12 EST on the same Mac
 (`docs/evidence/load-check-after-indexes.txt`).
 
 | Threshold (SRS) | Run 27 (before, 45,727 sessions at start) | Result | Run 29 (after the indexes, fresh data) | Result |
@@ -81,17 +81,16 @@ and `subscription (user_id, status)`. Then `scripts/demo-reset.sh` (seed data on
 | Entitlement check p95 < 100 ms | 236 ms | MISS | 116 ms | MISS |
 | Entitlement check p99 < 250 ms | 309 ms | MISS | 159 ms | PASS |
 
-**What changed:** starting a session is about twice as fast, and the p99 threshold now passes;
-p95 still misses 100 ms by 16 ms. A second run on the same stack without a reset, starting with
-32,298 sessions, measured play at p95 109 ms and p99 147 ms
-(`docs/evidence/load-check-after-indexes-second-run.txt`): with the index, a growing session table
-no longer slows play down (before it, 45,727 rows gave 236 ms).
+**What the evidence shows:** the p99 threshold for starting a session now passes (309 to 159 ms),
+and a growing session table no longer slows play down. Without the index, play p95 rose with the
+table (145, 202, then 236 ms at 45,727 rows, earlier table); with it, play stayed at 116 ms from an
+empty table and 109 ms on a second run on the same stack without a reset, starting with 32,298
+sessions (`docs/evidence/load-check-after-indexes-second-run.txt`). p95 still misses 100 ms.
 
-**Not only the indexes:** catalog search and the home page also got faster (155 to 92 ms and 195
-to 96 ms), and neither touches the new indexes. The reset also emptied the other tables (hundreds of
-test accounts with their favorites and play history), and the containers were new; that
-explains part of the gain on every target. The second run shows the play result does not depend
-on a fresh database.
+**What it does not show:** how much of the drop from 236 to 116 ms is the indexes alone. Every
+target got faster, including catalog search (155 to 92 ms) and the home page (195 to 96 ms), which
+never touch the new indexes; the containers and the database were new, and the two runs were not
+otherwise controlled. Play's gain at similar table sizes is close to that stack-wide gain.
 
 **What remains for p95 < 100 ms:** the synchronous play-history call to Catalog inside the timed
 request and the connection pool (TD-28); not changed here.

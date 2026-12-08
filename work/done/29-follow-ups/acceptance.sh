@@ -11,7 +11,8 @@
 #         leads some index.
 #   AC-4  compose.yaml passes GAMEFLIX_JOBS_ENABLED (default true) to
 #         auth-service and subscription-service only; .env.example has it
-#         with a comment; make-env.sh writes it; the comment above
+#         with a comment; make-env.sh does not write it
+#         (assumptions.md A-1); the comment above
 #         gameflix.jobs.enabled in both application.properties names
 #         compose.yaml; live: the running containers see "true".
 #   AC-5  docs/evidence/load-check-after-indexes.txt has five report lines;
@@ -277,10 +278,10 @@ check_env_example() {
   else
     fail "AC-4: $ENV_EXAMPLE explains GAMEFLIX_JOBS_ENABLED in a comment above it"
   fi
-  if grep -Fq 'GAMEFLIX_JOBS_ENABLED=true' "$MAKE_ENV"; then
-    pass "AC-4: $MAKE_ENV writes GAMEFLIX_JOBS_ENABLED=true"
+  if grep -Eq '^[[:space:]]*"GAMEFLIX_JOBS_ENABLED=' "$MAKE_ENV"; then
+    fail "AC-4: $MAKE_ENV does not write GAMEFLIX_JOBS_ENABLED (A-1)"
   else
-    fail "AC-4: $MAKE_ENV writes GAMEFLIX_JOBS_ENABLED=true"
+    pass "AC-4: $MAKE_ENV does not write GAMEFLIX_JOBS_ENABLED (A-1)"
   fi
 }
 

@@ -92,9 +92,11 @@ accounts 14 days after a deletion request). Both start only when the property
 | `gameflix.jobs.interval-seconds` in subscription, environment variable `GAMEFLIX_JOBS_INTERVAL_SECONDS` | `.env`, passed by `compose.yaml` | 60; `scripts/make-env.sh` writes 5 (D-95) |
 | `gameflix.jobs.interval-seconds` in auth | auth `application.properties` | 60 (no variable) |
 
-To switch the jobs off in the Compose stack, set `GAMEFLIX_JOBS_ENABLED=false` in `.env` and run
+To switch the jobs off in the Compose stack, add `GAMEFLIX_JOBS_ENABLED=false` to `.env` and run
 `docker compose up -d` (Compose recreates auth-service and subscription-service; since run 29,
-D-112). Set it back to `true` the same way. Outside Docker:
+D-112). Remove the line again before `scripts/verify.sh`: `scripts/with-env.sh` exports `.env` to
+the tests, and the variable would override their `false` (an empty or missing value is `true`
+in Compose). Outside Docker:
 `GAMEFLIX_JOBS_ENABLED=false scripts/with-env.sh subscription ./mvnw spring-boot:run`.
 With the jobs off, nothing renews, expires or is anonymized, and stale sessions stay open.
 

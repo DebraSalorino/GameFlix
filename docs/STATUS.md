@@ -54,7 +54,7 @@ scripts/demo-reset.sh
 | 26-accessibility-gate | done: `scripts/a11y-gate.sh` and the CI `accessibility` job (axe on five public pages); local scan: no violations; sign-in error element fixed | `work/done/26-accessibility-gate/result.md`, `docs/evidence/run-26-accessibility-gate.txt` |
 | 27-performance-check | done: `tools/LoadCheck.java`; search, API and page thresholds pass, the entitlement check misses p95 and p99 (likely a missing `user_id` index, TD-28) | `work/done/27-performance-check/result.md`, `docs/PERFORMANCE.md`, `docs/evidence/load-check.txt` |
 | 28-release-documents | done: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
-| 29-follow-ups | active: per-word search ("embr was" finds Ember Wastes Run, D-113); `user_id` indexes (V8) with a new load check, play p95 236 → 116 ms (D-111); `GAMEFLIX_JOBS_ENABLED` in Compose (D-112) | `work/done/29-follow-ups/result.md`, `docs/evidence/load-check-after-indexes.txt` |
+| 29-follow-ups | done: per-word search ("embr was" finds Ember Wastes Run, D-113); `user_id` indexes (V8) with a new load check, play p99 now passes (D-111); `GAMEFLIX_JOBS_ENABLED` in Compose (D-112) | `work/done/29-follow-ups/result.md`, `docs/evidence/load-check-after-indexes.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -134,8 +134,8 @@ to ADR-004 are all Accepted.
 ## Resolved on 2026-12-07 (prompt P-10, run 29)
 - Search: each query word may match by word start or by typo on its own; the score is the lowest
   level any word needed; "embr was" finds Ember Wastes Run. SPEC-R2 6.4 updated (D-113).
-- Performance: `user_id` indexes added (V8); play start p95 236 → 116 ms, p99 309 → 159 ms (now
-  passes); p95 < 100 ms still missed (`docs/PERFORMANCE.md`, D-111).
+- Performance: `user_id` indexes added (V8); play start p95 116 ms, p99 159 ms (p99 now
+  passes, and growth no longer slows it); p95 < 100 ms still missed (`docs/PERFORMANCE.md`, D-111).
 - Jobs switch: `GAMEFLIX_JOBS_ENABLED` is passed by `compose.yaml` to auth and subscription,
   default true; the comments are corrected (D-112).
 

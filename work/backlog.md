@@ -35,6 +35,6 @@ numbers below point into it.
 | 26 | 26-accessibility-gate | axe scan of the public pages as a CI job | 9.2 | 22, 24 | done |
 | 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | done |
 | 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | done |
-| 29 | 29-follow-ups | Debra's follow-ups: `user_id` indexes and a new load check, the jobs switch in Compose, per-word search matching | 6.4, 9.3, 3.6 | 28 | active |
+| 29 | 29-follow-ups | Debra's follow-ups: `user_id` indexes and a new load check, the jobs switch in Compose, per-word search matching | 6.4, 9.3, 3.6 | 28 | done |
 
 Run 28 starts when every other run is done or blocked, and documents what was actually built.

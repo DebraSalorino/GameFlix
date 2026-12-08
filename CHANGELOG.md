@@ -7,7 +7,7 @@ One line per user-visible change, newest first within each date.
 Run 29, Debra's follow-ups (D-111 to D-113).
 
 - Search finds a game when each word matches on its own, one by a typo and another by a word start ("embr was" finds Ember Wastes Run).
-- Starting a game is about twice as fast under load (new `user_id` indexes); results in `docs/PERFORMANCE.md`.
+- New `user_id` indexes: starting a game no longer slows down as play sessions accumulate, and its p99 under load now meets the SRS target; results in `docs/PERFORMANCE.md`.
 - `GAMEFLIX_JOBS_ENABLED=false` in `.env` now switches the scheduled jobs off in the Compose stack.
 
 ## 2.0.0 (2026-12-07)

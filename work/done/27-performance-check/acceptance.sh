@@ -176,6 +176,13 @@ check_evidence() {
 }
 
 # --- AC-5: PERFORMANCE.md matches the evidence ------------------------------------------
+# The table rows of the "## Results" section only. Run 29 (D-111) added a second table with
+# the new numbers beside these, so the whole file now has two rows per threshold (run 29,
+# assumptions.md A-2).
+results_rows() {
+  awk '/^## /{ inside = ($0 == "## Results") ; next } inside' "$REPORT" | grep -E '^[[:space:]]*\|'
+}
+
 check_report() {
   if [ ! -f "$REPORT" ]; then
     fail "AC-5: $REPORT exists"
@@ -183,7 +190,7 @@ check_report() {
   fi
   pass "AC-5: $REPORT exists"
   local rows
-  rows="$(grep -E '^[[:space:]]*\|' "$REPORT" | grep -Ec '(^|[^A-Za-z])(PASS|MISS)([^A-Za-z]|$)')"
+  rows="$(results_rows | grep -Ec '(^|[^A-Za-z])(PASS|MISS)([^A-Za-z]|$)')"
   if [ "$rows" -eq 5 ]; then
     pass "AC-5: $REPORT has five table rows with PASS or MISS"
   else
@@ -193,12 +200,12 @@ check_report() {
   for entry in "${TARGETS[@]}"; do
     threshold="${entry#*|}"
     regex="$(threshold_regex "$threshold")"
-    n="$(grep -E '^[[:space:]]*\|' "$REPORT" | grep -Ec -- "$regex")"
+    n="$(results_rows | grep -Ec -- "$regex")"
     if [ "$n" -ne 1 ]; then
       fail "AC-5: $REPORT has one table row for \"$threshold\" (found $n)"
       continue
     fi
-    row="$(grep -E '^[[:space:]]*\|' "$REPORT" | grep -E -- "$regex")"
+    row="$(results_rows | grep -E -- "$regex")"
     # The measured value: a digit left after the threshold text is taken out of the row.
     rest="$(printf '%s\n' "$row" | sed -E "s/$(threshold_core "$threshold")//")"
     doc_verdict="$(printf '%s\n' "$row" | verdict_of)"

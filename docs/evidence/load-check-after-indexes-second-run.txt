@@ -1,5 +1,5 @@
-# Second run of tools/LoadCheck.java after V8 (run 29, D-111), same stack as docs/evidence/load-check-after-indexes.txt, not reset: play_session held 32298 rows before it.
-# ---- Second run on the same stack, not reset, 23:14 EST: play_session held 32298 rows before it (to see whether table growth still slows play with the index).
+# Second run of tools/LoadCheck.java after V8 (run 29, D-111), commit 5d3238a, 2026-12-07 23:14 EST, on the same stack as docs/evidence/load-check-after-indexes.txt, not reset.
+# Before it: subscription.play_session held 32298 rows (to see whether table growth still slows play with the index).
 
 Results (100 concurrent users, 30 s per target; nearest-rank percentiles):
 target                                      requests  errors    p95 ms    p99 ms  threshold        result

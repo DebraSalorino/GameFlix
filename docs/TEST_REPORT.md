@@ -2,7 +2,7 @@
 
 ## Release 2 (final, run 28)
 
-**Date:** 2026-12-07 · **Commit tested:** `b1d2dc9` (run 28), plus run 29's five search tests
+**Date:** 2026-12-07 · **Commit tested:** `5bdcf8c` (run 29; all 943 tests in one full `scripts/verify.sh`)
 **Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop), run by Claude Code with `scripts/verify.sh`.
 **Result:** 943 automated tests, **943 passed**, 0 failed, 0 skipped (938 at run 28, plus 5 search tests in run 29); `scripts/flow-check.sh` 146 of 146 end-to-end checks (the last full `scripts/verify.sh` of each run; run 28's own is in its `result.md`).
 

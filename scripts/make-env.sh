@@ -28,8 +28,8 @@ NON_SECRET_DEFAULTS=(
   # Local job interval (D-95): the renewal/grace job runs every 5 seconds, so the flow check need
   # not wait a minute; .env.example and application.properties keep 60.
   "GAMEFLIX_JOBS_INTERVAL_SECONDS=5"
-  # The jobs switch (D-112): on by default; set false in .env to stop the scheduled jobs.
-  "GAMEFLIX_JOBS_ENABLED=true"
+  # GAMEFLIX_JOBS_ENABLED is deliberately not written (D-112): compose.yaml defaults it to true,
+  # and in .env it would also reach the tests through with-env.sh and switch their jobs on.
 )
 
 # Refuse to replace real secrets (and with them access to an existing database volume):

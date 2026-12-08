@@ -79,12 +79,15 @@ check_changelog() {
 # --- AC-2: SPEC.md is main's file plus lines at the top -----------------------------------
 check_spec() {
   local main_file result
-  if ! git rev-parse --verify -q main >/dev/null; then
-    skip "AC-2: no local main branch to compare $SPEC with"
+  # Compared with main as it was before run 28 (commit 0d61745); comparing with main itself
+  # stopped working once run 28 was merged (run 29, assumptions.md A-2).
+  local base=0d61745
+  if ! git rev-parse --verify -q "$base^{commit}" >/dev/null; then
+    skip "AC-2: no commit $base to compare $SPEC with"
     return
   fi
   main_file="$(mktemp)"
-  if ! git show "main:$SPEC" >"$main_file" 2>/dev/null; then
+  if ! git show "$base:$SPEC" >"$main_file" 2>/dev/null; then
     rm -f "$main_file"
     fail "AC-2: $SPEC exists on main"
     return
@@ -163,7 +166,8 @@ check_status() {
   local runs count num slug st
   runs="$(backlog_runs)"
   count="$(printf '%s\n' "$runs" | grep -c .)"
-  if [ "$count" -eq 28 ]; then
+  # At least 28: later runs (29, run 29's A-2) add rows.
+  if [ "$count" -ge 28 ]; then
     pass "AC-4: $BACKLOG has 28 run rows (01 to 28)"
   else
     fail "AC-4: $BACKLOG has 28 run rows (01 to 28) (found $count)"
