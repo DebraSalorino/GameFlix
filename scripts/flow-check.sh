@@ -762,6 +762,29 @@ check_seed_lookup() {
   fi
 }
 
+# ------------------------------------------------------------------ run 26: accessibility gate
+# The gate (scripts/a11y-gate.sh) fails on a saved scan with a serious violation and passes one
+# with only moderate and minor findings. It needs no stack: it reads the committed fixtures.
+check_a11y_gate() {
+  local root
+  root="$(cd "$(dirname "$0")/.." && pwd)"
+  local output code
+  output="$("$root/scripts/a11y-gate.sh" "$root/docs/evidence/a11y/serious-fixture.json" 2>&1)"
+  code=$?
+  if [ "$code" = "1" ] && echo "$output" | grep -q "image-alt (critical) on /"; then
+    pass "a11y gate: serious fixture exits 1 and names image-alt (critical) on /"
+  else
+    fail "a11y gate: serious fixture gave exit $code"
+  fi
+  "$root/scripts/a11y-gate.sh" "$root/docs/evidence/a11y/moderate-fixture.json" > /dev/null 2>&1
+  code=$?
+  if [ "$code" = "0" ]; then
+    pass "a11y gate: moderate-only fixture exits 0"
+  else
+    fail "a11y gate: moderate-only fixture gave exit $code"
+  fi
+}
+
 # ------------------------------------------------------------------ run
 
 echo "Flow check against $BASE as $USERNAME"
@@ -796,6 +819,7 @@ check_correlation
 check_admin_catalog
 check_admin_override
 check_admin_audit
+check_a11y_gate
 
 echo "TOTAL: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then

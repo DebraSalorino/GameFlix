@@ -91,6 +91,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`
 
 ## For Debra to check
+- Run 26: check the `accessibility` job on GitHub Actions (Claude Code cannot read CI results): it should be green and list an `accessibility-results` artifact; a local scan of the five public pages found no violations (`docs/evidence/a11y/`).
 - Run 18: keep a playing page open in a browser for a few minutes (the heartbeat keeps the session on the account page); with a screen reader, the heartbeat status is announced.
 - Run 16: try the grace banner and `/account/payment` in a browser; the demo uses `scripts/demo-time-travel.sh <username> renew-due` and `grace-over` (D-95 sets the job to 5 s locally).
 - Run 13: try the favorite buttons and `/favorites` in a browser, with a keyboard and a screen reader.

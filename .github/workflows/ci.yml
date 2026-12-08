@@ -138,3 +138,68 @@ jobs:
           format: table
           severity: CRITICAL
           exit-code: '1'
+
+  # ===================================================================
+  # Accessibility gate (run 26, docs/SPEC-R2.md 9.2; REQ-USA-001, 007).
+  # Starts the whole stack the way the README does, scans the five public
+  # pages with the axe command-line scanner and fails the job when any
+  # violation is critical or serious (scripts/a11y-gate.sh). Signed-in pages
+  # are not scanned: the scanner cannot sign in (D-77). Runs beside the
+  # build matrix, which it does not change.
+  # ===================================================================
+  accessibility:
+    runs-on: ubuntu-latest
+
+    steps:
+      # SECURITY: the same pinned actions as the build job (D-55).
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: '*/pom.xml'
+
+      # SECURITY: make-env.sh writes fresh random passwords and a JWT secret into .env on this
+      # throwaway machine; it never prints them.
+      - name: Create .env
+        run: scripts/make-env.sh
+
+      - name: Build the four JARs
+        run: scripts/build-jars.sh
+
+      # --wait: return only when every container reports healthy (or fail after the timeout).
+      - name: Start the stack
+        run: docker compose up --build -d --wait --wait-timeout 300
+
+      # The scanner is pinned to one version. Node and Chrome come with the runner image, and
+      # $CHROMEWEBDRIVER points at the chromedriver that matches that Chrome, so the scanner's own
+      # chromedriver download is skipped. One JSON file per page goes into a11y-results/.
+      - name: Scan the public pages with axe
+        env:
+          CHROMEDRIVER_SKIP_DOWNLOAD: 'true'
+        run: |
+          mkdir -p a11y-results
+          for page in / /login /register /plans /games/1; do
+            name="$(echo "$page" | tr '/' '_')"
+            npx --yes @axe-core/cli@4.14.1 "http://localhost:8081$page" \
+              --chromedriver-path "$CHROMEWEBDRIVER/chromedriver" \
+              --chrome-options="headless=new,no-sandbox" \
+              --dir a11y-results --save "axe${name}.json"
+          done
+
+      # Exit 1 on any critical or serious violation; lesser ones are only listed.
+      - name: Accessibility gate (fail on critical or serious)
+        run: scripts/a11y-gate.sh a11y-results/*.json
+
+      # Keep the scan results, also when the gate failed, so the findings can be read.
+      - name: Upload the scan results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility-results
+          path: a11y-results/
+          retention-days: 14

@@ -23,8 +23,10 @@
             <input type="password" id="password" name="password" class="form-control"
                    aria-describedby="login-error" autocomplete="current-password" required>
         </div>
-        <!-- The one generic error sits right under the two fields it belongs to. -->
-        <p id="login-error" class="text-danger" role="alert" th:if="${formError}" th:text="${formError}">Invalid email or password</p>
+        <!-- The one generic error sits right under the two fields it belongs to. It is always in
+             the page (empty without an error), so the fields' aria-describedby never names a
+             missing id (run 26, axe rule aria-valid-attr-value). -->
+        <p id="login-error" class="text-danger" role="alert" th:text="${formError}"></p>
         <button type="submit" class="btn btn-primary">Sign in</button>
     </form>
     <p class="mt-3">New here? <a th:href="@{/register}">Create an account</a></p>

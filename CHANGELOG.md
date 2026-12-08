@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- CI scans the home, sign-in, registration, plans and game pages with axe and fails on critical or serious accessibility faults; screen readers no longer get a reference to a missing error message on the sign-in fields (run 26).
 - Each service's API is described in an OpenAPI 3.1 file in `docs/api/`; the build fails when the code and the file list different paths or methods (run 25).
 - Users can delete their account, restore it within 14 days with a recovery code, and it is anonymized afterwards (run 24).
 - Users download all their data as one JSON file through a link that works once (run 23).

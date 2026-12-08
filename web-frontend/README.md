@@ -30,3 +30,8 @@ scripts/with-env.sh web ./mvnw spring-boot:run
 then open http://localhost:8081. Environment variables: `AUTH_BASE_URL` (default
 `http://localhost:8080`), `CATALOG_BASE_URL` (`http://localhost:8082`), `SUBSCRIPTION_BASE_URL`
 (`http://localhost:8083`).
+
+## Accessibility gate (run 26)
+CI job `accessibility` scans `/`, `/login`, `/register`, `/plans` and `/games/1` with axe and fails on
+critical or serious violations (`scripts/a11y-gate.sh`; `docs/walkthroughs/accessibility-gate.md`).
+Signed-in pages are not scanned (D-77).

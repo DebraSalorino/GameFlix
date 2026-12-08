@@ -1,0 +1,39 @@
+# Run 26 local accessibility scan (2026-12-07 22:24 EST, branch run/26-accessibility-gate)
+Node v24.14.1, @axe-core/cli 4.14.1 (axe-core 4.14.1), Chrome 158.0.8127.108 headless, chromedriver 158; installed in the session scratchpad, not in the repo.
+Before the login.html change, /login also had 'needs review' aria-valid-attr-value (critical) on #email and #password: aria-describedby="login-error" named an element that was only rendered after a failed sign-in. It is now always rendered (empty), and the item is gone.
+
+http://localhost:8081/: violations=0 passes=41 needs-review=1
+http://localhost:8081/games/1: violations=0 passes=33 needs-review=0
+http://localhost:8081/login: violations=0 passes=40 needs-review=0
+http://localhost:8081/plans: violations=0 passes=34 needs-review=1
+http://localhost:8081/register: violations=0 passes=38 needs-review=1
+
+Needs review (axe could not decide; not violations):
+  color-contrast (serious) #genre on http://localhost:8081/: Element's background color could not be determined due to a background image
+  color-contrast (serious) #tier on http://localhost:8081/: Element's background color could not be determined due to a background image
+  color-contrast (serious) #region on http://localhost:8081/: Element's background color could not be determined due to a background image
+  color-contrast (serious) #interval-1 on http://localhost:8081/plans: Element's background color could not be determined due to a background image
+  color-contrast (serious) #interval-2 on http://localhost:8081/plans: Element's background color could not be determined due to a background image
+  color-contrast (serious) #interval-3 on http://localhost:8081/plans: Element's background color could not be determined due to a background image
+  color-contrast (serious) #region on http://localhost:8081/register: Element's background color could not be determined due to a background image
+
+$ scripts/a11y-gate.sh docs/evidence/a11y/local-scan/*.json
+PASS: no critical or serious violations in 5 file(s)
+exit=0
+
+$ scripts/a11y-gate.sh docs/evidence/a11y/serious-fixture.json
+Blocking (critical or serious):
+image-alt (critical) on /
+color-contrast (serious) on /
+FAIL: accessibility gate found critical or serious violations
+exit=1
+
+$ scripts/a11y-gate.sh docs/evidence/a11y/moderate-fixture.json
+Not blocking (listed only):
+heading-order (moderate) on /plans
+landmark-unique (minor) on /plans
+PASS: no critical or serious violations in 1 file(s)
+exit=0
+
+$ work/active/26-accessibility-gate/acceptance.sh
+TOTAL: 44 passed, 0 failed, 0 skipped
