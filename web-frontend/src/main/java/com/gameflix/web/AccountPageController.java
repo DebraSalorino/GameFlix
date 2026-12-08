@@ -84,10 +84,14 @@ public class AccountPageController {
             // 400: show each field's problem next to that field. getResponseBodyAs reads the JSON body.
             ApiError error = invalid.getResponseBodyAs(ApiError.class);
             Map<String, String> fieldErrors = Map.of();
+            String message = "Please correct the fields below.";
             if (error != null && error.errors() != null) {
                 fieldErrors = error.errors();
+            } else if (error != null && error.message() != null) {
+                // A 400 about no single field (for example a reserved username, run 24): show its text.
+                message = error.message();
             }
-            return showRegisterFormAgain(model, username, email, region, fieldErrors, "Please correct the fields below.");
+            return showRegisterFormAgain(model, username, email, region, fieldErrors, message);
         } catch (HttpClientErrorException.Conflict taken) {
             // 409: "Email already registered" or "Username already taken".
             ApiError error = taken.getResponseBodyAs(ApiError.class);

@@ -18,3 +18,10 @@
 10. **The Auth job's interval is the shared `gameflix.jobs.interval-seconds` (60).**
 11. **Tests written first and seen failing** (compile errors only on contract symbols; acceptance 5
     of 35 before the code).
+12. **After the review:** PENDING no longer blocks deletion (D-106; the test-first parameterized test
+    lost its PENDING case, which moved to `requestDeletion_unpaidCheckout_isAllowed`); a second
+    request while pending is 409; anonymization skips an account with a renewing plan and isolates
+    each account's errors; internal endpoints bind the path to the token's subject; "deleted-" is a
+    reserved username prefix (D-107). The reviewer's probe account 104 (anonymized, with an ACTIVE
+    subscription made before this fix) remains in the local demo volume; `scripts/demo-reset.sh`
+    removes it.

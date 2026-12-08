@@ -85,7 +85,7 @@ case "$ACTION" in
   deletion-due)
     TABLE="auth.users"
     LABEL="account"
-    JOB="The AccountDeletionJob anonymizes it on its next run (every 60 seconds)."
+    JOB="The AccountDeletionJob anonymizes it on its next run (every gameflix.jobs.interval-seconds, 60 by default)."
     WHERE="id = $USER_ID AND status = 'PENDING_DELETION'"
     BEFORE="$(sql "SELECT CONCAT('account ', id, ' (', status, '): deletion_requested_at ', deletion_requested_at) FROM auth.users WHERE $WHERE")"
     sql "UPDATE auth.users SET deletion_requested_at = UTC_TIMESTAMP(6) - INTERVAL 15 DAY WHERE $WHERE"

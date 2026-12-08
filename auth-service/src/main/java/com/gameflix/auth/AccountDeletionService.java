@@ -47,8 +47,10 @@ public class AccountDeletionService {
     // Letters and digits that cannot be confused when read aloud or typed (no I, L, O, 0, 1).
     private static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-    // A subscription in one of these states must be canceled first (docs/SPEC-R2.md section 4.6).
-    private static final Set<String> BLOCKING_STATUSES = Set.of("ACTIVE", "GRACE", "PAST_DUE", "PENDING");
+    // A current subscription in one of these states must be canceled first (docs/SPEC-R2.md
+    // section 4.6: only none, CANCELED or EXPIRED may proceed). PENDING, an unpaid checkout, is not
+    // "current" (section 7.2) and has nothing to cancel, so it does not block (D-106).
+    private static final Set<String> BLOCKING_STATUSES = Set.of("ACTIVE", "GRACE", "PAST_DUE");
 
     // One answer for every failed recovery, so a guess learns nothing.
     private static final String INVALID_CODE = "That recovery code is not valid";
@@ -113,7 +115,8 @@ public class AccountDeletionService {
      * @param accessToken the user's own token, for Subscription
      * @param request     the password and the username typed again
      * @return the recovery code (shown once) and how long it works
-     * @throws RequestRefusedException     400 wrong password or username; 409 a subscription to cancel first
+     * @throws RequestRefusedException     400 wrong password or username; 409 a subscription to cancel
+     *                                     first, or the account is already being deleted
      * @throws DeletionUnavailableException 503 Subscription unreachable; nothing changed
      */
     // @Transactional: the status change, the revoked sign-ins and the audit row are saved together.
@@ -122,6 +125,11 @@ public class AccountDeletionService {
         Instant now = clock.instant();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RequestRefusedException(HttpStatus.NOT_FOUND, "Account not found"));
+        // An old access token of an account already being deleted (a double submit, say) must not
+        // replace the recovery code the user was shown (run 24 review).
+        if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw new RequestRefusedException(HttpStatus.CONFLICT, "This account is already being deleted");
+        }
 
         // 1. Prove it is really the owner, and that they mean this account.
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
@@ -207,19 +215,27 @@ public class AccountDeletionService {
                 AccountStatus.PENDING_DELETION, now.minus(recoveryPeriod));
         for (User user : due) {
             Long userId = user.getId();
-            // 1. The other services first, with a 60-second SERVICE token (no user is signed in).
+            // Each account on its own: whatever goes wrong with one is logged (id and kind only) and
+            // the others still run; that account is tried again next time (run 24 review).
             try {
+                // 1. A 60-second SERVICE token for this user (no user is signed in, D-71).
                 String serviceToken = tokenService.issueServiceToken(userId);
+                // 2. An old access token can still have bought a plan after the deletion request.
+                //    A renewing plan would keep charging an anonymized account: wait until an
+                //    administrator cancels it (run 24 review; KNOWN_LIMITATIONS).
+                if (subscriptionClient.hasRenewingSubscription(serviceToken, userId)) {
+                    log.warn("Account {} stays pending deletion: it has a renewing subscription", userId);
+                    continue;
+                }
+                // 3. The other services' rows, then this service's own rows and the account itself
+                //    in one transaction.
                 catalogClient.deleteUserData(serviceToken, userId);
                 subscriptionClient.deleteUserData(serviceToken, userId);
-            } catch (DeletionUnavailableException notNow) {
-                // The client already logged which service failed; try this account next time.
-                log.warn("Account {} stays pending deletion until the services can be reached", userId);
-                continue;
+                transactionTemplate.executeWithoutResult(status -> anonymize(user, now));
+                anonymized++;
+            } catch (RuntimeException notNow) {
+                log.warn("Account {} stays pending deletion this time: {}", userId, notNow.getClass().getSimpleName());
             }
-            // 2. Then this service's own rows and the account itself, all in one transaction.
-            transactionTemplate.executeWithoutResult(status -> anonymize(user, now));
-            anonymized++;
         }
         return anonymized;
     }

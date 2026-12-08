@@ -6,6 +6,7 @@ import com.gameflix.auth.dto.LoginRequest;
 import com.gameflix.auth.dto.RegisterRequest;
 import com.gameflix.auth.dto.TokenResponse;
 import com.gameflix.auth.dto.UserResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -106,6 +107,7 @@ public class AuthService {
      *         already taken; {@link GlobalExceptionHandler} turns it into 409
      */
     public UserResponse register(RegisterRequest request) {
+        requireUsableUsername(request.username());
         // Store emails in one form so "Debra@Example.com " and "debra@example.com" are the same account.
         String normalizedEmail = normalizeEmail(request.email());
 
@@ -188,6 +190,20 @@ public class AuthService {
     }
 
     /**
+     * Usernames starting with "deleted-" are kept for anonymized accounts ("deleted-12", run 24):
+     * a user holding "deleted-12" would make account 12's anonymization fail on the unique
+     * username (run 24 review). Any letter case is refused, as the column ignores case.
+     *
+     * @param username the requested username
+     * @throws RequestRefusedException 400 "That username is not available"
+     */
+    private static void requireUsableUsername(String username) {
+        if (username != null && username.toLowerCase(Locale.ROOT).startsWith("deleted-")) {
+            throw new RequestRefusedException(HttpStatus.BAD_REQUEST, "That username is not available");
+        }
+    }
+
+    /**
      * Creates an account through the legacy {@code POST /register} (docs/SPEC.md section 5, M-02).
      * The account has no email, region US and role USER; the password is hashed exactly as in
      * {@link #register}.
@@ -198,6 +214,7 @@ public class AuthService {
      *         409 "Username already exists"
      */
     public void legacyRegister(LegacyRegisterRequest request) {
+        requireUsableUsername(request.username());
         // SECURITY: store only the bcrypt hash, as the main registration does.
         String passwordHash = passwordEncoder.encode(request.password());
 

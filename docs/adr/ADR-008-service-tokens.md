@@ -15,8 +15,9 @@ separate service credential.
 - **Auth signs a SERVICE token** (`TokenService.issueServiceToken(userId)`): role `SERVICE`,
   subject the user the call is about, lifetime 60 seconds, the same key and `kid` as user tokens.
 - **Catalog and Subscription accept role SERVICE only on `/api/v1/internal/**`**, and those paths
-  accept nothing else (USER and ADMIN get 403; rule E-7's tests show it). Today the only internal
-  endpoint is `DELETE /api/v1/internal/users/{userId}/data` in each service (run 24).
+  accept nothing else (USER and ADMIN get 403; rule E-7's tests show it). The internal endpoints are
+  `DELETE /api/v1/internal/users/{userId}/data` in each service and Subscription's
+  `GET /api/v1/internal/users/{userId}/renewing-subscription` (run 24).
 - **The job asks first and changes its own rows last:** both internal deletes must succeed before
   Auth anonymizes the account; otherwise the account stays PENDING_DELETION and is tried again.
 
@@ -24,5 +25,5 @@ separate service credential.
 - + No new credential, secret or system (D-65); the token model stays the one Debra already explains.
 - + A leaked SERVICE token works for at most 60 seconds and only on the internal paths.
 - − Anyone with the shared secret can mint a SERVICE token: the trust model ADR-001 accepts.
-- − The internal endpoint does not check that the path's user id equals the token's subject; Auth
-  always sends them equal. Recorded in KNOWN_LIMITATIONS.
+- + The internal endpoints answer 403 when the path's user id is not the token's subject (run 24
+  review), so a token minted for one user is good for that user only.

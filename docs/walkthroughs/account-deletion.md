@@ -18,11 +18,15 @@ constant-time comparison). Anything else is the same 400. `User.restore()`; audi
 
 ## Anonymizing
 `AccountDeletionJob.run` → `anonymizeDue(now)`: for each account pending 14 days or more, a 60-second
-SERVICE token (`TokenService.issueServiceToken`), then `CatalogClient.deleteUserData` (favorites,
+SERVICE token (`TokenService.issueServiceToken`); `SubscriptionClient.hasRenewingSubscription` (an
+account that bought a plan with its old token waits until an administrator cancels it); then
+`CatalogClient.deleteUserData` (favorites,
 play history) and `SubscriptionClient.deleteUserData` (sessions, overrides). Only if both succeed,
 one transaction deletes profiles, refresh tokens and exports and calls `User.anonymize` (username
 `deleted-{id}`, email null, unusable hash, consent cleared, ANONYMIZED); audit `ACCOUNT_ANONYMIZED`.
-If either fails, the account stays pending and is tried on the next run. Subscriptions, invoices and
+If anything fails for one account, it stays pending and is tried on the next run; the other
+accounts still run. The internal endpoints refuse a SERVICE token minted for another user (403).
+Registration refuses usernames starting with "deleted-", which are kept for anonymized accounts. Subscriptions, invoices and
 audit rows stay (REQ-DAT-015). Demo: `scripts/demo-time-travel.sh <username> deletion-due`.
 
 Tests: `AccountDeletionServiceTest`, `DeletedAccountLoginTest`, `AccountDeletionApiTests` (real

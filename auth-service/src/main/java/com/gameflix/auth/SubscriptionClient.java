@@ -143,6 +143,30 @@ public class SubscriptionClient {
     }
 
     /**
+     * Whether a deleted account still has a renewing (ACTIVE) subscription, asked before it is
+     * anonymized (run 24 review). {@code GET /api/v1/internal/users/{userId}/renewing-subscription}.
+     *
+     * @param serviceToken a 60-second SERVICE token for this user (D-71)
+     * @param userId       the account
+     * @return true when an ACTIVE subscription exists
+     * @throws DeletionUnavailableException if Subscription cannot be reached or answers with an error
+     */
+    public boolean hasRenewingSubscription(String serviceToken, Long userId) {
+        try {
+            Map<String, Object> answer = restClient.get()
+                    .uri("/api/v1/internal/users/{userId}/renewing-subscription", userId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceToken)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() { });
+            return answer != null && Boolean.TRUE.equals(answer.get("renewing"));
+        } catch (RestClientException subscriptionProblem) {
+            log.warn("Subscription did not say whether user {} has a renewing plan: {}", userId,
+                    subscriptionProblem.getClass().getSimpleName());
+            throw new DeletionUnavailableException(subscriptionProblem);
+        }
+    }
+
+    /**
      * @return the browser request this thread is handling, or null outside a request
      */
     private static HttpServletRequest currentRequest() {

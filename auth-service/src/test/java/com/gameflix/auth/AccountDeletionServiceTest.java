@@ -190,7 +190,9 @@ class AccountDeletionServiceTest {
     /**
      * Rule AC-1 (idea.md "Done when" 5: each blocking status gives the 409).
      * Sends: requestDeletion with the right password and username while Subscription reports one
-     * subscription in the given status (ACTIVE, GRACE, PAST_DUE, PENDING).
+     * subscription in the given status (ACTIVE, GRACE, PAST_DUE). PENDING was in this list until the
+     * run 24 review: SPEC-R2 4.6 blocks only a current subscription, and 7.2 does not count an
+     * unpaid checkout as current (D-106; see requestDeletion_unpaidCheckout_isAllowed).
      * Expects: RequestRefusedException 409 "Cancel your subscription before deleting your
      * account"; sessions not ended; account ACTIVE; no revoke; no audit.
      *
@@ -198,7 +200,7 @@ class AccountDeletionServiceTest {
      */
     // @ParameterizedTest + @ValueSource: run this test once for each value listed.
     @ParameterizedTest
-    @ValueSource(strings = {"ACTIVE", "GRACE", "PAST_DUE", "PENDING"})
+    @ValueSource(strings = {"ACTIVE", "GRACE", "PAST_DUE"})
     void requestDeletion_blockingSubscription_is409(String status) {
         when(subscriptionClient.exportMyData(ACCESS_TOKEN)).thenReturn(subscriptionsWithStatuses("EXPIRED", status));
 
@@ -225,6 +227,42 @@ class AccountDeletionServiceTest {
         accountDeletionService.requestDeletion(USER_ID, ACCESS_TOKEN, new DeletionRequest(PASSWORD, USERNAME));
 
         assertEquals(AccountStatus.PENDING_DELETION, user.getStatus());
+    }
+
+    /**
+     * Rule (SPEC-R2 4.6 and 7.2; D-106, run 24 review): an unpaid checkout (PENDING) is not a
+     * current subscription and has nothing to cancel, so it does not block the deletion.
+     * Sends: requestDeletion with Subscription reporting one PENDING subscription.
+     * Expects: the account becomes PENDING_DELETION.
+     */
+    @Test
+    void requestDeletion_unpaidCheckout_isAllowed() {
+        when(subscriptionClient.exportMyData(ACCESS_TOKEN)).thenReturn(subscriptionsWithStatuses("PENDING"));
+
+        accountDeletionService.requestDeletion(USER_ID, ACCESS_TOKEN, new DeletionRequest(PASSWORD, USERNAME));
+
+        assertEquals(AccountStatus.PENDING_DELETION, user.getStatus());
+    }
+
+    /**
+     * Rule (run 24 review): an account already being deleted cannot be "deleted" again with an
+     * old access token; the recovery code the user was shown keeps working.
+     * Sends: requestDeletion twice for the same account (no restore in between).
+     * Expects: the second call is RequestRefusedException 409 "This account is already being
+     * deleted"; the stored code hash is still the first one.
+     */
+    @Test
+    void requestDeletion_whilePending_is409AndKeepsTheCode() {
+        accountDeletionService.requestDeletion(USER_ID, ACCESS_TOKEN, new DeletionRequest(PASSWORD, USERNAME));
+        String firstHash = user.getRecoveryCodeHash();
+
+        RequestRefusedException refused = assertThrows(RequestRefusedException.class,
+                () -> accountDeletionService.requestDeletion(USER_ID, ACCESS_TOKEN,
+                        new DeletionRequest(PASSWORD, USERNAME)));
+
+        assertEquals(HttpStatus.CONFLICT, refused.getStatus());
+        assertEquals("This account is already being deleted", refused.getMessage());
+        assertEquals(firstHash, user.getRecoveryCodeHash());
     }
 
     /**
@@ -527,6 +565,49 @@ class AccountDeletionServiceTest {
 
         assertEquals(0, anonymized);
         assertStillPending();
+    }
+
+    /**
+     * Rule (run 24 review): an account that bought a plan with an old token after the deletion
+     * request is not anonymized while that plan renews (it would keep charging nobody).
+     * Sends: anonymizeDue(NOW) with a due account; hasRenewingSubscription answers true.
+     * Expects: returns 0; still PENDING_DELETION; no internal delete called.
+     */
+    @Test
+    void anonymizeDue_renewingSubscription_waits() {
+        user.requestDeletion(NOW.minus(Duration.ofDays(15)), "a".repeat(64));
+        dueAccounts(List.of(user));
+        when(subscriptionClient.hasRenewingSubscription(SERVICE_TOKEN, USER_ID)).thenReturn(true);
+
+        int anonymized = accountDeletionService.anonymizeDue(NOW);
+
+        assertEquals(0, anonymized);
+        assertStillPending();
+        verify(catalogClient, never()).deleteUserData(anyString(), anyLong());
+        verify(subscriptionClient, never()).deleteUserData(anyString(), anyLong());
+    }
+
+    /**
+     * Rule (run 24 review): one account failing in an unexpected way (for example a duplicate
+     * username on save) does not stop the others.
+     * Sends: anonymizeDue(NOW) with two due accounts, 13 first; the token for 13 cannot be made
+     * (IllegalStateException); account 12 is fine.
+     * Expects: returns 1; account 12 ANONYMIZED.
+     */
+    @Test
+    void anonymizeDue_oneAccountFails_othersContinue() {
+        User other = new User("other_user", "other@example.com", PASSWORD_HASH, "US", Role.USER);
+        ReflectionTestUtils.setField(other, "id", 13L);
+        other.requestDeletion(NOW.minus(Duration.ofDays(20)), "b".repeat(64));
+        user.requestDeletion(NOW.minus(Duration.ofDays(15)), "a".repeat(64));
+        dueAccounts(List.of(other, user));
+        when(tokenService.issueServiceToken(13L)).thenThrow(new IllegalStateException("broken"));
+
+        int anonymized = accountDeletionService.anonymizeDue(NOW);
+
+        assertEquals(1, anonymized);
+        assertEquals(AccountStatus.ANONYMIZED, user.getStatus());
+        assertEquals(AccountStatus.PENDING_DELETION, other.getStatus());
     }
 
     /**

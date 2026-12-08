@@ -22,6 +22,8 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -92,6 +94,20 @@ class InternalUserDataControllerSecurityTest {
                 .andExpect(status().isNoContent());
 
         verify(userDataService).deleteUserData(USER_ID);
+    }
+
+    /**
+     * Rule (SPEC-R2 3.5: the SERVICE token's subject is the user the call is about; run 24
+     * review): a token minted for user 12 cannot delete another user's data.
+     * Sends: DELETE /api/v1/internal/users/99/data with a SERVICE token whose subject is 12.
+     * Expects: 403; the service is never called.
+     */
+    @Test
+    void delete_serviceTokenForAnotherUser_returns403() throws Exception {
+        mockMvc.perform(delete("/api/v1/internal/users/99/data").header("Authorization", "Bearer " + signToken("SERVICE")))
+                .andExpect(status().isForbidden());
+
+        verify(userDataService, never()).deleteUserData(any());
     }
 
     /**

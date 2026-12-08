@@ -76,8 +76,13 @@ public class AccountDeletionPageController {
         }
         try {
             DeletionResult result = authClient.requestDeletion(token, password, confirmUsername);
-            // The account can no longer sign in: sign this browser out too.
+            // The account can no longer sign in: sign this browser out too, and show this page with
+            // the signed-out navigation (the shared advice read the old cookie before this ran).
             tokenCookie.clear(response);
+            model.addAttribute("signedIn", false);
+            model.addAttribute("isAdmin", false);
+            model.addAttribute("currentProfile", null);
+            model.addAttribute("graceEndsOn", null);
             model.addAttribute("recoveryCode", result.recoveryCode());
             model.addAttribute("recoverableUntil", result.recoverableUntil());
             return "account-deleted";

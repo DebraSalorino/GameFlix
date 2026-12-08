@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
@@ -94,6 +95,25 @@ class AuthServiceTest {
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-07T12:00:00Z"), ZoneOffset.UTC);
         authService = new AuthService(userRepository, passwordEncoder, tokenService, refreshTokenService, auditService,
                 profileService, fixedClock, 10, 15, 30);
+    }
+
+    /**
+     * Rule (run 24 review): usernames starting with "deleted-" (any letter case) are kept for
+     * anonymized accounts, so registering one, in either registration, is refused and nothing is saved.
+     * Sends: register "Deleted-12" and legacyRegister "deleted-13".
+     * Expects: RequestRefusedException 400 "That username is not available" both times; no save.
+     */
+    @Test
+    void register_deletedPrefix_isRefused() {
+        RequestRefusedException refused = assertThrows(RequestRefusedException.class, () -> authService.register(
+                new RegisterRequest("Deleted-12", "someone@example.com", "correct-horse-battery", null)));
+        assertThrows(RequestRefusedException.class, () -> authService.legacyRegister(
+                new LegacyRegisterRequest("deleted-13", "correct-horse-battery")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
+        assertEquals("That username is not available", refused.getMessage());
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     /**

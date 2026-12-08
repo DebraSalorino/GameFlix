@@ -252,6 +252,18 @@ public class SubscriptionService {
     }
 
     /**
+     * Whether a user has a subscription that would renew (and be charged) at its period end: an
+     * ACTIVE one. Auth asks before anonymizing a deleted account (run 24 review): an old access
+     * token can still subscribe for a few minutes after the deletion request.
+     *
+     * @param userId the user
+     * @return true when an ACTIVE subscription exists
+     */
+    public boolean hasRenewingSubscription(Long userId) {
+        return !subscriptionRepository.findByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE).isEmpty();
+    }
+
+    /**
      * The caller's invoices for the billing history (docs/SPEC-R2.md section 7.2).
      *
      * @param user the caller
