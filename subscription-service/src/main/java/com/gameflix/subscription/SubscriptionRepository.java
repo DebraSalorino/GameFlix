@@ -71,4 +71,12 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     // the method's name; Spring Data reads "findBy...Id".
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Subscription> findWithLockById(Long id);
+
+    /**
+     * Every subscription of one user, in every state, newest first: the data export (SPEC-R2 4.6).
+     *
+     * @param userId the user
+     * @return the subscriptions
+     */
+    List<Subscription> findByUserIdOrderByIdDesc(Long userId);
 }

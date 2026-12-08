@@ -93,6 +93,9 @@ public class SecurityConfig {
                         // SECURITY: the health check is public so Docker and CI can call it; only
                         // /actuator/health is exposed (application.properties), nothing else.
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // SECURITY: a data export download needs no sign-in: the 43-character
+                        // single-use token in the link is the protection (docs/SPEC-R2.md section 4.6).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/exports/*").permitAll()
                         // SECURITY: rule E-7 and docs/SPEC-R2.md section 4.7: administrator paths
                         // (the audit log and account administration) need role ADMIN.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

@@ -32,4 +32,12 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
      * @return the stale open sessions
      */
     List<PlaySession> findByEndedAtIsNullAndLastSeenAtBefore(Instant moment);
+
+    /**
+     * Every play session of one user, ended ones included, newest first: the data export.
+     *
+     * @param userId the user
+     * @return the sessions
+     */
+    List<PlaySession> findByUserIdOrderByStartedAtDesc(Long userId);
 }

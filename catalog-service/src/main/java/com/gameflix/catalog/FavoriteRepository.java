@@ -36,4 +36,12 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Favorite.Key
     @Modifying
     @Query("DELETE FROM Favorite f WHERE f.userId = :userId AND f.id.profileId = :profileId")
     int deleteByUserAndProfile(@Param("userId") Long userId, @Param("profileId") Long profileId);
+
+    /**
+     * Every favorite of one account, all profiles, newest first: the data export (SPEC-R2 4.6).
+     *
+     * @param userId the account
+     * @return its favorites
+     */
+    List<Favorite> findByUserIdOrderByCreatedAtDesc(Long userId);
 }

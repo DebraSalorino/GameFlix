@@ -199,6 +199,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Catalog or Subscription could not give its part of a data export (docs/SPEC-R2.md 4.6).
+     *
+     * @param ex the failure
+     * @return 503 with {@code {"message":"Your data cannot be collected right now. Please try again later."}}
+     */
+    @ExceptionHandler(ExportUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleExportUnavailable(ExportUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse("Your data cannot be collected right now. Please try again later."));
+    }
+
+    /**
      * Catalog could not delete a profile's library, so the profile was kept (docs/SPEC-R2.md 4.4).
      *
      * @param ex the failure

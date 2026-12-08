@@ -5,6 +5,7 @@ One line per user-visible change, newest first within each date.
 ## Unreleased (release 2 work)
 
 ### 2026-12-07
+- Users download all their data as one JSON file through a link that works once (run 23).
 - Administrators see the three services' audit logs on one page, with a service filter (run 22).
 - Administrators look up accounts, change a region, unlock, cancel a subscription and grant game overrides (run 21).
 - Administrators manage the catalog: create, edit, publish, archive and delist games, and schedule tier changes (run 20).

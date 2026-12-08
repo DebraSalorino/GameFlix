@@ -708,6 +708,24 @@ check_admin_audit() {
   fi
 }
 
+# Run 23: data export. The account page's "Download my data" shows a one-time link; the first
+# download is the JSON file with this user's account in it, the second is refused with 410.
+check_data_export() {
+  local html link code
+  html="$(page -X POST "$BASE/account/export")"
+  link="$(printf '%s' "$html" | grep -o 'href="/exports/[A-Za-z0-9_-]*"' | head -1 | sed 's/^href="//; s/"$//')"
+  expect_match "export link shown once" "$link" '^/exports/[A-Za-z0-9_-]{43}$'
+  if [ -z "$link" ]; then
+    fail "export download steps skipped (no link)"
+    return
+  fi
+  html="$(curl -s --max-time 20 -D - "$BASE$link")"
+  expect_text "export downloads as gameflix-export.json" "$html" 'filename="gameflix-export.json"'
+  expect_text "export holds this user's account" "$html" "\"username\":\"$USERNAME\""
+  code="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' "$BASE$link")"
+  expect_exact_status "the same link a second time" "$code" "410"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -751,6 +769,7 @@ check_profiles
 check_errors
 check_sign_out
 check_correlation
+check_data_export
 check_admin_catalog
 check_admin_override
 check_admin_audit

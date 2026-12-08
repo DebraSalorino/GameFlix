@@ -48,4 +48,12 @@ public interface PlayHistoryRepository extends JpaRepository<PlayHistory, PlayHi
     @Modifying
     @Query("DELETE FROM PlayHistory h WHERE h.userId = :userId AND h.id.profileId = :profileId")
     int deleteByUserAndProfile(@Param("userId") Long userId, @Param("profileId") Long profileId);
+
+    /**
+     * Every play-history row of one account, all profiles, most recent first: the data export.
+     *
+     * @param userId the account
+     * @return its play history
+     */
+    List<PlayHistory> findByUserIdOrderByLastPlayedAtDesc(Long userId);
 }

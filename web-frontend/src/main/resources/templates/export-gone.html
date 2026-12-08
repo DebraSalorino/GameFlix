@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- A data export link that was already used, has expired or never existed (docs/SPEC-R2.md 4.6). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Link no longer works')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 40rem">
+    <h1 class="h3 mb-3">Link no longer works</h1>
+    <p class="alert alert-warning" role="alert">This download link has expired or was already used</p>
+    <p>Sign in and choose "Download my data" on your account page for a new link.</p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -2,6 +2,7 @@ package com.gameflix.web;
 
 import com.gameflix.web.dto.AdminAccount;
 import com.gameflix.web.dto.AuditPage;
+import com.gameflix.web.dto.ExportLink;
 import com.gameflix.web.dto.ProfileInfo;
 import com.gameflix.web.dto.SelectedProfileToken;
 import com.gameflix.web.dto.TokenResult;
@@ -247,6 +248,34 @@ public class AuthClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    /**
+     * Asks Auth to collect the user's data into a one-time download.
+     * {@code POST /api/v1/users/me/exports} (docs/SPEC-R2.md section 4.6).
+     *
+     * @param token the access token
+     * @return the link's token and expiry
+     * @throws org.springframework.web.client.HttpServerErrorException 503 when a service cannot be reached
+     */
+    public ExportLink requestExport(String token) {
+        return restClient.post().uri("/api/v1/users/me/exports")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(ExportLink.class);
+    }
+
+    /**
+     * Downloads an export once. {@code GET /api/v1/exports/{downloadToken}}; no sign-in needed.
+     *
+     * @param downloadToken the secret part of the link
+     * @return the JSON document's bytes
+     * @throws org.springframework.web.client.HttpClientErrorException.Gone when the link was used or expired
+     */
+    public byte[] downloadExport(String downloadToken) {
+        return restClient.get().uri("/api/v1/exports/{downloadToken}", downloadToken)
+                .retrieve()
+                .body(byte[].class);
     }
 
     /**

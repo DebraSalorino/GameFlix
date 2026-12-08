@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -16,17 +17,19 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Duration;
+import java.util.Map;
 
 /**
- * Auth's one call to the Catalog Service: delete a profile's favorites and play history before
- * the profile itself is deleted.
+ * Auth's calls to the Catalog Service: delete a profile's favorites and play history before the
+ * profile itself is deleted, and collect Catalog's part of a data export (run 23).
  *
  * <p>Where it sits: {@link ProfileService#delete} → <b>CatalogClient</b> → Catalog's
  * {@code DELETE /api/v1/profiles/{profileId}/library}, with the user's own token (Catalog only
- * deletes rows of that token's account).
+ * deletes rows of that token's account). {@link DataExportService} → <b>CatalogClient</b> →
+ * {@code GET /api/v1/me/export}, also with the user's own token.
  *
  * <p>Satisfies docs/SPEC-R2.md sections 4.4 ("First asks Catalog ... If Catalog cannot be reached,
- * nothing is deleted") and 6.5; REQ-ACC-035.
+ * nothing is deleted"), 4.6 and 6.5; REQ-ACC-035.
  */
 // @Component: Spring creates one shared instance and injects it where needed.
 @Component
@@ -81,21 +84,7 @@ public class CatalogClient {
                     .uri("/api/v1/profiles/{profileId}/library", profileId)
                     // SECURITY: the user's own token, so Catalog can only delete that account's rows.
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
-
-            // Pass on the request's correlation id and the browser's address (docs/SPEC-R2.md
-            // section 3.2), as CorrelationIdFilter stored them for this request.
-            HttpServletRequest current = currentRequest();
-            if (current != null) {
-                Object correlationId = current.getAttribute(CorrelationIdFilter.CORRELATION_ID_ATTRIBUTE);
-                if (correlationId instanceof String id) {
-                    call = call.header(CorrelationIdFilter.CORRELATION_ID_HEADER, id);
-                }
-                Object sourceIp = current.getAttribute(CorrelationIdFilter.SOURCE_IP_ATTRIBUTE);
-                if (sourceIp instanceof String ip) {
-                    call = call.header(CorrelationIdFilter.FORWARDED_FOR_HEADER, ip);
-                }
-            }
-            call.retrieve().toBodilessEntity();
+            withForwardedHeaders(call).retrieve().toBodilessEntity();
         } catch (RestClientException catalogProblem) {
             // Unreachable, too slow, or an error answer: the profile must not be deleted. The log
             // line tells "Catalog is down" apart from, say, a 401 during a key rotation; it holds
@@ -107,6 +96,49 @@ public class CatalogClient {
             log.warn("Catalog refused or did not answer the library delete for profile {}: {}", profileId, what);
             throw new CatalogUnavailableException(catalogProblem);
         }
+    }
+
+    /**
+     * Catalog's part of the user's data export (docs/SPEC-R2.md section 4.6).
+     * {@code GET /api/v1/me/export}.
+     *
+     * @param accessToken the signed-in user's own access token
+     * @return {@code {"favorites":[...],"playHistory":[...]}}
+     * @throws ExportUnavailableException if Catalog cannot be reached or answers with an error
+     */
+    public Map<String, Object> exportMyData(String accessToken) {
+        try {
+            RestClient.RequestHeadersSpec<?> call = restClient.get().uri("/api/v1/me/export")
+                    // SECURITY: the user's own token, so Catalog returns only that account's rows.
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+            return withForwardedHeaders(call).retrieve().body(new ParameterizedTypeReference<Map<String, Object>>() { });
+        } catch (RestClientException catalogProblem) {
+            log.warn("Catalog did not give its part of a data export: {}", catalogProblem.getClass().getSimpleName());
+            throw new ExportUnavailableException(catalogProblem);
+        }
+    }
+
+    /**
+     * Passes on the request's correlation id and the browser's address (docs/SPEC-R2.md section
+     * 3.2), as CorrelationIdFilter stored them for this request.
+     *
+     * @param call the call being built
+     * @return the same call with the two headers, when there is a current request
+     */
+    private static RestClient.RequestHeadersSpec<?> withForwardedHeaders(RestClient.RequestHeadersSpec<?> call) {
+        RestClient.RequestHeadersSpec<?> result = call;
+        HttpServletRequest current = currentRequest();
+        if (current != null) {
+            Object correlationId = current.getAttribute(CorrelationIdFilter.CORRELATION_ID_ATTRIBUTE);
+            if (correlationId instanceof String id) {
+                result = result.header(CorrelationIdFilter.CORRELATION_ID_HEADER, id);
+            }
+            Object sourceIp = current.getAttribute(CorrelationIdFilter.SOURCE_IP_ATTRIBUTE);
+            if (sourceIp instanceof String ip) {
+                result = result.header(CorrelationIdFilter.FORWARDED_FOR_HEADER, ip);
+            }
+        }
+        return result;
     }
 
     /**

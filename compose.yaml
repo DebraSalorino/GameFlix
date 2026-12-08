@@ -64,6 +64,9 @@ services:
       # Catalog, called before a profile is deleted (SPEC-R2 4.4). No depends_on: Auth starts
       # without Catalog and answers 503 to a profile delete while Catalog is down.
       CATALOG_BASE_URL: http://catalog-service:8082
+      # Subscription, asked for its part of a data export (SPEC-R2 4.6). Also no depends_on: an
+      # export requested while it is down answers 503.
+      SUBSCRIPTION_BASE_URL: http://subscription-service:8083
       # The administrator account created at first start (SPEC section 5).
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
