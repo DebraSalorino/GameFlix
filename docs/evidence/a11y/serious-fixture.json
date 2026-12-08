@@ -1,0 +1,49 @@
+[
+  {
+    "testEngine": { "name": "axe-core", "version": "4.11.0" },
+    "testRunner": { "name": "axe" },
+    "testEnvironment": { "userAgent": "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome", "windowWidth": 800, "windowHeight": 600 },
+    "url": "http://localhost:8081/",
+    "timestamp": "2026-12-07T12:00:00.000Z",
+    "toolOptions": { "reporter": "v1" },
+    "violations": [
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "tags": ["cat.text-alternatives", "wcag2a", "wcag111"],
+        "description": "Ensure <img> elements have alternative text or a role of none or presentation",
+        "help": "Images must have alternative text",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/image-alt?application=axeAPI",
+        "nodes": [
+          {
+            "any": [], "all": [], "none": [],
+            "impact": "critical",
+            "html": "<img src=\"/images/cover.png\">",
+            "target": ["img"],
+            "failureSummary": "Fix any of the following:\n  Element does not have an alt attribute"
+          }
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "tags": ["cat.color", "wcag2aa", "wcag143"],
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "any": [], "all": [], "none": [],
+            "impact": "serious",
+            "html": "<p class=\"text-light\">Featured games</p>",
+            "target": [".text-light"],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.2 (expected 4.5:1)"
+          }
+        ]
+      }
+    ],
+    "passes": [],
+    "incomplete": [],
+    "inapplicable": []
+  }
+]

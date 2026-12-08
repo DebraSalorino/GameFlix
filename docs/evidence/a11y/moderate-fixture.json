@@ -1,0 +1,49 @@
+[
+  {
+    "testEngine": { "name": "axe-core", "version": "4.11.0" },
+    "testRunner": { "name": "axe" },
+    "testEnvironment": { "userAgent": "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome", "windowWidth": 800, "windowHeight": 600 },
+    "url": "http://localhost:8081/plans",
+    "timestamp": "2026-12-07T12:00:00.000Z",
+    "toolOptions": { "reporter": "v1" },
+    "violations": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "tags": ["cat.semantics", "best-practice"],
+        "description": "Ensure the order of headings is semantically correct",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/heading-order?application=axeAPI",
+        "nodes": [
+          {
+            "any": [], "all": [], "none": [],
+            "impact": "moderate",
+            "html": "<h4>Premium</h4>",
+            "target": ["h4"],
+            "failureSummary": "Fix any of the following:\n  Heading order invalid"
+          }
+        ]
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "minor",
+        "tags": ["cat.semantics", "best-practice"],
+        "description": "Ensure landmarks are unique",
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/landmark-unique?application=axeAPI",
+        "nodes": [
+          {
+            "any": [], "all": [], "none": [],
+            "impact": "minor",
+            "html": "<nav class=\"navbar\">",
+            "target": ["nav:nth-child(2)"],
+            "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+          }
+        ]
+      }
+    ],
+    "passes": [],
+    "incomplete": [],
+    "inapplicable": []
+  }
+]
