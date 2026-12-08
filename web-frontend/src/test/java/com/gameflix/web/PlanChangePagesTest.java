@@ -42,6 +42,10 @@ class PlanChangePagesTest {
     @Mock
     private SubscriptionClient subscriptionClient;
 
+    // The Catalog client the controller asks for the play page's cover (run 36); unused here.
+    @Mock
+    private CatalogClient catalogClient;
+
     /**
      * Run 17, AC-5. Rule (contract): signed in with a current subscription, the plans page gets
      * it as {@code current}.
@@ -211,9 +215,9 @@ class PlanChangePagesTest {
 
     // ------------------------------------------------------------------ helpers
 
-    /** @return the controller with this test's mock and a real TokenCookie */
+    /** @return the controller with this test's mocks and a real TokenCookie */
     private SubscriptionPageController controller() {
-        return new SubscriptionPageController(subscriptionClient, new TokenCookie());
+        return new SubscriptionPageController(subscriptionClient, new TokenCookie(), catalogClient);
     }
 
     /** @return a browser request carrying gf_token=T and gf_refresh=R */

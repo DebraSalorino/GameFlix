@@ -58,6 +58,10 @@ class PlayHeartbeatTest {
     @Mock
     private SubscriptionClient subscriptionClient;
 
+    // The Catalog client the controller asks for the play page's cover (run 36); unstubbed, it answers null.
+    @Mock
+    private CatalogClient catalogClient;
+
     // ------------------------------------------------------------------ deviceFrom
 
     /**
@@ -293,9 +297,9 @@ class PlayHeartbeatTest {
 
     // ------------------------------------------------------------------ helpers
 
-    /** @return the controller with the mock client and a real cookie helper */
+    /** @return the controller with the mock clients and a real cookie helper */
     private SubscriptionPageController controller() {
-        return new SubscriptionPageController(subscriptionClient, new TokenCookie());
+        return new SubscriptionPageController(subscriptionClient, new TokenCookie(), catalogClient);
     }
 
     /**
