@@ -33,7 +33,7 @@ numbers below point into it.
 | 24 | 24-account-deletion | Deletion with a recovery code, then anonymization after 14 days | 4.6 | 04, 18, 23 | done |
 | 25 | 25-api-contract | OpenAPI files and a test that fails on drift | 9.1 | 22, 24 | done |
 | 26 | 26-accessibility-gate | axe scan of the public pages as a CI job | 9.2 | 22, 24 | done |
-| 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | queued |
+| 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | active |
 | 28 | 28-release-documents | README, ADRs, limitations, runbook, changelog 2.0.0, status | 12 | all earlier runs that are done | queued |
 
 Run 28 starts when every other run is done or blocked, and documents what was actually built.
