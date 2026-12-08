@@ -169,6 +169,25 @@ class AccountCancelWebTest {
         assertTrue(html.contains("No invoices yet."), "empty state missing: " + html);
     }
 
+    /**
+     * Run 23-data-export, AC-5 (idea.md "Behavior", page; spec.md "Templates"). Rule: the account
+     * page's "Your data" section offers "Download my data" as a POST form to /account/export.
+     * Sends: GET /account with gf_token=T; ACTIVE plan; no invoices.
+     * Expects: 200; a form with action="/account/export" and method post; "Download my data".
+     */
+    @Test
+    void account_offersDownloadMyData() throws Exception {
+        givenAccount(AccountCancelPagesTest.active(), List.of());
+
+        String html = page("/account");
+
+        int form = html.indexOf("action=\"/account/export\"");
+        assertTrue(form >= 0, "form to /account/export missing: " + html);
+        String formTag = html.substring(html.lastIndexOf("<form", form), html.indexOf(">", form) + 1);
+        assertTrue(formTag.toLowerCase().contains("method=\"post\""), "the export form must be a POST: " + formTag);
+        assertTrue(html.contains("Download my data"), "\"Download my data\" button missing");
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** Stubs what GET /account reads: /me, the current subscription, no sessions, these invoices. */
