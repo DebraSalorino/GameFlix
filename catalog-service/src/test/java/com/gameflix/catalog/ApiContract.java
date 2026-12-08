@@ -79,7 +79,8 @@ final class ApiContract {
      *
      * @param file the OpenAPI file, for example ../docs/api/catalog.openapi.json
      * @return the keys, sorted
-     * @throws IllegalStateException when the file does not declare OpenAPI 3.1.0
+     * @throws IllegalStateException when the file does not declare OpenAPI 3.1.0, or lists one
+     *                               path and method twice
      * @throws IOException           when the file cannot be read
      */
     static Set<String> readContract(Path file) throws IOException {
@@ -99,8 +100,15 @@ final class ApiContract {
             String path = pathEntry.getKey();
             for (String name : pathEntry.getValue().propertyNames()) {
                 // Skip "parameters", "summary" and other keys that are not operations.
-                if (HTTP_METHODS.contains(name)) {
-                    keys.add(key(name, path));
+                if (!HTTP_METHODS.contains(name)) {
+                    continue;
+                }
+                // Two paths that differ only in a variable's name would collapse into one key and
+                // hide a mistake, so a repeated key is refused.
+                boolean added = keys.add(key(name, path));
+                if (!added) {
+                    throw new IllegalStateException(file + " lists " + key(name, path)
+                            + " twice (paths that differ only in a variable name)");
                 }
             }
         }

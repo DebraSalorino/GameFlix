@@ -2,6 +2,8 @@ package com.gameflix.catalog;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -161,6 +163,55 @@ class ApiContractHelperTest {
         String message = thrown.getMessage();
         assertTrue(message != null && message.contains("old-version.openapi.json"),
                 "The message should name the file, but was: " + message);
+    }
+
+    /**
+     * Rule (spec.md contract; review nit 2): two paths that differ only in a variable's name are
+     * one endpoint, so listing both is a mistake in the file.
+     * Sends: a 3.1.0 fixture with GET /api/v1/games/{id} and GET /api/v1/games/{gameId}.
+     * Expects: IllegalStateException whose message names the repeated key.
+     *
+     * @param folder a temporary folder for the fixture file
+     * @throws Exception if the fixture cannot be written
+     */
+    @Test
+    void readContract_samePathTwice_throws(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("twice.openapi.json");
+        Files.writeString(file, """
+                {"openapi": "3.1.0", "paths": {
+                  "/api/v1/games/{id}": {"get": {}},
+                  "/api/v1/games/{gameId}": {"get": {}}}}
+                """);
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> ApiContract.readContract(file));
+
+        assertTrue(thrown.getMessage().contains("GET /api/v1/games/{}"),
+                "The message should name the key, but was: " + thrown.getMessage());
+    }
+
+    // ------------------------------------------------------------------ readCode
+
+    /**
+     * Rule (spec.md contract; review nit 1): a controller mapping with no HTTP method answers
+     * every method, which the contract cannot describe.
+     * Sends: a mapping table holding /api/v1/anything with no method.
+     * Expects: IllegalStateException naming the path.
+     *
+     * @throws Exception if the example handler method cannot be found
+     */
+    @Test
+    void readCode_mappingWithoutMethod_throws() throws Exception {
+        // A bare mapping table, filled by hand instead of by Spring's controller scan.
+        RequestMappingHandlerMapping mapping = new RequestMappingHandlerMapping();
+        RequestMappingInfo noMethod = RequestMappingInfo.paths("/api/v1/anything").build();
+        mapping.registerMapping(noMethod, new Object(), Object.class.getMethod("toString"));
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> ApiContract.readCode(mapping));
+
+        assertTrue(thrown.getMessage().contains("/api/v1/anything"),
+                "The message should name the path, but was: " + thrown.getMessage());
     }
 
     // ------------------------------------------------------------------ ignored

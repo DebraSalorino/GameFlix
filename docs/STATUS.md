@@ -49,6 +49,7 @@ scripts/demo-reset.sh
 | 22-audit-viewer | done: administrator audit page merging the three services' logs | `work/done/22-audit-viewer/result.md`, `docs/evidence/run-22-audit-viewer.txt` |
 | 23-data-export | done: one-time JSON export of an account's data from the three services | `work/done/23-data-export/result.md`, `docs/evidence/run-23-data-export.txt` |
 | 24-account-deletion | done: deletion with a recovery code, sign-in refusal, anonymization after 14 days | `work/done/24-account-deletion/result.md`, `docs/evidence/run-24-account-deletion.txt` |
+| 25-api-contract | done: OpenAPI 3.1 files in `docs/api/` and `ApiContractTest` in each service, failing the build on path/method drift | `work/done/25-api-contract/result.md`, `docs/evidence/run-25-api-contract.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

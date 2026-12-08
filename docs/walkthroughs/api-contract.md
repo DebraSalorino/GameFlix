@@ -18,5 +18,5 @@ Example: delete `/api/v1/genres` from `catalog.openapi.json` and `cd catalog-ser
 When you add or remove an endpoint: change the controller and the service's file in `docs/api/` in
 the same commit.
 
-Tests: `ApiContractHelperTest` (8 per service: both messages, key, ignored paths, the 3.0.3 refusal),
+Tests: `ApiContractHelperTest` (10 per service: both messages, key, ignored paths, the 3.0.3 refusal, a repeated path, a mapping without a method),
 `ApiContractTest` (1 per service).

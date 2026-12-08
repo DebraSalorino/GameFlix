@@ -2,7 +2,7 @@
 
 ## 1. Remove GET /api/v1/genres from docs/api/catalog.openapi.json
 $ jq 'del(.paths["/api/v1/genres"])' catalog.openapi.json  (the only operation on that path is GET)
-$ cd catalog-service && ./mvnw -B test -Dtest=ApiContractTest
+$ cd catalog-service && ./mvnw -B test -Dtest=ApiContractTest   (output filtered to the result lines; Maven prints the failure message twice)
 [ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.178 s <<< FAILURE! -- in com.gameflix.catalog.ApiContractTest
 GET /api/v1/genres is in the code but not in the contract ==> expected: <true> but was: <false>
 GET /api/v1/genres is in the code but not in the contract ==> expected: <true> but was: <false>

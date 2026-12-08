@@ -46,7 +46,7 @@ class ApiContractTest {
      */
     // @DynamicPropertySource: sets properties before the application context starts.
     @DynamicPropertySource
-    static void jwtSecret(DynamicPropertyRegistry registry) {
+    static void testProperties(DynamicPropertyRegistry registry) {
         byte[] randomBytes = new byte[32];
         new SecureRandom().nextBytes(randomBytes);
         String base64Secret = Base64.getEncoder().encodeToString(randomBytes);
