@@ -4,6 +4,7 @@ One line per user-visible change, newest first within each date.
 
 ## 2.1.0 (in progress: UX backlog, runs 30 to 37)
 
+- Games show cover art: ten imported ChatGPT covers (`scripts/import-covers.sh`) and a drawn cover for every other game (run 32).
 - The catalog has 100 games in 11 genres, read from a data file; run `scripts/demo-reset.sh` once to see them (run 31).
 - Every page has the dark GameFlix look: a new top bar with search and an account menu, self-hosted Bootstrap and fonts, no requests to a CDN (run 30).
 

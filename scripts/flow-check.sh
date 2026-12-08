@@ -90,7 +90,9 @@ text_of() {
 # PASS when the text contains the expected words, FAIL otherwise.
 expect_text() {
   local name="$1" haystack="$2" needle="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  # A here-string (<<<), not "printf | grep -q": grep -q stops reading at the first match, and
+  # with pipefail a long page then makes printf fail and the check FAIL wrongly (run 32 review).
+  if grep -qF -- "$needle" <<< "$haystack"; then
     pass "$name: found \"$needle\""
   else
     fail "$name: missing \"$needle\""
@@ -100,7 +102,8 @@ expect_text() {
 # PASS when the text matches an extended regular expression (for counts such as "10 games").
 expect_match() {
   local name="$1" haystack="$2" pattern="$3"
-  if printf '%s' "$haystack" | grep -qE -- "$pattern"; then
+  # Here-string for the same reason as in expect_text.
+  if grep -qE -- "$pattern" <<< "$haystack"; then
     pass "$name: matched /$pattern/"
   else
     fail "$name: did not match /$pattern/"

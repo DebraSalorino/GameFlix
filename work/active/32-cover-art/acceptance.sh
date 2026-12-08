@@ -393,7 +393,55 @@ check_live() {
   fi
 }
 
+# AC-4 (added after the review, D-118 "crop from the top"): a 300 x 600 picture whose top 100
+# rows are red and the rest blue is imported; the top row of the cover must be red. With a crop
+# from the centre (the bug the review found) it is blue.
+check_top_crop() {
+  if ! command -v sips >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    skip "AC-4: top crop (needs sips and python3)"
+    return
+  fi
+  local dir="$TMP_DIR/top" out="$TMP_DIR/top-out"
+  mkdir -p "$dir" "$out"
+  # Python's standard library writes the test PNG (zlib and struct only).
+  python3 -I - "$dir/ember-wastes-run.png" <<'PY'
+import struct, sys, zlib
+width, height = 300, 600
+rows = b""
+for y in range(height):
+    pixel = b"\xff\x00\x00" if y < 100 else b"\x00\x00\xff"
+    rows += b"\x00" + pixel * width
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+png += chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+open(sys.argv[1], "wb").write(png)
+PY
+  COVERS_OUT="$out" bash "$IMPORT" "$dir" >/dev/null 2>&1
+  # The cover's top-left pixel, read from a BMP copy (bottom-up rows, blue-green-red order).
+  sips -s format bmp "$out/ember-wastes-run.jpg" --out "$TMP_DIR/top.bmp" >/dev/null 2>&1
+  local colour
+  colour="$(python3 -I - "$TMP_DIR/top.bmp" <<'PY'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+offset = struct.unpack("<I", data[10:14])[0]
+width, height = struct.unpack("<ii", data[18:26])
+bits = struct.unpack("<H", data[28:30])[0]
+row_size = ((bits * width + 31) // 32) * 4
+top = offset + (height - 1) * row_size if height > 0 else offset
+b, g, r = data[top], data[top + 1], data[top + 2]
+print("red" if r > 200 and b < 60 else "blue" if b > 200 and r < 60 else "other")
+PY
+)"
+  if [ "$colour" = "red" ]; then
+    pass "AC-4: the cover keeps the top of the original (top row red)"
+  else
+    fail "AC-4: the cover keeps the top of the original (top row is $colour)"
+  fi
+}
+
 check_import
+check_top_crop
 check_evidence
 check_originals_and_disclosure
 check_flow_unchanged

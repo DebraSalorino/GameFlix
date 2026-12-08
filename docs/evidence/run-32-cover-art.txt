@@ -1,6 +1,8 @@
-# Run 32 evidence (2026-12-08 11:26 EST, branch run/32-cover-art)
+# Run 32 evidence (2026-12-08 11:33 EST, branch run/32-cover-art)
 
-$ scripts/import-covers.sh   (first run, on cover-originals/: 10 PNGs from ChatGPT, 1024 x 1536)
+The first import (11:2x) cropped from the centre because sips ignores --cropOffset 0 0 (review finding 1). After the fix every original was touched and imported again:
+
+$ touch cover-originals/*; scripts/import-covers.sh   (10 PNGs from ChatGPT, 1024 x 1536)
 imported cinder-crown.png -> web-frontend/src/main/resources/static/covers/cinder-crown.jpg
 imported clockwork-greenhouse.png -> web-frontend/src/main/resources/static/covers/clockwork-greenhouse.jpg
 imported ember-wastes-run.png -> web-frontend/src/main/resources/static/covers/ember-wastes-run.jpg
@@ -15,6 +17,7 @@ Imported: 10
 Skipped as unchanged: 0
 Unknown names: none
 Not images: none
+Failed: none
 Games still without a cover: 90 of 100
 
 $ scripts/import-covers.sh   (second run, nothing changed)
@@ -22,6 +25,7 @@ Imported: 0
 Skipped as unchanged: 10
 Unknown names: none
 Not images: none
+Failed: none
 Games still without a cover: 90 of 100
 
 $ sips -g pixelWidth -g pixelHeight web-frontend/src/main/resources/static/covers/ember-wastes-run.jpg
@@ -29,22 +33,17 @@ web-frontend/src/main/resources/static/covers/ember-wastes-run.jpg
   pixelWidth: 600
   pixelHeight: 800
 
-$ touch cover-originals/clockwork-greenhouse.png; scripts/import-covers.sh   (after the 200 KB rule was added: that cover was 239228 bytes at quality 80)
-imported clockwork-greenhouse.png -> web-frontend/src/main/resources/static/covers/clockwork-greenhouse.jpg
-Imported: 1
-Skipped as unchanged: 9
-
 $ sizes of static/covers (bytes; all under 204800)
-138899  cinder-crown.jpg
-203448  clockwork-greenhouse.jpg
-149829  ember-wastes-run.jpg
-153454  glasshouse-nine.jpg
-147826  grimwood-hollow.jpg
-133895  hollow-circuit.jpg
-149041  iron-tideline-tactics.jpg
-140188  lantern-moth-puzzleworks.jpg
-70811  quiet-harbor-lights.jpg
-166239  velocity-pebble-rally.jpg
+148694  cinder-crown.jpg
+170147  clockwork-greenhouse.jpg
+161987  ember-wastes-run.jpg
+164415  glasshouse-nine.jpg
+163623  grimwood-hollow.jpg
+144571  hollow-circuit.jpg
+160981  iron-tideline-tactics.jpg
+152908  lantern-moth-puzzleworks.jpg
+74724  quiet-harbor-lights.jpg
+182579  velocity-pebble-rally.jpg
 
 $ git ls-files cover-originals | wc -l
 0

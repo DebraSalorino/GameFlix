@@ -28,7 +28,7 @@ so the addition does not force a rewrite.
 
 | Limit | Where | Note |
 |---|---|---|
-| Since run 31 the games' covers are addresses such as `/covers/ember-wastes-run.jpg`, which the web frontend serves only from run 32; until then the catalog shows empty image boxes. Signed-in and administrator pages are restyled by the theme only until runs 33 to 37. | Web (runs 30, 31) | D-114, D-115 |
+| Only 10 of the 100 games have cover art; the other 90 show a drawn cover. Portrait covers are cropped to the 16:9 catalog cards until run 33 changes the cards. Signed-in and administrator pages are restyled by the theme only until runs 33 to 37. | Web (runs 30 to 32) | D-114, D-116, D-118 |
 | The API contract files are checked for paths and methods only; bodies, statuses and access rules are written by hand (REQ-MNT-004, 005). | Auth, Catalog, Subscription (run 25, D-76, TD-26) | |
 | The accessibility gate scans five public pages only; signed-in and administrator pages are not scanned, and the CI job has not been seen running by Claude Code (REQ-USA-001, 007). | CI (run 26, D-77, TD-27) | Debra checks the job on GitHub Actions. |
 | Performance (REQ-PRF-001 to 006) is reported, not enforced: after run 29's `user_id` indexes, search, API, page and the entitlement p99 thresholds pass; starting a session still misses p95 < 100 ms (116 ms, then 109 ms on a second run). | Subscription (runs 27 and 29, `docs/PERFORMANCE.md`, TD-28) | Synchronous play history and the default pool remain. |
@@ -64,3 +64,5 @@ so the addition does not force a rewrite.
 | During a signing-key rotation the Auth Service checks its own `/api/users/me` with the new key only; a user whose token was signed with the old key is asked to sign in again once. | Auth (D-82, docs/RUNBOOK.md) | Catalog and Subscription accept the previous key. |
 | The SERVICE role (calls with no user) is trusted on `/api/v1/internal/**` because it is signed with the shared secret; anyone holding the secret could mint one. | Catalog, Subscription (D-71, ADR-001) | Same trust model as user tokens. |
 | A service can only start on an empty schema or one created by GameFlix release 1 (or migrated by Flyway). Any other existing schema without Flyway history stops startup. | Auth, Catalog, Subscription (ADR-005, TD-03) | Use the Compose volume, or an empty schema. |
+| `scripts/import-covers.sh` needs macOS (`sips`) and `jq`; on another system it stops with a message. | Scripts (run 32) | D-118 |
+| The game, favorites and history pages find a game's cover from its stored address (`/covers/<slug>.jpg`), not its slug; a cover an administrator sets to any other local address shows a generic drawn cover on those pages. | Web (run 32) | D-118 |

@@ -39,6 +39,7 @@ slugs="$(jq -r '.[].slug' "$GAMES_JSON")"
 total_games="$(grep -c . <<< "$slugs")"
 
 mkdir -p "$OUT/wide"
+# (Names are listed with spaces between them, so a file name with a space reads as two.)
 # A temporary folder for the in-between images (mktemp -d makes a new, empty one), removed at the end.
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
@@ -47,6 +48,7 @@ imported=0
 skipped=0
 unknown=""
 not_images=""
+failed=""
 
 # Prints "<width> <height>" of an image, or nothing when sips cannot read it as one.
 dimensions() {
@@ -77,18 +79,28 @@ crop_and_resize() {
     crop_h="$height"
     crop_w=$(( height * target_w / target_h ))
   fi
-  # --cropOffset 0 0 keeps the top-left corner; -c takes height then width; -z resizes.
-  sips --cropOffset 0 0 -c "$crop_h" "$crop_w" "$source" --out "$work/crop.png" >/dev/null
-  sips -z "$target_h" "$target_w" "$work/crop.png" --out "$work/sized.png" >/dev/null
+  # --cropOffset takes the row, then the column, of the crop's top-left corner; -c takes height,
+  # then width. sips treats the offset "0 0" as "no offset" and crops from the centre (run 32
+  # review), so the offset is 0 1 (start at the top) or 1 0 (start at the left edge): one
+  # line of pixels is lost, which the resize hides.
+  local offset_row=0 offset_col=1
+  if [ "$crop_w" -lt "$width" ]; then
+    offset_row=1
+    offset_col=0
+  fi
+  sips --cropOffset "$offset_row" "$offset_col" -c "$crop_h" "$crop_w" "$source" --out "$work/crop.png" >/dev/null || return 1
+  # -z resizes to height, then width.
+  sips -z "$target_h" "$target_w" "$work/crop.png" --out "$work/sized.png" >/dev/null || return 1
   # JPEG quality 80; a busy picture that is still over 200 KB is saved again at 70, then 60
   # (DESIGN.md keeps each cover under 200 KB so the catalog page loads quickly).
   local quality
   for quality in 80 70 60; do
-    sips -s format jpeg -s formatOptions "$quality" "$work/sized.png" --out "$dest" >/dev/null
+    sips -s format jpeg -s formatOptions "$quality" "$work/sized.png" --out "$dest" >/dev/null || return 1
     if [ "$(stat -f %z "$dest")" -lt 204800 ]; then
-      break
+      return 0
     fi
   done
+  echo "warning: $(basename "$dest") is still over 200 KB at quality 60"
 }
 
 for file in "$IN"/*; do
@@ -129,7 +141,13 @@ for file in "$IN"/*; do
     skipped=$((skipped + 1))
     continue
   fi
-  crop_and_resize "$file" "$dest" "$target_w" "$target_h"
+  # "if !": a sips failure is reported and the half-written cover removed, instead of set -e
+  # stopping the whole import without a report.
+  if ! crop_and_resize "$file" "$dest" "$target_w" "$target_h"; then
+    rm -f "$dest"
+    failed="$failed $name"
+    continue
+  fi
   echo "imported $name -> ${dest#"$ROOT"/}"
   imported=$((imported + 1))
 done
@@ -144,4 +162,5 @@ echo "Imported: $imported"
 echo "Skipped as unchanged: $skipped"
 echo "Unknown names:${unknown:- none}"
 echo "Not images:${not_images:- none}"
+echo "Failed:${failed:- none}"
 echo "Games still without a cover: $missing of $total_games"
