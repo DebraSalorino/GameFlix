@@ -1,6 +1,160 @@
 # Test report
 
-## Release 2 (final, run 28)
+## Release 2.1 (UX backlog, runs 30 to 37)
+
+**Date:** 2026-12-08 · **Commit tested:** `20e6a47` (`main` after run 37, the cover import `82d852d` and the brand colour change D-128)
+**Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop), run by Claude Code with `scripts/verify.sh quick`.
+**Result:** 1,106 automated tests, **1,106 passed**, 0 failed, 0 skipped (943 at release 2). End to end: `scripts/flow-check.sh` passed 165 of 165 checks in run 37's full `scripts/verify.sh` at commit `1014d8f`; it was not run again at `20e6a47`, because the demo database had just been reset for the recording and the flow check adds test accounts. The commits after `1014d8f` change only cover images, the stylesheet's colours and documents.
+
+| Module | Test classes | Tests | Passed | Needs |
+|---|---|---|---|---|
+| auth-service | 28 | 223 | 223 | MySQL from Compose (`auth_test`) for the integration tests |
+| catalog-service | 26 | 239 | 239 | nothing (no database) |
+| subscription-service | 27 | 271 | 271 | nothing (no database) |
+| web-frontend | 53 | 373 | 373 | nothing (no database) |
+
+Commands: `scripts/verify.sh quick` (all four), or per module `scripts/with-env.sh auth ./mvnw verify` (with `docker compose up -d mysql`) and `cd <module> && ./mvnw verify`.
+
+### Tests per class (release 2.1)
+
+| Module | Class | Tests |
+|---|---|---|
+| auth-service | `AccountDeletionApiTests` | 3 |
+| auth-service | `AccountDeletionServiceTest` | 27 |
+| auth-service | `AccountSettingsServiceTest` | 4 |
+| auth-service | `AdminAccountControllerSecurityTest` | 9 |
+| auth-service | `AdminAccountServiceTest` | 15 |
+| auth-service | `ApiContractHelperTest` | 10 |
+| auth-service | `ApiContractTest` | 1 |
+| auth-service | `AuditControllerSecurityTest` | 7 |
+| auth-service | `AuditLogRepositoryTest` | 3 |
+| auth-service | `AuditServiceTest` | 8 |
+| auth-service | `AuthApiTests` | 26 |
+| auth-service | `AuthServiceTest` | 8 |
+| auth-service | `CatalogClientDeletionTest` | 3 |
+| auth-service | `CatalogClientExportTest` | 2 |
+| auth-service | `CatalogClientTest` | 2 |
+| auth-service | `CorrelationIdFilterTest` | 7 |
+| auth-service | `DataExportApiTests` | 4 |
+| auth-service | `DataExportServiceTest` | 13 |
+| auth-service | `DeletedAccountLoginTest` | 5 |
+| auth-service | `LockoutTest` | 14 |
+| auth-service | `ProfileApiTests` | 10 |
+| auth-service | `ProfileServiceTest` | 14 |
+| auth-service | `RefreshEdgeCasesTest` | 3 |
+| auth-service | `RefreshTokenServiceRevokeAllTest` | 1 |
+| auth-service | `RefreshTokenServiceTest` | 13 |
+| auth-service | `SubscriptionClientDeletionTest` | 5 |
+| auth-service | `SubscriptionClientTest` | 3 |
+| auth-service | `TokenServiceTest` | 3 |
+| catalog-service | `AdminGameControllerSecurityTest` | 13 |
+| catalog-service | `AdminGameServiceTest` | 28 |
+| catalog-service | `AdminPathSecurityTest` | 1 |
+| catalog-service | `ApiContractHelperTest` | 10 |
+| catalog-service | `ApiContractTest` | 1 |
+| catalog-service | `AuditControllerSecurityTest` | 5 |
+| catalog-service | `AuditLogRepositoryTest` | 3 |
+| catalog-service | `AuditServiceTest` | 8 |
+| catalog-service | `CatalogExportControllerSecurityTest` | 3 |
+| catalog-service | `CatalogExportServiceTest` | 3 |
+| catalog-service | `CorrelationIdFilterTest` | 7 |
+| catalog-service | `CurrentUserTest` | 2 |
+| catalog-service | `DataSeederTest` | 10 |
+| catalog-service | `FavoriteControllerSecurityTest` | 10 |
+| catalog-service | `FavoriteServiceTest` | 12 |
+| catalog-service | `GameDetailJsonTest` | 2 |
+| catalog-service | `GameRowsSecurityTest` | 1 |
+| catalog-service | `GameServiceTest` | 62 |
+| catalog-service | `InternalPathSecurityTest` | 4 |
+| catalog-service | `InternalUserDataControllerSecurityTest` | 5 |
+| catalog-service | `KeyIdJwtDecoderTest` | 11 |
+| catalog-service | `PlayHistoryControllerSecurityTest` | 14 |
+| catalog-service | `PlayHistoryServiceTest` | 13 |
+| catalog-service | `PopularGamesJsonTest` | 3 |
+| catalog-service | `SeedFileTest` | 5 |
+| catalog-service | `UserDataServiceTest` | 3 |
+| subscription-service | `AccessCheckControllerTest` | 5 |
+| subscription-service | `AccessExplainTest` | 26 |
+| subscription-service | `AdminPathSecurityTest` | 1 |
+| subscription-service | `AdminSubscriptionControllerSecurityTest` | 8 |
+| subscription-service | `AdminSubscriptionServiceTest` | 9 |
+| subscription-service | `ApiContractHelperTest` | 10 |
+| subscription-service | `ApiContractTest` | 1 |
+| subscription-service | `AuditControllerSecurityTest` | 5 |
+| subscription-service | `AuditLogRepositoryTest` | 3 |
+| subscription-service | `AuditServiceTest` | 8 |
+| subscription-service | `CatalogClientCacheTest` | 8 |
+| subscription-service | `CorrelationIdFilterTest` | 7 |
+| subscription-service | `CurrentUserTest` | 2 |
+| subscription-service | `EntitlementServiceTest` | 50 |
+| subscription-service | `InternalPathSecurityTest` | 4 |
+| subscription-service | `InternalSubscriptionCheckControllerSecurityTest` | 3 |
+| subscription-service | `InternalUserDataControllerSecurityTest` | 5 |
+| subscription-service | `KeyIdJwtDecoderTest` | 11 |
+| subscription-service | `LifecycleJobTest` | 4 |
+| subscription-service | `SessionHeartbeatControllerTest` | 8 |
+| subscription-service | `SubscriptionExportControllerSecurityTest` | 3 |
+| subscription-service | `SubscriptionExportServiceTest` | 4 |
+| subscription-service | `SubscriptionPlanChangeControllerTest` | 13 |
+| subscription-service | `SubscriptionRenewalControllerTest` | 8 |
+| subscription-service | `SubscriptionServiceTest` | 57 |
+| subscription-service | `SubscriptionStatesControllerTest` | 5 |
+| subscription-service | `UserDataServiceTest` | 3 |
+| web-frontend | `AccountCancelPagesTest` | 6 |
+| web-frontend | `AccountCancelWebTest` | 9 |
+| web-frontend | `AccountDeletionPagesWebTest` | 9 |
+| web-frontend | `AccountPageControllerTest` | 2 |
+| web-frontend | `AccountPaymentPagesTest` | 10 |
+| web-frontend | `AccountPaymentWebTest` | 4 |
+| web-frontend | `AccountSettingsPagesTest` | 7 |
+| web-frontend | `AdminAccountPagesWebTest` | 21 |
+| web-frontend | `AdminAuditGroupingWebTest` | 3 |
+| web-frontend | `AdminAuditPagesWebTest` | 16 |
+| web-frontend | `AdminDesignWebTest` | 4 |
+| web-frontend | `AdminPagesWebTest` | 19 |
+| web-frontend | `AuditLogMergerGroupTest` | 4 |
+| web-frontend | `AuditLogMergerTest` | 8 |
+| web-frontend | `CatalogHomeWebTest` | 17 |
+| web-frontend | `CatalogPageControllerTest` | 5 |
+| web-frontend | `CatalogTemplateFilesTest` | 2 |
+| web-frontend | `ClientCorrelationWiringTest` | 1 |
+| web-frontend | `CorrelationHeadersInterceptorTest` | 2 |
+| web-frontend | `CoverCardWebTest` | 2 |
+| web-frontend | `CoverControllerTest` | 8 |
+| web-frontend | `CoverImagesWebTest` | 4 |
+| web-frontend | `CoverResolverTest` | 11 |
+| web-frontend | `DataExportPagesWebTest` | 6 |
+| web-frontend | `FavoriteButtonsWebTest` | 7 |
+| web-frontend | `FavoritePagesTest` | 12 |
+| web-frontend | `FavoritePagesWebTest` | 5 |
+| web-frontend | `GamePageTierChangeWebTest` | 2 |
+| web-frontend | `GamePageWebTest` | 11 |
+| web-frontend | `GraceBannerWebTest` | 5 |
+| web-frontend | `HeartbeatScriptTest` | 3 |
+| web-frontend | `HistoryPagesTest` | 3 |
+| web-frontend | `HistoryPagesWebTest` | 6 |
+| web-frontend | `LoginPageWebTest` | 2 |
+| web-frontend | `NoOutsideRequestsTest` | 12 |
+| web-frontend | `PlanChangePagesTest` | 10 |
+| web-frontend | `PlansPageWebTest` | 4 |
+| web-frontend | `PlayHeartbeatTest` | 16 |
+| web-frontend | `PlayPageDesignTest` | 2 |
+| web-frontend | `PopularOnHomeWebTest` | 3 |
+| web-frontend | `ProfileCheckTest` | 11 |
+| web-frontend | `ProfilePagesTest` | 20 |
+| web-frontend | `ProfilePagesWebTest` | 8 |
+| web-frontend | `RateLimitWebTest` | 6 |
+| web-frontend | `RateLimiterTest` | 9 |
+| web-frontend | `RefreshFlowWebTest` | 1 |
+| web-frontend | `RefreshInterceptorTest` | 4 |
+| web-frontend | `ServiceErrorHandlerTest` | 3 |
+| web-frontend | `SessionsPagesWebTest` | 3 |
+| web-frontend | `SubscriberPagesDesignTest` | 10 |
+| web-frontend | `SubscriberTemplateFilesTest` | 2 |
+| web-frontend | `TemplateConsistencyTest` | 4 |
+| web-frontend | `TopBarWebTest` | 9 |
+
+## Release 2 (final, run 28; kept as history)
 
 **Date:** 2026-12-07 · **Commit tested:** `5bdcf8c` (run 29; all 943 tests in one full `scripts/verify.sh`)
 **Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop), run by Claude Code with `scripts/verify.sh`.

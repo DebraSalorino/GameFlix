@@ -7,7 +7,7 @@ address and message is the same as before, so the flow checks did not change.
 Three `section.gf-panel.gf-plan` in `div.gf-plans` (one column under 768px). Each has the name,
 both prices, "N people at once" and a line from `includesLines(plans)`: a plan includes its own
 tier and every lower one ("Includes Essential and Premium games"; `joinNames` writes "A, B and
-C"). The user's plan gets `gf-plan-current` (accent border) and a "Current plan" badge. The
+C"). The user's plan gets `gf-plan-current` (brand-colour border, D-128) and a "Current plan" badge. The
 action (Choose, Upgrade, Switch at renewal) sits at the bottom of the panel (`margin-top: auto`)
 so the three buttons line up.
 

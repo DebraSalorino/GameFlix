@@ -8,7 +8,7 @@
 | 2 | `fragments.html` `head` | Links `/css/bootstrap.min.css` (Bootstrap 5.3.3, served by this app, the same bytes the CDN served) and then `/css/gameflix.css`. Nothing is loaded from another host (`// SECURITY:` note). |
 | 3 | `static/css/gameflix.css` "Fonts" | Five `@font-face` rules load Chakra Petch and Inter from `static/fonts/`; `font-display: swap` shows text at once. |
 | 4 | "Design values", "Bootstrap's variables" | The twelve `--gf-*` colours; `--bs-*` variables point at them, so existing Bootstrap classes (forms, tables, `text-muted`) take the theme without template changes. |
-| 5 | "Buttons", "Notices", "Forms", "Tables", "Paging" | Bootstrap's classes restyled: violet primary button with dark text, outline secondary and danger, alerts as bordered dark panels, 44px controls. |
+| 5 | "Buttons", "Notices", "Forms", "Tables", "Paging" | Bootstrap's classes restyled: primary button in the brand red-orange with dark text (violet until D-128), outline secondary and danger, alerts as bordered dark panels, 44px controls. |
 | 6 | `fragments.html` `header` | The top bar. `ServiceErrorHandler` puts `signedIn`, `isAdmin`, `currentProfile`, `graceEndsOn` and `currentPath` in every page's model; `aria-current="page"` marks the link of the page shown. Signed in, the account links sit in a `<details>` menu (no JavaScript). |
 | 7 | "Top bar", "Account menu" | `margin-left: auto` keeps the menu at the right end of its line; below 640px the search box takes its own line, so the menu opens inside a phone screen. |
 

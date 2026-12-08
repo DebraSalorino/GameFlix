@@ -11,7 +11,7 @@
 | Claude Code (Anthropic), on Debra's Mac, release 2 | The 28 backlog runs of `work/backlog.md` (prompts P-05 to P-09 in `PROMPT_JOURNAL.md`, 2026-12-07), each following `work/RUN-PROTOCOL.md`: spec, acceptance tests, plan, code, full verify, independent review, fixes, records, merge. Every run's spec, assumptions, review and result are in `work/done/<slug>/`. |
 | Claude (Anthropic), in the claude.ai chat, release 2.1 | The design: `docs/design/DESIGN.md` and the mockups in `docs/design/reference/`; the catalog data of 100 invented games and their art prompts (`docs/design/gameflix-games.csv`, turned into `games.json` in run 31); the UX backlog (runs 30 to 37). |
 | Claude Code (Anthropic), on Debra's Mac, release 2.1 | The UX backlog runs 30 to 37 (prompt P-11 in `PROMPT_JOURNAL.md`, 2026-12-08), under the same protocol: the design's CSS and templates, the 100-game seed loader, the cover import script and drawn covers, the access-check endpoint, and the pages; records in `work/done/30-*` to `work/done/37-*`. |
-| ChatGPT (OpenAI), image generation | The cover art (see "Cover art (run 32)" below). |
+| ChatGPT (OpenAI), image generation | The painted cover art, 66 covers and the wide Saltglass image (see "Cover art (run 32)" below). |
 | Claude Code subagents (fresh contexts started by the main session) | Writing each run's acceptance tests from its `spec.md` before the code, the independent review of each run's diff (`review.md`), and, in runs 25 and 28, drafting some files (the OpenAPI contract files; README, runbook and module READMEs) that the main session then checked. |
 
 `auth-service` started as a copy of Debra's graded `gameflix-auth-service` repository, which was
@@ -57,8 +57,9 @@ game, in `docs/design/gameflix-games.csv` (column `art_prompt`). Debra generated
 which to keep (D-116); she accepted the first ten as generated, including two with small emblems
 that Claude had flagged. Claude Code did not create or edit any artwork: `scripts/import-covers.sh`
 only crops each original to 3:4 from the top and resizes it to 600 by 800 (D-118). The originals
-are not committed (`cover-originals/` is git-ignored). Games without a cover file show a cover
-drawn by `CoverController` from fixed shapes and colours, with no AI involved. The rule against
+are not committed (`cover-originals/` is git-ignored). A game without a cover file (none of the
+100 seeded games since commit 82d852d) shows a cover drawn by `CoverController` from fixed shapes
+and colours, with no AI involved. The rule against
 real products' names and artwork stays (D-23).
 Later on 2026-12-08, 56 more ChatGPT covers and a wide Saltglass image were imported, and the 34
 games without painted art received filler covers that Claude (in the claude.ai chat) generated
@@ -77,7 +78,8 @@ with a Python script, one scene per game (D-129, D-130).
   check.
 - Claude Code's proposals in release 2 (D-80 and later) are "Pending review" in `DECISION_LOG.md`
   until Debra accepts them.
-- Claude Code could not read the GitHub Actions results (no `gh` command; private repository).
+- Claude Code could not read the GitHub Actions results (no `gh` command; private repository);
+  Debra confirmed on 2026-12-08 that the runs for the latest commits are green.
 - SRS requirement numbers for deferred features were not available to Claude Code, so it left
   them blank rather than guess; Claude (chat) later supplied them from the SRS and they were
   filled in on 2026-12-02 (`docs/KNOWN_LIMITATIONS.md`).

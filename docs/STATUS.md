@@ -5,12 +5,14 @@ A new session starts here. Written by Claude Code at the end of the UX backlog (
 
 **Phase in progress:** none. Release 1 (phases 0 to 6), release 2 (runs 01 to 29) and release
 2.1, the UX backlog (runs 30 to 37), are done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-08, end of prompt P-11: runs 30 to 37 done, each merged into `main`.
+**Last updated:** 2026-12-08, documentation review before the demo recording (after P-11, the
+cover import `82d852d` and the brand colour change D-128).
 **Code state:** release 2.1 on `main`. 1,106 automated tests pass (auth 223, catalog 239,
-subscription 271, web 373), `scripts/flow-check.sh` passes 165 of 165, and the full
-`scripts/verify.sh` passes. The axe gate passes on every public page scanned in runs 30 to 37.
-The local stack (`gameflix-final`) is running and healthy at http://localhost:8081. Run
-`scripts/demo-reset.sh` once to see the 100 games.
+subscription 271, web 373; `scripts/verify.sh quick` at `20e6a47`). `scripts/flow-check.sh`
+passed 165 of 165 in run 37's full `scripts/verify.sh` at `1014d8f`; neither was run again
+afterwards, to keep the demo database as it is. The axe gate passes on every public page scanned
+in runs 30 to 37. All 100 games have a cover file. The demo database was reset on 2026-12-08
+(100 games); the local stack (`gameflix-final`) is running at http://localhost:8081.
 
 ## Fallback (the graded release 1 demo)
 If release 2 work ever breaks the demo, go back to the tagged release 1 state:
@@ -85,11 +87,11 @@ decision is pending now except D-24's eight rules, which stay "accepted in princ
 to ADR-004 are all Accepted.
 
 ## Failed or not done
-- **No run failed or was blocked.** Every run 01 to 28 passed its full `scripts/verify.sh` before
+- **No run failed or was blocked.** Every run 01 to 37 passed its full `scripts/verify.sh` before
   it was merged; every review blocker and should-fix finding was fixed (`work/done/*/review.md`).
-- **GitHub Actions results not verified.** `gh` is not installed and the repository is private,
-  so Claude Code could not read any run, including the new `accessibility` job (run 26). Nobody has
-  seen a green run of the release 2 workflow yet. Per CLAUDE.md a red run must be fixed before the demo.
+- **GitHub Actions results are not readable by Claude Code** (`gh` is not installed and the
+  repository is private). Debra confirmed on 2026-12-08 that the runs for the latest commits are
+  green, the `accessibility` job included.
 - **No real browser was used** to judge the pages: checks were done with curl reading the HTML,
   and in run 26 with axe in a headless Chrome (no violations on the five public pages).
 - **Performance:** after run 29's indexes the entitlement check passes p99 < 250 ms but still
@@ -111,7 +113,7 @@ to ADR-004 are all Accepted.
 - Operations (logs, roll back to a tag, rotate the signing key): `docs/RUNBOOK.md`
 
 ## For Debra to check in a browser (and before the demo)
-1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions. The
+1. **Done (Debra, 2026-12-08): the CI runs for the latest commits are green.** To check again, open https://github.com/DebraSalorino/GameFlix/actions. The
    runs for the latest commits should be green in all four `build` matrix jobs (each listing
    `sbom-<module>` and `test-reports-<module>` artifacts) **and in the new `accessibility` job on GitHub Actions**
    (run 26), which should list an `accessibility-results` artifact. If a step is red, its log names it.
@@ -141,14 +143,16 @@ to ADR-004 are all Accepted.
    overlaps on a phone.
 4. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
    `/plans` and `/register` (Bootstrap's arrow image); look at them (`docs/evidence/run-26-accessibility-gate.txt`).
-5. **Before recording:** run `scripts/demo-reset.sh` (run 29 reset the database, but its two load
-   runs and the flow checks then added about 200 test accounts and 67,000 sessions; Hollow Crown's tier
-   change is 10 days after the reset). Consider `SESSION_STALE_SECONDS=1800` in `.env` so sessions
+5. **Before recording:** **done (2026-12-08): the demo database was reset**
+   (`scripts/demo-reset.sh`; do not run the full `scripts/verify.sh` or `scripts/flow-check.sh` before
+   recording, because they add test accounts; Hollow Crown's tier change is 10 days after the
+   reset). Still to decide: consider `SESSION_STALE_SECONDS=1800` in `.env` so sessions
    do not expire mid-demo (D-21).
 6. **Phase 1 (release 1):** paste a token into jwt.io and see the `region`, `kid` and `profileId` claims.
 7. **Time the README** on a machine or user account that has never built the project (cold caches).
 8. **Review the decisions:** most of D-67 to D-110 are "Pending review" in `DECISION_LOG.md` (D-67 to D-78
-   from Claude chat's plan, D-80 to D-110 from Claude Code's runs). Review the code using
+   from Claude chat's plan, D-80 to D-110 from Claude Code's runs), and so are D-121 to D-127
+   (Claude Code, runs 30 to 37) and D-129 (Claude chat's choice among several cover images). Review the code using
    `docs/walkthroughs/README.md` and `docs/VERIFICATION.md`, and fill in "What Debra changed and why"
    in `PROMPT_JOURNAL.md` (P-05 to P-09 included).
 
@@ -165,9 +169,10 @@ to ADR-004 are all Accepted.
 6. **D-125 to D-127:** the catalog and game pages make more service calls than their ideas'
    budgets; the game page's short sentences and moved favorite button; the "Sessions" heading
    and 640px narrow pages. All "Pending review".
-7. **Covers:** 90 of the 100 games still show a generated cover. Generate more with the prompts in
-   `docs/design/gameflix-games.csv`, put them in `cover-originals/` and run
-   `scripts/import-covers.sh`.
+7. **Covers: done (Debra, 2026-12-08, commit `82d852d`).** All 100 games have a cover file: 66
+   painted with ChatGPT, 34 filler covers generated by Claude (chat) (D-130), and a wide Saltglass
+   image. Still open: D-129, where Claude (chat) chose one of several images for some games; keep
+   its choices?
 
 ## Resolved on 2026-12-07 (prompt P-10, run 29)
 - Search: each query word may match by word start or by typo on its own; the score is the lowest
