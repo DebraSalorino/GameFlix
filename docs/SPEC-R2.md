@@ -301,7 +301,13 @@ newest release:
 | 4 | The title starts with the whole query |
 | 3 | The title contains the whole query |
 | 2 | Every query word is the start of some title word (prefix matching) |
-| 1 | Every query word is within the allowed edit distance of some title word: 0 for words of 1 to 3 letters, 1 for 4 to 7, 2 for 8 or more (typo tolerance) |
+| 1 | Every query word matches some title word, by its start or within the allowed edit distance (0 for words of 1 to 3 letters, 1 for 4 to 7, 2 for 8 or more), and at least one needed the edit distance (typo tolerance) |
+
+Below scores 4 and 3, each query word is matched on its own (D-113, run 29): a word reaches level
+2 when it is the start of some title word, else level 1 when it is within its allowed edit distance
+of some title word. A game matches when every query word matches some title word, and its score is
+the lowest level any word needed. So "embr was" finds Ember Wastes Run with score 1 ("embr" is a
+typo of "ember", "was" starts "wastes").
 
 Edit distance is the standard Levenshtein count, written as one small commented method. With a
 blank `q`, order stays newest release first (REQ-CAT-017). Filters apply before scoring.

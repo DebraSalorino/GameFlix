@@ -188,6 +188,9 @@ check_filters() {
   # Run 12: a typo still finds the game (edit distance 1 from "ember").
   html="$(page "$BASE/?q=embr" | text_of)"
   expect_text "typo-tolerant search" "$html" "Ember Wastes Run"
+  # Run 29 (D-113): each word matches on its own, one by a typo and one by a word start.
+  html="$(page "$BASE/?q=embr+was" | text_of)"
+  expect_text "per-word search (typo + word start)" "$html" "Ember Wastes Run"
 }
 
 # 3. A game page while signed out names the plan and offers Register.

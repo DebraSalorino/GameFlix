@@ -354,9 +354,11 @@ public class GameService {
 
     /**
      * How well a title matches a search text (docs/SPEC-R2.md section 6.4; REQ-CAT-015, 016):
-     * 4 the title starts with the whole query, 3 it contains it, 2 every query word starts a title
-     * word, 1 every query word is within its allowed typo distance of a title word, 0 no match.
-     * Example for "Ember Wastes Run": "ember" 4, "wastes" 3, "was ru" 2, "embr" 1, "xyz" 0.
+     * 4 the title starts with the whole query, 3 it contains it; otherwise each query word must
+     * match some title word, by its start (2) or within its allowed typo distance (1), and the
+     * score is the lowest level any word needed (D-113); 0 when some word matches nothing.
+     * Example for "Ember Wastes Run": "ember" 4, "wastes" 3, "was ru" 2, "embr" 1, "embr was" 1,
+     * "xyz" 0.
      *
      * @param title a game's title
      * @param query the search text
@@ -379,38 +381,49 @@ public class GameService {
             return 3;
         }
 
-        // 2: every query word is the start of some title word ("was ru" → "wastes run").
+        // 2 and 1, word by word (D-113): each query word finds its own best level in the title, 2 if
+        // it is the start of some title word ("was" → "wastes"), else 1 if it is close enough to
+        // one ("embr" → "ember"), else 0. A game matches only when every word matched something,
+        // and it scores the lowest level any word needed ("embr was" → 1).
         List<String> titleWords = words(lowerTitle);
-        boolean allPrefixes = true;
+        int score = 2;
         for (String queryWord : queryWords) {
-            boolean found = false;
-            for (String titleWord : titleWords) {
-                if (titleWord.startsWith(queryWord)) {
-                    found = true;
-                }
-            }
-            if (!found) {
-                allPrefixes = false;
-            }
-        }
-        if (allPrefixes) {
-            return 2;
-        }
-
-        // 1: every query word is close enough to some title word ("embr" → "ember").
-        for (String queryWord : queryWords) {
-            int allowed = allowedTypos(queryWord);
-            boolean found = false;
-            for (String titleWord : titleWords) {
-                if (editDistance(queryWord, titleWord) <= allowed) {
-                    found = true;
-                }
-            }
-            if (!found) {
+            int level = wordLevel(queryWord, titleWords);
+            if (level == 0) {
                 return 0;
             }
+            if (level < score) {
+                score = level;
+            }
         }
-        return 1;
+        return score;
+    }
+
+    /**
+     * The best level one query word reaches in a title (docs/SPEC-R2.md section 6.4, D-113): 2 when
+     * it is the start of some title word, 1 when it is within its allowed typo distance of some
+     * title word, 0 when neither.
+     *
+     * @param queryWord  one lower-case word of the search text
+     * @param titleWords the title's lower-case words
+     * @return 2, 1 or 0
+     */
+    private static int wordLevel(String queryWord, List<String> titleWords) {
+        // A word start is the better match, so look for one first.
+        for (String titleWord : titleWords) {
+            if (titleWord.startsWith(queryWord)) {
+                return 2;
+            }
+        }
+
+        // Otherwise accept a small typo, allowed by the word's length.
+        int allowed = allowedTypos(queryWord);
+        for (String titleWord : titleWords) {
+            if (editDistance(queryWord, titleWord) <= allowed) {
+                return 1;
+            }
+        }
+        return 0;
     }
 
     /**

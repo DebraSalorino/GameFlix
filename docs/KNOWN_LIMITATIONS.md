@@ -36,7 +36,7 @@ so the addition does not force a rewrite.
 | One running subscription per user (checkout is refused while one is active). | Subscription | Plan changes (run 17) and expiry (run 16) are built. |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
 | Catalog search loads every game, then filters and scores it in Java (typo tolerance by edit distance, run 12). | Catalog (TD-05) | Fine for 12 games. |
-| A search mixing a typo in one word with a word start in another (for example "embr was") finds nothing, and a whole-word match ("run" in "Ember Wastes Run") ranks below the start of a longer word ("Rune Ledger Tactics"): both follow the four score levels of SPEC-R2 6.4 exactly. | Catalog (run 12) | Question for Debra in STATUS. |
+| A whole-word match ("run" in "Ember Wastes Run") ranks below the start of a longer word ("Rune Ledger Tactics"), following the score levels of SPEC-R2 6.4. (Since run 29, D-113, a query mixing a typo and a word start, such as "embr was", finds the game.) | Catalog (runs 12, 29) | |
 | Public catalog and plan endpoints answer 401 if an **invalid** token is sent. | Catalog, Subscription (D-40) | The frontend then asks the user to sign in again. |
 | Cover images come from an external placeholder service (placehold.co); offline, they show as empty boxes. | Catalog seed data (D-23) | |
 | HIGH-severity findings remain in the images; only CRITICAL fails the build. | All images (TD-09) | |
