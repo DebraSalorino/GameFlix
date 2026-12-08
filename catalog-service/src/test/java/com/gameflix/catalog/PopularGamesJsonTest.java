@@ -83,9 +83,9 @@ class PopularGamesJsonTest {
     void popular_withoutToken_returnsArray() throws Exception {
         when(playHistoryService.popular()).thenReturn(List.of(
                 new GameSummaryResponse(3L, "Charlie", "Short.", "https://placehold.co/400x225",
-                        List.of("Action"), 1, false),
+                        List.of("Action"), 1, false, "charlie", null),
                 new GameSummaryResponse(2L, "Bravo", "Short.", "https://placehold.co/400x225",
-                        List.of("Puzzle"), 2, false)));
+                        List.of("Puzzle"), 2, false, "bravo", null)));
 
         mockMvc.perform(get("/api/v1/games/popular"))
                 .andExpect(status().isOk())

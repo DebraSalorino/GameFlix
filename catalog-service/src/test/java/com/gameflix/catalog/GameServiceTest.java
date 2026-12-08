@@ -3,7 +3,9 @@ package com.gameflix.catalog;
 import com.gameflix.catalog.dto.AccessRulesResponse;
 import com.gameflix.catalog.dto.GameDetailResponse;
 import com.gameflix.catalog.dto.GamePageResponse;
+import com.gameflix.catalog.dto.GameRowsResponse;
 import com.gameflix.catalog.dto.GameSearchParams;
+import com.gameflix.catalog.dto.GameSummaryResponse;
 import com.gameflix.catalog.dto.UpcomingTierChange;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +26,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,8 +36,9 @@ import static org.mockito.Mockito.when;
  * Unit tests for {@link GameService}: the visibility, leaving-soon and not-found rules
  * (docs/SPEC.md section 6, "Tests"; M-09; Backend Test assignment A-05), access rules only for
  * PUBLISHED games (D-63), the "available at tier" filter (D-64), and the tier schedule
- * (run 11-tier-schedule, spec.md AC-1 to AC-3; docs/SPEC-R2.md section 6.1), and relevance search
- * (run 12-search, spec.md AC-1 to AC-5; docs/SPEC-R2.md section 6.4).
+ * (run 11-tier-schedule, spec.md AC-1 to AC-3; docs/SPEC-R2.md section 6.1), relevance search
+ * (run 12-search, spec.md AC-1 to AC-5; docs/SPEC-R2.md section 6.4), and the home page rows with
+ * the summary's slug and leavingOn (run 31-catalog-data, spec.md AC-4).
  *
  * <p>The repositories are Mockito mocks and the clock is fixed, so these tests need no MySQL,
  * no Spring and no network, and "now" never moves.
@@ -800,6 +805,228 @@ class GameServiceTest {
         assertEquals(EMBER, page.content().get(0).title());
     }
 
+    // ------------------------------------------------------------------ home page rows (run 31)
+
+    /**
+     * Run 31 AC-4. Rule: "newest" holds at most 12 visible games, newest release first.
+     * Sends: rows(empty popular) over 14 visible games released on 1 to 14 January 2026 (the
+     * repository gives them newest first, as it does in production).
+     * Expects: 12 games, "Release 14" first down to "Release 3".
+     */
+    @Test
+    void rows_newest_isTwelveNewestFirst() {
+        List<Game> games = new ArrayList<>();
+        for (int day = 14; day >= 1; day--) {
+            games.add(rowGame("Release " + day, GameStatus.PUBLISHED, LocalDate.of(2026, 1, day),
+                    NOW.minus(days(365)), NOW.plus(days(365))));
+        }
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(games);
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertEquals(12, rows.newest().size());
+        for (int i = 0; i < 12; i++) {
+            assertEquals("Release " + (14 - i), rows.newest().get(i).title());
+        }
+    }
+
+    /**
+     * Run 31 AC-4. Rule: "leavingSoon" holds at most 12 visible leaving-soon games, the soonest
+     * licence end first, whatever their release dates.
+     * Sends: rows(empty popular) over 13 visible games ending 1 to 13 days from NOW, listed by the
+     * repository in the opposite order (the one ending last has the newest release), plus one
+     * visible game ending in a year.
+     * Expects: 12 games, "Ends in 1" first down to "Ends in 12"; the game ending in a year is not there.
+     */
+    @Test
+    void rows_leavingSoon_isTwelveSoonestEndFirst() {
+        List<Game> games = new ArrayList<>();
+        games.add(rowGame("Staying", GameStatus.PUBLISHED, LocalDate.of(2026, 6, 1),
+                NOW.minus(days(365)), NOW.plus(days(365))));
+        for (int daysLeft = 13; daysLeft >= 1; daysLeft--) {
+            games.add(rowGame("Ends in " + daysLeft, GameStatus.PUBLISHED, LocalDate.of(2026, 1, daysLeft + 1),
+                    NOW.minus(days(365)), NOW.plus(days(daysLeft))));
+        }
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(games);
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertEquals(12, rows.leavingSoon().size());
+        for (int i = 0; i < 12; i++) {
+            assertEquals("Ends in " + (i + 1), rows.leavingSoon().get(i).title());
+            assertTrue(rows.leavingSoon().get(i).leavingSoon());
+        }
+    }
+
+    /**
+     * Run 31 AC-4. Rule: "featured" is the visible leaving-soon game with the nearest end date.
+     * Sends: rows(empty popular) over a newest game that stays, a game ending in 9 days and a game
+     * ending in 4 days.
+     * Expects: featured is "Ends in 4".
+     */
+    @Test
+    void rows_featured_isSoonestLeaving() {
+        Game newest = rowGame("Newest", GameStatus.PUBLISHED, LocalDate.of(2026, 11, 1),
+                NOW.minus(days(365)), NOW.plus(days(365)));
+        Game later = rowGame("Ends in 9", GameStatus.PUBLISHED, LocalDate.of(2026, 6, 1),
+                NOW.minus(days(365)), NOW.plus(days(9)));
+        Game sooner = rowGame("Ends in 4", GameStatus.PUBLISHED, LocalDate.of(2026, 2, 1),
+                NOW.minus(days(365)), NOW.plus(days(4)));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(newest, later, sooner));
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertNotNull(rows.featured());
+        assertEquals("Ends in 4", rows.featured().title());
+    }
+
+    /**
+     * Run 31 AC-4. Rule: with no game leaving soon, "featured" is the newest visible game.
+     * Sends: rows(empty popular) over two visible games ending in a year, released in November
+     * and March 2026.
+     * Expects: featured is the November game; leavingSoon is empty.
+     */
+    @Test
+    void rows_noneLeaving_featuredIsNewest() {
+        Game november = rowGame("November Game", GameStatus.PUBLISHED, LocalDate.of(2026, 11, 1),
+                NOW.minus(days(365)), NOW.plus(days(365)));
+        Game march = rowGame("March Game", GameStatus.PUBLISHED, LocalDate.of(2026, 3, 1),
+                NOW.minus(days(365)), NOW.plus(days(365)));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(november, march));
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertTrue(rows.leavingSoon().isEmpty());
+        assertNotNull(rows.featured());
+        assertEquals("November Game", rows.featured().title());
+    }
+
+    /**
+     * Run 31 AC-4 (EDGE CASE). Rule: with no visible game at all there is nothing to feature.
+     * Sends: rows(empty popular) over an empty catalog.
+     * Expects: featured null; newest and leavingSoon empty.
+     */
+    @Test
+    void rows_emptyCatalog_featuredIsNull() {
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of());
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertNull(rows.featured());
+        assertTrue(rows.newest().isEmpty());
+        assertTrue(rows.leavingSoon().isEmpty());
+    }
+
+    /**
+     * Run 31 AC-4. Rule: "popular" is exactly the list the controller passes in (PlayHistoryService
+     * already applies the popular rule).
+     * Sends: rows(popular) with two summaries, over one visible game.
+     * Expects: rows.popular() equals the list given, in the same order.
+     */
+    @Test
+    void rows_popular_isTheListGiven() {
+        Game game = rowGame("Only Game", GameStatus.PUBLISHED, LocalDate.of(2026, 1, 1),
+                NOW.minus(days(365)), NOW.plus(days(365)));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+        List<GameSummaryResponse> popular = List.of(
+                new GameSummaryResponse(3L, "Charlie", "Short.", "/covers/charlie.jpg", List.of("Action"), 1, false,
+                        "charlie", null),
+                new GameSummaryResponse(2L, "Bravo", "Short.", "/covers/bravo.jpg", List.of("Puzzle"), 2, false,
+                        "bravo", null));
+
+        GameRowsResponse rows = gameService.rows(popular);
+
+        assertEquals(popular, rows.popular());
+    }
+
+    /**
+     * Run 31 AC-4. Rule 1 (visibility) holds on the home page: a DRAFT, an ARCHIVED, a
+     * not-yet-licensed and an expired game never appear in newest, leavingSoon or featured, even
+     * when they are newer or end sooner than every visible game.
+     * Sends: rows(empty popular) over those four hidden games (each released after, and ending
+     * before, the visible one) and one visible game ending in 10 days.
+     * Expects: newest and leavingSoon are just the visible game; featured is the visible game.
+     */
+    @Test
+    void rows_neverIncludeHiddenGames() {
+        Game draft = rowGame("Draft", GameStatus.DRAFT, LocalDate.of(2026, 12, 1),
+                NOW.minus(days(365)), NOW.plus(days(2)));
+        Game archived = rowGame("Archived", GameStatus.ARCHIVED, LocalDate.of(2026, 11, 30),
+                NOW.minus(days(365)), NOW.plus(days(3)));
+        Game notYetLicensed = rowGame("Not Yet Licensed", GameStatus.PUBLISHED, LocalDate.of(2026, 11, 29),
+                NOW.plus(days(1)), NOW.plus(days(5)));
+        Game expired = rowGame("Expired", GameStatus.PUBLISHED, LocalDate.of(2026, 11, 28),
+                NOW.minus(days(365)), NOW.minus(days(1)));
+        Game visible = rowGame("Visible", GameStatus.PUBLISHED, LocalDate.of(2026, 1, 1),
+                NOW.minus(days(365)), NOW.plus(days(10)));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc())
+                .thenReturn(List.of(draft, archived, notYetLicensed, expired, visible));
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertEquals(List.of("Visible"), titles(rows.newest()));
+        assertEquals(List.of("Visible"), titles(rows.leavingSoon()));
+        assertNotNull(rows.featured());
+        assertEquals("Visible", rows.featured().title());
+    }
+
+    /**
+     * Run 31 AC-4 (spec.md "Summaries"). Rule: a summary carries the game's slug, and leavingOn is
+     * the UTC date of the licence end when the game is leaving soon.
+     * Sends: a search over one visible game with slug "ember-wastes-run" whose licence ends at
+     * 2026-12-12T01:00:00Z (3 days 13 hours after NOW; still the 11th in US time zones).
+     * Expects: slug "ember-wastes-run"; leavingSoon true; leavingOn 2026-12-12.
+     */
+    @Test
+    void summary_leavingGame_carriesSlugAndLeavingOn() {
+        Game game = rowGame(EMBER, GameStatus.PUBLISHED, LocalDate.of(2026, 3, 27),
+                NOW.minus(days(365)), Instant.parse("2026-12-12T01:00:00Z"));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+
+        GameSummaryResponse summary = gameService.searchGames(NO_FILTERS).content().get(0);
+
+        assertEquals("ember-wastes-run", summary.slug());
+        assertTrue(summary.leavingSoon());
+        assertEquals(LocalDate.of(2026, 12, 12), summary.leavingOn());
+    }
+
+    /**
+     * Run 31 AC-4 (spec.md "Summaries"). Rule: a game that is not leaving soon has no leavingOn.
+     * Sends: a search over one visible game ending in 15 days.
+     * Expects: its slug; leavingSoon false; leavingOn null.
+     */
+    @Test
+    void summary_stayingGame_hasNullLeavingOn() {
+        Game game = rowGame("Staying Game", GameStatus.PUBLISHED, LocalDate.of(2026, 3, 27),
+                NOW.minus(days(365)), NOW.plus(days(15)));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+
+        GameSummaryResponse summary = gameService.searchGames(NO_FILTERS).content().get(0);
+
+        assertEquals("staying-game", summary.slug());
+        assertFalse(summary.leavingSoon());
+        assertNull(summary.leavingOn());
+    }
+
+    /**
+     * Run 31 AC-4. Rule: the rows use the same summaries, so the featured game carries its slug
+     * and leavingOn too.
+     * Sends: rows(empty popular) over one visible game ending 2026-12-12T01:00:00Z.
+     * Expects: featured slug "ember-wastes-run" and leavingOn 2026-12-12.
+     */
+    @Test
+    void rows_featured_carriesSlugAndLeavingOn() {
+        Game game = rowGame(EMBER, GameStatus.PUBLISHED, LocalDate.of(2026, 3, 27),
+                NOW.minus(days(365)), Instant.parse("2026-12-12T01:00:00Z"));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+
+        GameRowsResponse rows = gameService.rows(List.of());
+
+        assertNotNull(rows.featured());
+        assertEquals("ember-wastes-run", rows.featured().slug());
+        assertEquals(LocalDate.of(2026, 12, 12), rows.featured().leavingOn());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** @return a Duration of the given number of days */
@@ -863,5 +1090,32 @@ class GameServiceTest {
                 new HashSet<>(Set.of("US", "EU", "UK")));
         game.addTierEntry(tierRank, SCHEDULE_START, SCHEDULE_START);
         return game;
+    }
+
+    /**
+     * Builds a tier-1 game with the given status, release date and licensing window, permitted in
+     * US, EU and UK, with no genres. The home page rows need both dates to differ per game.
+     *
+     * @return a game with its tier in effect since 2000-01-01
+     */
+    private static Game rowGame(String title, GameStatus status, LocalDate releaseDate,
+                                Instant licenseStart, Instant licenseEnd) {
+        Game game = new Game(title, title.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'), "Short text.",
+                "Long text.", "Publisher", "Developer", releaseDate, "https://placehold.co/400x225",
+                status, licenseStart, licenseEnd, new HashSet<>(), new HashSet<>(Set.of("US", "EU", "UK")));
+        game.addTierEntry(1, SCHEDULE_START, SCHEDULE_START);
+        return game;
+    }
+
+    /**
+     * @param summaries game summaries
+     * @return their titles, in the same order
+     */
+    private static List<String> titles(List<GameSummaryResponse> summaries) {
+        List<String> titles = new ArrayList<>();
+        for (GameSummaryResponse summary : summaries) {
+            titles.add(summary.title());
+        }
+        return titles;
     }
 }
