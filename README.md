@@ -132,6 +132,7 @@ it only appends missing non-secret settings. `.env.example` shows the format and
 | `RATE_LIMIT_LOGIN_PER_ACCOUNT`, `RATE_LIMIT_LOGIN_PER_IP` | web | Sign-ins allowed per email and per browser address in 15 minutes (SRS values 15 and 30) | 100 each (the flow check signs in often, D-87) |
 | `RATE_LIMIT_REGISTER_PER_IP` | web | Registrations allowed per browser address per hour (SRS value 3) | 100 (D-87) |
 | `GAMEFLIX_JOBS_INTERVAL_SECONDS` | subscription | How often the lifecycle job runs (renewals, grace, expiry, stale sessions); default 60 | 5 (D-95) |
+| `GAMEFLIX_JOBS_ENABLED` | auth, subscription | The jobs switch: `false` stops Auth's account-deletion job and Subscription's lifecycle job (D-112) | `true` |
 | `SESSION_STALE_SECONDS` (optional) | subscription | Seconds after the last heartbeat before a play session stops counting (default 180) | not written; Compose uses 180 |
 | `MYSQL_HOST_PORT`, `AUTH_HOST_PORT`, `WEB_HOST_PORT`, `CATALOG_HOST_PORT`, `SUBSCRIPTION_HOST_PORT` | compose | Ports on your Mac | 3307, 8080, 8081, 8082, 8083 |
 

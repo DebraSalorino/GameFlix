@@ -70,6 +70,8 @@ services:
       # The administrator account created at first start (SPEC section 5).
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # The jobs switch (SPEC-R2 3.6, D-112): false stops the account-deletion job. Default true.
+      GAMEFLIX_JOBS_ENABLED: ${GAMEFLIX_JOBS_ENABLED:-true}
     depends_on:
       mysql:
         condition: service_healthy
@@ -128,6 +130,8 @@ services:
       SESSION_STALE_SECONDS: ${SESSION_STALE_SECONDS:-180}
       # How often the lifecycle job runs (renewals, grace, expiry); make-env.sh sets 5 (D-95).
       GAMEFLIX_JOBS_INTERVAL_SECONDS: ${GAMEFLIX_JOBS_INTERVAL_SECONDS:-60}
+      # The jobs switch (SPEC-R2 3.6, D-112): false stops the lifecycle job (renewals, grace, expiry, stale sessions). Default true.
+      GAMEFLIX_JOBS_ENABLED: ${GAMEFLIX_JOBS_ENABLED:-true}
     depends_on:
       mysql:
         condition: service_healthy
