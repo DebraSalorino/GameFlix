@@ -17,7 +17,7 @@ Likely cause of the miss: no `user_id` index on `play_session` (the table grows 
 plus a synchronous play-history call to Catalog (TD-28). Nothing tuned (out of scope).
 
 - With the stack stopped: `GameFlix is not reachable at http://localhost:8081`, exit 1, no stack trace.
-- Acceptance: 32/32. Final `scripts/verify.sh` (full): see below.
+- Acceptance: 32/32. Final `scripts/verify.sh` (full): PASS, `TOTAL: 145 passed, 0 failed`, `VERIFY FULL: PASS`.
 - Review: 0 blockers, 3 should-fix, 11 nits; all should-fix and most nits fixed (`review.md`).
 - Evidence: `docs/evidence/load-check.txt`, `docs/evidence/load-check-earlier-runs.txt`.
 
