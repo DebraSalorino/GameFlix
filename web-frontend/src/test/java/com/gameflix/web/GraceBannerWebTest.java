@@ -164,7 +164,7 @@ class GraceBannerWebTest {
     private void givenHomePage() {
         when(catalogClient.searchGames(any(), any(), any(), any(), any()))
                 .thenReturn(new GamePage(List.of(new GameSummary(5L, "Ember Wastes Run", "Short.",
-                        "https://placehold.co/400x225", List.of("Action"), 1, false, null)), 0, 12, 1, 1));
+                        "https://placehold.co/400x225", List.of("Action"), 1, false, null, null)), 0, 12, 1, 1));
     }
 
     /**

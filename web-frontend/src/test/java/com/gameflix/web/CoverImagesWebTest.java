@@ -198,6 +198,6 @@ class CoverImagesWebTest {
 
     /** @return a tier-1 catalog card with the given slug and coverImage */
     private static GameSummary game(Long gameId, String title, String slug, String coverImage) {
-        return new GameSummary(gameId, title, "Short.", coverImage, List.of("Action"), 1, false, slug);
+        return new GameSummary(gameId, title, "Short.", coverImage, List.of("Action"), 1, false, slug, null);
     }
 }

@@ -224,7 +224,7 @@ class FavoriteButtonsWebTest {
 
     /** @return a tier-1 catalog card */
     private static GameSummary summary(Long gameId, String title) {
-        return new GameSummary(gameId, title, "Short.", "https://placehold.co/400x225", List.of("Action"), 1, false, null);
+        return new GameSummary(gameId, title, "Short.", "https://placehold.co/400x225", List.of("Action"), 1, false, null, null);
     }
 
     /** @return a visible tier-1 game with no scheduled tier change */
