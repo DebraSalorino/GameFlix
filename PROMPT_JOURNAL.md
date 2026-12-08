@@ -139,3 +139,16 @@ stopped subagent had finished the files: they compile except for the contract's 
 They were committed as the test step, then run 15 was finished and the backlog continued.
 
 **What Debra changed and why:**
+
+## P-09 · 2026-12-07 · Run the rest of the backlog (25 to 28)
+
+**Prompt:** "Read CLAUDE.md, work/RUN-PROTOCOL.md and work/backlog.md. Runs 01 to 24 are
+done. Run the rest of the backlog, 25 to 28, in order from start to finish
+without stopping for approval and without stopping to report between runs.
+Report once at the end. Record this prompt in PROMPT_JOURNAL.md."
+
+**What was produced:** Runs 25-api-contract, 26-accessibility-gate, 27-performance-check and
+28-release-documents, each on its own `run/<slug>` branch and fast-forwarded into main when its
+full `scripts/verify.sh` passed. Results in `work/done/*/result.md` and `docs/STATUS.md`.
+
+**What Debra changed and why:**
