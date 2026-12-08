@@ -5,8 +5,14 @@
 <head th:replace="~{fragments :: head('Cancel plan')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3" th:text="'Cancel your ' + ${subscription.planName} + ' plan?'">Cancel your Premium plan?</h1>
+<main class="container gf-narrow">
+    <div class="gf-panel">
+    <h1 class="mb-3" th:text="'Cancel your ' + ${subscription.planName} + ' plan?'">Cancel your Premium plan?</h1>
+    <!-- Order summary (DESIGN.md "Order summary"). -->
+    <dl class="gf-summary">
+        <dt>Plan</dt><dd th:text="${subscription.planName}">Premium</dd>
+        <dt>Access until</dt><dd th:text="${accessUntil}">Dec 31, 2026</dd>
+    </dl>
     <!-- accessUntil is formatted by AccountPageController as "Dec 31, 2026" (UTC). -->
     <p th:text="'You keep access until ' + ${accessUntil} + '.'">You keep access until Dec 31, 2026.</p>
     <p>No refund is made, and nothing more is charged.</p>
@@ -14,6 +20,7 @@
         <button type="submit" class="btn btn-danger">Cancel my plan</button>
     </form>
     <a class="btn btn-link" th:href="@{/account}">Keep my plan</a>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

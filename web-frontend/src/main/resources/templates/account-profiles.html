@@ -7,8 +7,8 @@
 <head th:replace="~{fragments :: head('Profiles')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 48rem">
-    <h1 class="h3 mb-3">Profiles</h1>
+<main class="container gf-narrow-wide">
+    <h1 class="mb-3">Profiles</h1>
     <p class="alert alert-success" role="status" th:if="${param.created != null}">Profile created.</p>
     <p class="alert alert-success" role="status" th:if="${param.saved != null}">Profile saved.</p>
     <p class="alert alert-success" role="status" th:if="${param.deleted != null}">Profile deleted.</p>
@@ -17,7 +17,7 @@
     <p class="alert alert-danger" role="alert" th:if="${deleteError != null}" th:text="${deleteError}">You cannot delete your last profile</p>
 
     <!-- One section per profile: its rename/avatar form and a link to the delete confirmation. -->
-    <section th:each="profile : ${profiles}" class="border rounded p-3 mb-3"
+    <section th:each="profile : ${profiles}" class="gf-panel mb-3"
              th:attr="aria-labelledby='profile-heading-' + ${profile.profileId}"
              th:with="editing=${editProfileId != null and editProfileId == profile.profileId}">
         <h2 class="h5 d-flex align-items-center gap-2" th:id="'profile-heading-' + ${profile.profileId}">
@@ -55,7 +55,7 @@
     </section>
 
     <!-- Create a profile (up to five per account). -->
-    <section aria-labelledby="create-heading" class="border rounded p-3">
+    <section aria-labelledby="create-heading" class="gf-panel">
         <h2 class="h5" id="create-heading">Add a profile</h2>
         <form th:action="@{/account/profiles}" method="post" novalidate>
             <div class="mb-2">

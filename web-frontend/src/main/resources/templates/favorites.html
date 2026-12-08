@@ -1,34 +1,26 @@
 <!DOCTYPE html>
-<!-- The selected profile's favorites (docs/SPEC-R2.md section 8.2). A game that has left the
-     catalog stays in the list, greyed and labelled as gone. No JavaScript. -->
+<!-- The selected profile's favorites (docs/SPEC-R2.md section 8.2; run 36 layout): a grid of
+     cover cards. A game that has left the catalog stays, greyed, labelled as gone, with no link. Each card has its Remove button below it. No JavaScript. -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Favorites')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">Favorites</h1>
-    <p th:if="${#lists.isEmpty(favorites)}">No favorites yet. Use "Add to favorites" on any game.</p>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(favorites)}">
-        <div class="col" th:each="game : ${favorites}">
-            <!-- A game that is gone: only its cover is greyed (opacity-50) and a muted border is
-                 added; the text and the Remove button keep full contrast (run 13 review). -->
-            <article class="card h-100" th:classappend="${!game.available} ? 'border-secondary bg-light'">
-                <!-- CoverResolver (run 32) picks the cover file or a generated cover. -->
-                <img class="card-img-top cover" th:classappend="${!game.available} ? 'opacity-50'"
-                     th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
-                <div class="card-body">
-                    <h2 class="h5 card-title">
-                        <a th:if="${game.available}" th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
-                        <span th:unless="${game.available}" th:text="${game.title}">Title</span>
-                    </h2>
-                    <p class="fw-bold" th:unless="${game.available}">No longer available</p>
-                    <p class="card-text" th:text="${game.shortDescription}">Short description</p>
-                    <form th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
-                        <input type="hidden" name="returnTo" value="/favorites">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Remove<span class="visually-hidden" th:text="' ' + ${game.title} + ' from favorites'"> Title from favorites</span></button>
-                    </form>
-                </div>
-            </article>
+    <h1 class="mb-3">Favorites</h1>
+    <div class="gf-empty" th:if="${#lists.isEmpty(favorites)}">
+        <p>No favorites yet. Use "Add to favorites" on any game.</p>
+        <p><a th:href="@{/}">Browse games</a></p>
+    </div>
+    <div class="gf-grid" th:unless="${#lists.isEmpty(favorites)}">
+        <div class="gf-grid-item" th:each="game : ${favorites}">
+            <!-- The shared cards (fragments.html): a link to the game, or the greyed "gone" card.
+                 th:block holds the condition: th:replace runs before th:if on one element. -->
+            <th:block th:if="${game.available}"><article th:replace="~{fragments :: cover-card(${game}, null, null, false, false)}"></article></th:block>
+            <th:block th:unless="${game.available}"><article th:replace="~{fragments :: cover-card-gone(${game.title}, ${game.coverUrl()}, 'No longer available')}"></article></th:block>
+            <form class="gf-grid-item-action" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+                <input type="hidden" name="returnTo" value="/favorites">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Remove<span class="visually-hidden" th:text="' ' + ${game.title} + ' from favorites'"> Title from favorites</span></button>
+            </form>
         </div>
     </div>
 </main>

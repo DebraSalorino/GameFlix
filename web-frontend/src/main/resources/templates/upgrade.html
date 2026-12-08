@@ -5,8 +5,14 @@
 <head th:replace="~{fragments :: head('Upgrade')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3" th:text="'Upgrade to ' + ${quote.planName}">Upgrade to Ultimate</h1>
+<main class="container gf-narrow">
+    <div class="gf-panel">
+    <h1 class="mb-3" th:text="'Upgrade to ' + ${quote.planName}">Upgrade to Ultimate</h1>
+    <!-- Order summary (DESIGN.md "Order summary"). -->
+    <dl class="gf-summary">
+        <dt>Plan</dt><dd th:text="${quote.planName}">Ultimate</dd>
+        <dt>Due now</dt><dd th:text="${quote.proratedAmount} + ' ' + ${quote.currency}">2.42 EUR</dd>
+    </dl>
     <p th:text="'You pay ' + ${quote.proratedAmount} + ' ' + ${quote.currency} + ' now for the rest of this period.'">You pay 2.42 EUR now for the rest of this period.</p>
     <p>Your new plan starts at once; your renewal date stays the same.</p>
     <p class="text-muted">Simulation only: no real payment is taken.</p>
@@ -19,6 +25,7 @@
         <button type="submit" class="btn btn-outline-danger">Decline</button>
     </form>
     <p class="mt-3"><a th:href="@{/plans}">Back to the plans</a></p>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

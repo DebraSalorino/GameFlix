@@ -965,6 +965,155 @@ summary:focus-visible,
   color: var(--gf-text-2);
 }
 
+/* ---------- Narrow pages ---------------------------------------------------------------------
+   Forms and confirmations (checkout, payment, cancel, play): one centred column (run 36). */
+.gf-narrow {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.gf-narrow-wide {
+  max-width: 768px;
+  margin-inline: auto;
+}
+
+/* ---------- Order summary --------------------------------------------------------------------
+   The plan, interval and amount above a payment form: label on the left, value on the right. */
+.gf-summary,
+.gf-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  margin: 0 0 24px;
+}
+.gf-summary dt,
+.gf-details dt {
+  color: var(--gf-muted);
+  font-weight: 400;
+}
+.gf-summary dd,
+.gf-details dd {
+  margin: 0;
+  color: var(--gf-text);
+}
+
+/* ---------- Plans ----------------------------------------------------------------------------
+   Three panels side by side; one column on a phone. The user's plan has an accent border. */
+.gf-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.gf-plan {
+  display: flex;
+  flex-direction: column;
+}
+.gf-plan-current {
+  border: 2px solid var(--gf-accent);
+}
+.gf-plan-badge {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+.gf-plan-price {
+  font-family: var(--gf-font-heading);
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+.gf-plan-annual {
+  color: var(--gf-text-2);
+}
+.gf-plan-facts {
+  padding-left: 20px;
+  color: var(--gf-text-2);
+}
+/* The action sits at the bottom, so the three buttons line up. */
+.gf-plan-action {
+  margin-top: auto;
+}
+@media (max-width: 767.98px) {
+  .gf-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Account --------------------------------------------------------------------------
+   Five panels in two columns; one column under 900px. Tables scroll inside their panel. */
+.gf-account {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.gf-account .gf-panel {
+  overflow-x: auto;
+}
+@media (max-width: 899.98px) {
+  .gf-account {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Profiles picker ------------------------------------------------------------------
+   "Who's playing?": centred tiles of a 96px avatar and the name. */
+.gf-picker {
+  text-align: center;
+}
+.gf-picker-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  margin: 32px 0;
+  padding: 0;
+  list-style: none;
+}
+.gf-picker-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 16px;
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-radius);
+  background: var(--gf-surface);
+  color: var(--gf-text);
+}
+.gf-picker-tile:hover {
+  border-color: var(--gf-border-strong);
+}
+
+/* ---------- Favorites and history ------------------------------------------------------------
+   A cover card with a line or a button under it; a gone game's art is greyed. */
+.gf-grid-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gf-grid-item-line {
+  margin: 0;
+  color: var(--gf-text-2);
+}
+.gf-card-gone .gf-card-img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.gf-empty {
+  padding: 32px 0;
+  color: var(--gf-text-2);
+}
+
+/* ---------- Play page ------------------------------------------------------------------------ */
+.gf-play-cover {
+  display: block;
+  width: 160px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--gf-radius);
+  margin-bottom: 16px;
+}
+
 /* ---------- Paging ---------------------------------------------------------------------------
  * Bootstrap's Previous / Next links: themed, 44px tall, and with the same focus ring as every
  * other control (Bootstrap's own .page-link:focus removes the outline, so it is set here). */

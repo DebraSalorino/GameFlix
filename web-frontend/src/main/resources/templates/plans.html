@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<!-- Plans page (docs/SPEC.md section 8, M-04): three plans, monthly and annual prices in the
-     account's currency, a Choose button each. -->
+<!-- Plans page (docs/SPEC.md section 8, M-04; run 36 layout, DESIGN.md "Page layouts: Plans"):
+     three plan panels side by side (stacked on a phone), prices in the account's currency, the
+     user's plan marked with a badge, one main action per panel. Comments reach the browser, so
+     they avoid the exact words the tests look for. -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Plans')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">Choose a plan</h1>
+    <h1 class="mb-3">Choose a plan</h1>
     <p class="alert alert-secondary" role="status" th:if="${param.declined}">Payment declined. No plan was started.</p>
     <p class="text-muted" th:unless="${signedIn}">Prices are shown in USD. Sign in to see them in your region's currency.</p>
     <!-- Plan changes (run 17): notices after the actions below. -->
@@ -22,37 +24,39 @@
         </form>
     </div>
 
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-        <div class="col" th:each="plan : ${plans}">
-            <section class="card h-100" th:aria-labelledby="'plan-' + ${plan.planId}">
-                <div class="card-body">
-                    <h2 class="h4" th:id="'plan-' + ${plan.planId}" th:text="${plan.name}">Premium</h2>
-                    <p class="mb-1" th:text="${plan.monthlyPrice} + ' ' + ${plan.currency} + ' per month'">14.99 USD per month</p>
-                    <p class="mb-1" th:text="${plan.annualPrice} + ' ' + ${plan.currency} + ' per year'">149.99 USD per year</p>
-                    <p class="text-muted" th:text="'Games up to tier ' + ${plan.tierRank} + ', ' + ${plan.concurrentSessions} + (${plan.concurrentSessions == 1} ? ' person' : ' people') + ' at once'">Tier 2</p>
-                    <!-- With a subscription: the user's plan, an upgrade (higher tier, now) or a switch at
-                         renewal (lower tier); no checkout (run 17). -->
-                    <div th:if="${current != null}">
-                        <p class="fw-bold mb-0" th:if="${plan.name == current.planName}">Current plan</p>
-                        <a class="btn btn-primary w-100" th:if="${plan.tierRank > current.tierRank}"
-                           th:href="@{/plans/{id}/upgrade(id=${plan.planId})}" th:text="'Upgrade to ' + ${plan.name}">Upgrade to Ultimate</a>
-                        <form th:if="${plan.tierRank < current.tierRank}" th:action="@{/plans/{id}/switch-at-renewal(id=${plan.planId})}" method="post">
-                            <button type="submit" class="btn btn-outline-secondary w-100">Switch at renewal<span class="visually-hidden" th:text="' to ' + ${plan.name}"> to Essential</span></button>
-                        </form>
-                    </div>
-                    <!-- GET form to the checkout page with the plan and the chosen interval. -->
-                    <form th:if="${current == null}" th:action="@{/checkout}" method="get">
-                        <input type="hidden" name="planId" th:value="${plan.planId}">
-                        <label class="form-label" th:for="'interval-' + ${plan.planId}">Billing</label>
-                        <select class="form-select mb-2" name="interval" th:id="'interval-' + ${plan.planId}">
-                            <option value="MONTHLY">Monthly</option>
-                            <option value="ANNUAL">Annual</option>
-                        </select>
-                        <button type="submit" class="btn btn-primary w-100" th:text="'Choose ' + ${plan.name}">Choose</button>
-                    </form>
-                </div>
-            </section>
-        </div>
+    <div class="gf-plans">
+        <!-- One panel per plan; the user's plan gets an accent border (gf-plan-current). -->
+        <section class="gf-panel gf-plan" th:each="plan : ${plans}" th:aria-labelledby="'plan-' + ${plan.planId}"
+                 th:classappend="${current != null and plan.name == current.planName} ? 'gf-plan-current'">
+            <h2 th:id="'plan-' + ${plan.planId}" th:text="${plan.name}">Premium</h2>
+            <p class="gf-badge gf-plan-badge" th:if="${current != null and plan.name == current.planName}">Current plan</p>
+            <p class="gf-plan-price" th:text="${plan.monthlyPrice} + ' ' + ${plan.currency} + ' per month'">14.99 USD per month</p>
+            <p class="gf-plan-annual" th:text="${plan.annualPrice} + ' ' + ${plan.currency} + ' per year'">149.99 USD per year</p>
+            <ul class="gf-plan-facts">
+                <li th:text="${plan.concurrentSessions} + (${plan.concurrentSessions == 1} ? ' person' : ' people') + ' at once'">2 people at once</li>
+                <!-- Built by SubscriptionPageController.includesLines: the names of this plan's tier and every lower one. -->
+                <li th:text="${planIncludes.get(plan.planId)}">Includes Essential and Premium games</li>
+            </ul>
+            <!-- With a subscription: an upgrade (higher tier, now) or a switch at renewal (lower
+                 tier); no checkout (run 17). -->
+            <div class="gf-plan-action" th:if="${current != null}">
+                <a class="btn btn-primary w-100" th:if="${plan.tierRank > current.tierRank}"
+                   th:href="@{/plans/{id}/upgrade(id=${plan.planId})}" th:text="'Upgrade to ' + ${plan.name}">Upgrade to Ultimate</a>
+                <form th:if="${plan.tierRank < current.tierRank}" th:action="@{/plans/{id}/switch-at-renewal(id=${plan.planId})}" method="post">
+                    <button type="submit" class="btn btn-outline-secondary w-100">Switch at renewal<span class="visually-hidden" th:text="' to ' + ${plan.name}"> to Essential</span></button>
+                </form>
+            </div>
+            <!-- GET form to the checkout page with the plan and the chosen interval. -->
+            <form class="gf-plan-action" th:if="${current == null}" th:action="@{/checkout}" method="get">
+                <input type="hidden" name="planId" th:value="${plan.planId}">
+                <label class="form-label" th:for="'interval-' + ${plan.planId}">Billing</label>
+                <select class="form-select mb-2" name="interval" th:id="'interval-' + ${plan.planId}">
+                    <option value="MONTHLY">Monthly</option>
+                    <option value="ANNUAL">Annual</option>
+                </select>
+                <button type="submit" class="btn btn-primary w-100" th:text="'Choose ' + ${plan.name}">Choose</button>
+            </form>
+        </section>
     </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

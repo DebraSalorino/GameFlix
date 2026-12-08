@@ -3,6 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.ApiError;
 import com.gameflix.web.dto.CheckoutResult;
 import com.gameflix.web.dto.CurrentSubscription;
+import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.PlanInfo;
 import com.gameflix.web.dto.StartedSession;
 import com.gameflix.web.dto.UpgradeResult;
@@ -22,8 +23,11 @@ import org.springframework.web.client.RestClientException;
 
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -51,14 +55,18 @@ public class SubscriptionPageController {
 
     private final SubscriptionClient subscriptionClient;
     private final TokenCookie tokenCookie;
+    // For the playing page's cover (run 36).
+    private final CatalogClient catalogClient;
 
     /**
      * @param subscriptionClient the Subscription Service
      * @param tokenCookie        reads the sign-in cookie
      */
-    public SubscriptionPageController(SubscriptionClient subscriptionClient, TokenCookie tokenCookie) {
+    public SubscriptionPageController(SubscriptionClient subscriptionClient, TokenCookie tokenCookie,
+                                      CatalogClient catalogClient) {
         this.subscriptionClient = subscriptionClient;
         this.tokenCookie = tokenCookie;
+        this.catalogClient = catalogClient;
     }
 
     /**
@@ -69,7 +77,10 @@ public class SubscriptionPageController {
     @GetMapping("/plans")
     public String plans(HttpServletRequest request, Model model) {
         String token = tokenCookie.read(request);
-        model.addAttribute("plans", subscriptionClient.listPlans(token));
+        List<PlanInfo> plans = subscriptionClient.listPlans(token);
+        model.addAttribute("plans", plans);
+        // "Includes Essential and Premium games" for each plan (run 36).
+        model.addAttribute("planIncludes", includesLines(plans));
         // With a current subscription the page offers plan changes instead of checkout (run 17).
         if (token != null) {
             Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
@@ -261,6 +272,68 @@ public class SubscriptionPageController {
     }
 
     /**
+     * The line under each plan's price that says which games it covers (run 36): the plan's own
+     * tier and every lower one, by name, for example "Includes Essential and Premium games".
+     *
+     * @param plans the plans, lowest tier first (as Subscription lists them)
+     * @return plan id → the line
+     */
+    static Map<Long, String> includesLines(List<PlanInfo> plans) {
+        Map<Long, String> lines = new HashMap<>();
+        if (plans == null) {
+            return lines;
+        }
+        for (PlanInfo plan : plans) {
+            List<String> names = new ArrayList<>();
+            for (PlanInfo other : plans) {
+                if (other.tierRank() <= plan.tierRank()) {
+                    names.add(other.name());
+                }
+            }
+            lines.put(plan.planId(), "Includes " + joinNames(names) + " games");
+        }
+        return lines;
+    }
+
+    /**
+     * Joins names the way a sentence does: "A", "A and B", "A, B and C".
+     *
+     * @param names one or more names
+     * @return the joined text
+     */
+    static String joinNames(List<String> names) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0 && i == names.size() - 1) {
+                text.append(" and ");
+            } else if (i > 0) {
+                text.append(", ");
+            }
+            text.append(names.get(i));
+        }
+        return text.toString();
+    }
+
+    /**
+     * The game's cover for the playing page (run 36). The picture is an extra: if Catalog does
+     * not answer, the page shows no picture and the session still runs.
+     *
+     * @param gameId the game being played
+     * @return the cover address, or null
+     */
+    private String playCover(Long gameId) {
+        try {
+            GameDetail game = catalogClient.getGame(gameId);
+            if (game == null) {
+                return null;
+            }
+            return game.coverUrl();
+        } catch (RestClientException catalogDown) {
+            return null;
+        }
+    }
+
+    /**
      * Asks to play a game. Granted: "Now playing {title}" with an End session button. Denied: the
      * message for the reason code with a link that fits it.
      *
@@ -277,6 +350,7 @@ public class SubscriptionPageController {
             String device = deviceFrom(request.getHeader(HttpHeaders.USER_AGENT));
             StartedSession session = subscriptionClient.startSession(token, gameId, device);
             model.addAttribute("playSession", session);
+            model.addAttribute("playCover", playCover(gameId));
         } catch (HttpClientErrorException.Conflict noProfileSelected) {
             // 409 "Choose a profile first": playing needs a profile (docs/SPEC-R2.md section 8.4).
             return "redirect:/profiles";

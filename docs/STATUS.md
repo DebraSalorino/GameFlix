@@ -108,7 +108,7 @@ to ADR-004 are all Accepted.
 - The administrator: `admin@gameflix.test`, password = `ADMIN_PASSWORD` in `.env`; pages under `/admin`
 - Operations (logs, roll back to a tag, rotate the signing key): `docs/RUNBOOK.md`
 
-## For Debra to check
+## For Debra to check in a browser (and before the demo)
 1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions. The
    runs for the latest commits should be green in all four `build` matrix jobs (each listing
    `sbom-<module>` and `test-reports-<module>` artifacts) **and in the new `accessibility` job on GitHub Actions**
@@ -122,15 +122,23 @@ to ADR-004 are all Accepted.
    `grace-over` (run 16); `/account/export` (run 23); `/account/delete` and `/account/recover`
    (run 24); "Moves to Premium on …" on Hollow Crown of Vael (run 11); as the administrator,
    `/admin/games`, `/admin/accounts` and `/admin/audit` (runs 20 to 22).
-3. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
+3. **The redesigned pages (runs 30 to 36), at desktop and phone width (375px):** the catalog
+   page `/` (hero, chips, rows, grid); a game page `/games/5` signed out, as a Premium subscriber
+   (the "Your access" checklist) and as an Essential subscriber (the Plan line "Not met"); `/plans`
+   (three panels, "Current plan"); `/checkout`, the upgrade page, `/account/payment` and the
+   cancel confirmation (order summary); `/account` (five panels); `/profiles` (96px tiles) and
+   `/account/profiles`; `/favorites` and `/history` (cover cards, a gone game greyed, the empty
+   states); a playing page (cover, start time, heartbeat line). Check focus outlines and text
+   size, and that nothing overlaps on a phone.
+4. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
    `/plans` and `/register` (Bootstrap's arrow image); look at them (`docs/evidence/run-26-accessibility-gate.txt`).
-4. **Before recording:** run `scripts/demo-reset.sh` (run 29 reset the database, but its two load
+5. **Before recording:** run `scripts/demo-reset.sh` (run 29 reset the database, but its two load
    runs and the flow checks then added about 200 test accounts and 67,000 sessions; Hollow Crown's tier
    change is 10 days after the reset). Consider `SESSION_STALE_SECONDS=1800` in `.env` so sessions
    do not expire mid-demo (D-21).
-5. **Phase 1 (release 1):** paste a token into jwt.io and see the `region`, `kid` and `profileId` claims.
-6. **Time the README** on a machine or user account that has never built the project (cold caches).
-7. **Review the decisions:** most of D-67 to D-110 are "Pending review" in `DECISION_LOG.md` (D-67 to D-78
+6. **Phase 1 (release 1):** paste a token into jwt.io and see the `region`, `kid` and `profileId` claims.
+7. **Time the README** on a machine or user account that has never built the project (cold caches).
+8. **Review the decisions:** most of D-67 to D-110 are "Pending review" in `DECISION_LOG.md` (D-67 to D-78
    from Claude chat's plan, D-80 to D-110 from Claude Code's runs). Review the code using
    `docs/walkthroughs/README.md` and `docs/VERIFICATION.md`, and fill in "What Debra changed and why"
    in `PROMPT_JOURNAL.md` (P-05 to P-09 included).

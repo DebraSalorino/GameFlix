@@ -3,6 +3,7 @@ package com.gameflix.web.dto;
 import com.gameflix.web.CoverResolver;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * One entry of the profile's play history, from Catalog's {@code GET /api/v1/play-history}
@@ -26,5 +27,33 @@ public record PlayedGame(Long gameId, String title, String coverImage, Instant l
      */
     public String coverUrl() {
         return CoverResolver.cover(null, coverImage);
+    }
+
+    /**
+     * The shared cover card (fragments.html, run 33) shows the first genre; history entries carry
+     * none, so the card shows no genre (run 36).
+     *
+     * @return an empty list
+     */
+    public List<String> genres() {
+        return List.of();
+    }
+
+    /**
+     * Read by the shared cover card's "Leaving soon" badge; history does not track it.
+     *
+     * @return false
+     */
+    public boolean leavingSoon() {
+        return false;
+    }
+
+    /**
+     * Read by the shared cover card's callers for the plan badge; history does not know the tier.
+     *
+     * @return 0 (no tier)
+     */
+    public int tierRequired() {
+        return 0;
     }
 }

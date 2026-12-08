@@ -1,31 +1,26 @@
 <!DOCTYPE html>
-<!-- The selected profile's play history (docs/SPEC-R2.md section 8.2), most recently played
-     first. A game that has left the catalog keeps its place; only its cover is greyed and the
-     text says so. No JavaScript. -->
+<!-- The selected profile's play history (docs/SPEC-R2.md section 8.2; run 36 layout), most
+     recently played first, as cover cards. A game that has left the catalog keeps its place,
+     greyed, labelled as gone, with no link. No JavaScript. -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('History')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">History</h1>
-    <p th:if="${#lists.isEmpty(history)}">Nothing played yet.</p>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(history)}">
-        <div class="col" th:each="entry : ${history}">
-            <article class="card h-100" th:classappend="${!entry.available} ? 'border-secondary bg-light'">
-                <!-- CoverResolver (run 32) picks the cover file or a generated cover. -->
-                <img class="card-img-top cover" th:classappend="${!entry.available} ? 'opacity-50'"
-                     th:src="${entry.coverUrl()}" th:alt="${entry.title} + ' cover'">
-                <div class="card-body">
-                    <h2 class="h5 card-title">
-                        <a th:if="${entry.available}" th:href="@{/games/{id}(id=${entry.gameId})}" th:text="${entry.title}">Title</a>
-                        <span th:unless="${entry.available}" th:text="${entry.title}">Title</span>
-                    </h2>
-                    <p class="fw-bold" th:unless="${entry.available}">No longer available</p>
-                    <!-- #temporals formats the time in UTC as "Dec 7, 2026". -->
-                    <p class="mb-1" th:text="'Last played ' + ${#temporals.format(entry.lastPlayedAt, 'MMM d, yyyy', 'UTC')}">Last played Dec 7, 2026</p>
-                    <p class="mb-0" th:text="${entry.playCount == 1} ? 'Played once' : 'Played ' + ${entry.playCount} + ' times'">Played 2 times</p>
-                </div>
-            </article>
+    <h1 class="mb-3">History</h1>
+    <div class="gf-empty" th:if="${#lists.isEmpty(history)}">
+        <p>Nothing played yet.</p>
+        <p><a th:href="@{/}">Browse games</a></p>
+    </div>
+    <div class="gf-grid" th:unless="${#lists.isEmpty(history)}">
+        <!-- #temporals formats the time in UTC as "Dec 7, 2026". -->
+        <div class="gf-grid-item" th:each="entry : ${history}"
+             th:with="lastPlayed=${'Last played ' + #temporals.format(entry.lastPlayedAt, 'MMM d, yyyy', 'UTC')}">
+            <!-- th:block holds the condition: th:replace runs before th:if on one element. -->
+            <th:block th:if="${entry.available}"><article th:replace="~{fragments :: cover-card(${entry}, null, ${lastPlayed}, false, false)}"></article></th:block>
+            <th:block th:unless="${entry.available}"><article th:replace="~{fragments :: cover-card-gone(${entry.title}, ${entry.coverUrl()}, 'No longer available')}"></article></th:block>
+            <p class="gf-grid-item-line" th:unless="${entry.available}" th:text="${lastPlayed}">Last played Dec 7, 2026</p>
+            <p class="gf-grid-item-line" th:text="${entry.playCount == 1} ? 'Played once' : 'Played ' + ${entry.playCount} + ' times'">Played 2 times</p>
         </div>
     </div>
 </main>

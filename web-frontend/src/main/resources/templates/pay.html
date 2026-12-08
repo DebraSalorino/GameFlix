@@ -4,8 +4,9 @@
 <head th:replace="~{fragments :: head('Payment')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3 mb-3">Payment</h1>
+<main class="container gf-narrow">
+    <div class="gf-panel">
+    <h1 class="mb-3">Payment</h1>
     <p class="alert alert-info fw-bold" role="note">Simulated payment. No card is charged.</p>
     <p class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}">Error</p>
     <p>Choose what the pretend bank answers:</p>
@@ -14,6 +15,7 @@
         <button type="submit" name="outcome" value="PAID" class="btn btn-success">Pay</button>
         <button type="submit" name="outcome" value="DECLINED" class="btn btn-outline-danger">Decline</button>
     </form>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

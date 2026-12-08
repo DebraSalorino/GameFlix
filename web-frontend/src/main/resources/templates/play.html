@@ -1,14 +1,19 @@
 <!DOCTYPE html>
-<!-- Play result (docs/SPEC.md section 8, M-05): granted → "Now playing" and End session;
-     denied → the reason code's message and a link that fits it. -->
+<!-- Play result (docs/SPEC.md section 8, M-05; run 36 layout): granted → the cover, "Now playing",
+     the start time and End session; denied → the reason code's message and a link that fits it.
+     heartbeat.js reads #heartbeat-status and the script tag's data- attributes: keep them. -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Play')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
+<main class="container gf-narrow">
+    <div class="gf-panel">
     <!-- "playSession", not "session": ${session} is Thymeleaf's name for the HTTP session. -->
     <section th:if="${playSession}" aria-live="polite">
-        <h1 class="h3" th:text="'Now playing ' + ${playSession.gameTitle}">Now playing</h1>
+        <!-- The cover from Catalog; left out when Catalog did not answer (playCover is null). -->
+        <img class="gf-play-cover" th:if="${playCover != null}" th:src="${playCover}" alt="">
+        <h1 th:text="'Now playing ' + ${playSession.gameTitle}">Now playing</h1>
+        <p th:text="'Started ' + ${#temporals.format(playSession.startedAt, 'HH:mm', 'UTC')} + ' UTC'">Started 14:05 UTC</p>
         <p class="text-muted">This is a simulated session; no game is streamed.</p>
         <form th:action="@{/account/sessions/{id}/end(id=${playSession.sessionId})}" method="post">
             <button type="submit" class="btn btn-outline-danger">End session</button>
@@ -20,11 +25,12 @@
         <script src="/js/heartbeat.js" defer th:attr="data-session-id=${playSession.sessionId},data-interval-seconds=${playSession.heartbeatIntervalSeconds}"></script>
     </section>
     <section th:if="${deniedMessage}" aria-live="polite">
-        <h1 class="h3">You cannot play this game right now</h1>
+        <h1>You cannot play this game right now</h1>
         <p class="alert alert-warning" role="alert" th:text="${deniedMessage}">Subscribe to play this game.</p>
         <a th:href="${helpUrl}" th:text="${helpText}">See the plans</a>
     </section>
     <p class="mt-4"><a th:href="@{/games/{id}(id=${gameId})}">Back to the game</a></p>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

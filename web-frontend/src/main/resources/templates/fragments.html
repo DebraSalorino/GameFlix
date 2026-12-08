@@ -122,6 +122,17 @@
     </div>
 </article>
 
+<!-- A card for a game that has left the catalog (run 36; favorites and history): the same look
+     as cover-card, with the art greyed, the title as plain text (no page to link to) and a note
+     such as "No longer available". -->
+<article th:fragment="cover-card-gone(title, coverUrl, note)" class="gf-card gf-card-gone">
+    <div class="gf-card-art">
+        <img class="gf-card-img" th:src="${coverUrl}" th:alt="${title} + ' cover'" loading="lazy">
+        <h3 class="gf-card-bar"><span class="gf-card-title" th:text="${title}">Title</span></h3>
+    </div>
+    <p class="gf-card-meta"><span class="gf-note" th:text="${note}">No longer available</span></p>
+</article>
+
 <!-- The footer landmark. -->
 
 <footer th:fragment="footer" class="gf-footer">
