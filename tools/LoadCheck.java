@@ -3,10 +3,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -122,6 +125,8 @@ public class LoadCheck {
      */
     interface Request {
         /**
+         * Sends the request and checks its status.
+         *
          * @return true when the answer had the expected status
          * @throws Exception when there was no answer at all
          */
@@ -170,21 +175,21 @@ public class LoadCheck {
 
         // Catalog search (REQ-PRF: catalog search p95 < 300 ms).
         String searchUrl = catalogUrl + "/api/v1/games?q=ember";
-        results.add(drive("catalog search  GET /api/v1/games?q=ember",
+        results.add(drive("catalog search GET /api/v1/games?q=ember",
                 userIndex -> timed(() -> get(searchUrl, null, "application/json") == 200)));
 
         // An ordinary API request: the plans list (p95 < 500 ms).
         String plansUrl = subscriptionUrl + "/api/v1/plans";
-        results.add(drive("plans list      GET /api/v1/plans",
+        results.add(drive("plans list GET /api/v1/plans",
                 userIndex -> timed(() -> get(plansUrl, null, "application/json") == 200)));
 
         // A page: the home page as a signed-out browser sees it (p95 < 1200 ms).
         String homeUrl = webUrl + "/";
-        results.add(drive("home page       GET /",
+        results.add(drive("home page GET /",
                 userIndex -> timed(() -> get(homeUrl, null, "text/html") == 200)));
 
         // Play: the entitlement check that starts a session (p95 < 100 ms, p99 < 250 ms).
-        results.add(drive("play            POST /api/v1/sessions",
+        results.add(drive("play POST /api/v1/sessions",
                 userIndex -> play(subscriptionUrl, users.get(userIndex))));
 
         // 5. The report.
@@ -251,6 +256,13 @@ public class LoadCheck {
         HttpResponse<String> loggedIn = post(authUrl + "/api/auth/login", loginBody, null);
         requireStatus(loggedIn, 200, "sign in " + username);
         String token = jsonText(loggedIn.body(), "accessToken");
+        // Play needs a profile in the token (409 "Choose a profile first" otherwise). The token's
+        // middle part is Base64url JSON; it must name a profileId.
+        String claims = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+                StandardCharsets.UTF_8);
+        if (!claims.contains("\"profileId\"")) {
+            throw new IllegalStateException("the token for " + username + " carries no profileId");
+        }
 
         // Check out plan 1 (Essential, tier 1), monthly, with the withdrawal acknowledgement.
         String checkoutBody = "{\"planId\":1,\"interval\":\"MONTHLY\",\"withdrawalAcknowledged\":true}";
@@ -278,51 +290,76 @@ public class LoadCheck {
      * @throws InterruptedException if the program is stopped while waiting
      */
     static Measurement drive(String name, Target target) throws InterruptedException {
-        System.out.println("Driving " + name.trim() + " with " + USERS + " users for "
+        System.out.println("Driving " + name + " with " + USERS + " users for "
                 + SECONDS_PER_TARGET + " s ...");
         long deadline = System.nanoTime() + Duration.ofSeconds(SECONDS_PER_TARGET).toNanos();
 
-        // Each virtual user writes into its own lists, so no locking is needed while measuring.
-        List<List<Long>> timesPerUser = new ArrayList<>();
-        int[] errorsPerUser = new int[USERS];
-        for (int i = 0; i < USERS; i++) {
-            timesPerUser.add(new ArrayList<>());
-        }
-
-        // Virtual threads are cheap, so one thread per user is fine (Java 21).
+        // Virtual threads are cheap, so one thread per user is fine (Java 21). Each user keeps
+        // its own list and count, so no locking is needed while measuring, and hands them back as
+        // the result of its task.
+        List<Future<UserResult>> futures = new ArrayList<>();
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (int i = 0; i < USERS; i++) {
                 int userIndex = i;
-                executor.submit(() -> {
-                    List<Long> myTimes = timesPerUser.get(userIndex);
-                    while (System.nanoTime() < deadline) {
-                        long start = System.nanoTime();
-                        Outcome outcome;
-                        try {
-                            outcome = target.send(userIndex);
-                        } catch (Exception e) {
-                            // No answer at all (timeout, connection refused): an error, timed
-                            // from the start of the attempt.
-                            outcome = new Outcome(false, (System.nanoTime() - start) / 1_000_000);
-                        }
-                        myTimes.add(outcome.millis());
-                        if (!outcome.ok()) {
-                            errorsPerUser[userIndex]++;
-                        }
-                    }
-                });
+                futures.add(executor.submit(() -> runOneUser(target, userIndex, deadline)));
             }
         }
 
-        // Every user has finished (closing the executor waits); put all times in one sorted list.
+        // Every user has finished (closing the executor waits). Future.get() hands over each
+        // user's list safely to this thread; put all times in one sorted list.
         List<Long> allTimes = new ArrayList<>();
         int errors = 0;
-        for (int i = 0; i < USERS; i++) {
-            allTimes.addAll(timesPerUser.get(i));
-            errors += errorsPerUser[i];
+        for (Future<UserResult> future : futures) {
+            UserResult result;
+            try {
+                result = future.get();
+            } catch (ExecutionException e) {
+                // runOneUser catches every request failure itself, so this means a bug here.
+                throw new IllegalStateException("a virtual user stopped: " + rootMessage(e));
+            }
+            allTimes.addAll(result.millis());
+            errors += result.errors();
         }
         Collections.sort(allTimes);
         return new Measurement(name, allTimes.size(), errors, allTimes);
+    }
+
+    /**
+     * What one virtual user measured during one target.
+     *
+     * @param millis every request's time in milliseconds
+     * @param errors how many of those requests failed
+     */
+    record UserResult(List<Long> millis, int errors) {
+    }
+
+    /**
+     * One virtual user: sends requests back to back until the deadline and records each one.
+     *
+     * @param target    what one request is
+     * @param userIndex which test user is sending
+     * @param deadline  System.nanoTime() value at which to stop
+     * @return the user's times and error count
+     */
+    static UserResult runOneUser(Target target, int userIndex, long deadline) {
+        List<Long> times = new ArrayList<>();
+        int errors = 0;
+        while (System.nanoTime() < deadline) {
+            long start = System.nanoTime();
+            Outcome outcome;
+            try {
+                outcome = target.send(userIndex);
+            } catch (Exception e) {
+                // No answer at all (timeout, connection refused): an error, timed from the start
+                // of the attempt.
+                outcome = new Outcome(false, (System.nanoTime() - start) / 1_000_000);
+            }
+            times.add(outcome.millis());
+            if (!outcome.ok()) {
+                errors++;
+            }
+        }
+        return new UserResult(times, errors);
     }
 
     /**
@@ -360,9 +397,14 @@ public class LoadCheck {
         }
 
         // Not measured: end the session so the user may start the next one.
-        long sessionId = jsonNumber(started.body(), "sessionId");
-        int ended = delete(subscriptionUrl + "/api/v1/sessions/" + sessionId, user.accessToken());
-        return new Outcome(ended == 204, millis);
+        // If ending fails, the play still counts as an error, but its time stays the start's.
+        try {
+            long sessionId = jsonNumber(started.body(), "sessionId");
+            int ended = delete(subscriptionUrl + "/api/v1/sessions/" + sessionId, user.accessToken());
+            return new Outcome(ended == 204, millis);
+        } catch (Exception endFailed) {
+            return new Outcome(false, millis);
+        }
     }
 
     // ------------------------------------------------------------------ percentiles and report
@@ -528,8 +570,13 @@ public class LoadCheck {
      */
     static void requireStatus(HttpResponse<String> response, int expected, String what) {
         if (response.statusCode() != expected) {
+            // The services' error bodies are short {"message": ...} texts with no secrets.
+            String body = response.body();
+            if (body.length() > 200) {
+                body = body.substring(0, 200);
+            }
             throw new IllegalStateException(what + " answered " + response.statusCode()
-                    + " instead of " + expected);
+                    + " instead of " + expected + ": " + body);
         }
     }
 
@@ -593,6 +640,9 @@ public class LoadCheck {
         Throwable cause = error;
         while (cause.getCause() != null) {
             cause = cause.getCause();
+        }
+        if (cause.getMessage() == null) {
+            return cause.getClass().getSimpleName();
         }
         return cause.getMessage();
     }
