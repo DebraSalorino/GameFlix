@@ -14,7 +14,7 @@
       "orientationAngle": 0,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-08T15:42:26.198Z",
+    "timestamp": "2026-12-08T15:52:22.144Z",
     "url": "http://localhost:8081/login",
     "toolOptions": {
       "reporter": "v1"
@@ -287,6 +287,22 @@
         "description": "Ensure every ARIA treeitem node has an accessible name",
         "help": "ARIA treeitem nodes should have an accessible name",
         "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-treeitem-name?application=webdriverjs",
+        "nodes": []
+      },
+      {
+        "id": "avoid-inline-spacing",
+        "impact": null,
+        "tags": [
+          "cat.structure",
+          "wcag21aa",
+          "wcag1412",
+          "EN-301-549",
+          "EN-9.1.4.12",
+          "ACT"
+        ],
+        "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
+        "help": "Inline text spacing must be adjustable with custom stylesheets",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=webdriverjs",
         "nodes": []
       },
       {
@@ -1008,7 +1024,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1119,7 +1135,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1191,7 +1207,7 @@
             ],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1263,7 +1279,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1373,7 +1389,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1445,7 +1461,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1513,7 +1529,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1627,7 +1643,7 @@
             ],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1745,7 +1761,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -1844,55 +1860,6 @@
         ]
       },
       {
-        "id": "avoid-inline-spacing",
-        "impact": null,
-        "tags": [
-          "cat.structure",
-          "wcag21aa",
-          "wcag1412",
-          "EN-301-549",
-          "EN-9.1.4.12",
-          "ACT"
-        ],
-        "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
-        "help": "Inline text spacing must be adjustable with custom stylesheets",
-        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=webdriverjs",
-        "nodes": [
-          {
-            "any": [],
-            "all": [
-              {
-                "id": "important-letter-spacing",
-                "data": null,
-                "relatedNodes": [],
-                "impact": "serious",
-                "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-              },
-              {
-                "id": "important-word-spacing",
-                "data": null,
-                "relatedNodes": [],
-                "impact": "serious",
-                "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-              },
-              {
-                "id": "important-line-height",
-                "data": null,
-                "relatedNodes": [],
-                "impact": "serious",
-                "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-              }
-            ],
-            "none": [],
-            "impact": null,
-            "html": "<main class=\"container\" style=\"max-width: 32rem\">",
-            "target": [
-              "main"
-            ]
-          }
-        ]
-      },
-      {
         "id": "button-name",
         "impact": null,
         "tags": [
@@ -1974,7 +1941,7 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+                    "html": "<main class=\"container\">",
                     "target": [
                       "main"
                     ]
@@ -2194,15 +2161,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#f2f4f8",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 17.64,
+                  "bgColor": "#151922",
+                  "contrastRatio": 15.97,
                   "fontSize": "19.0pt (25.336px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "3:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 17.64"
+                "message": "Element has sufficient color contrast of 15.97"
               }
             ],
             "all": [],
@@ -2219,15 +2186,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#f2f4f8",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 17.64,
+                  "bgColor": "#151922",
+                  "contrastRatio": 15.97,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 17.64"
+                "message": "Element has sufficient color contrast of 15.97"
               }
             ],
             "all": [],
@@ -2269,15 +2236,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#f2f4f8",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 17.64,
+                  "bgColor": "#151922",
+                  "contrastRatio": 15.97,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 17.64"
+                "message": "Element has sufficient color contrast of 15.97"
               }
             ],
             "all": [],
@@ -2344,15 +2311,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#f2f4f8",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 17.64,
+                  "bgColor": "#151922",
+                  "contrastRatio": 15.97,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 17.64"
+                "message": "Element has sufficient color contrast of 15.97"
               }
             ],
             "all": [],
@@ -2369,15 +2336,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#c9cfda",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 12.42,
+                  "bgColor": "#151922",
+                  "contrastRatio": 11.24,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 12.42"
+                "message": "Element has sufficient color contrast of 11.24"
               }
             ],
             "all": [],
@@ -2394,15 +2361,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#f2f4f8",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 17.64,
+                  "bgColor": "#151922",
+                  "contrastRatio": 15.97,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 17.64"
+                "message": "Element has sufficient color contrast of 15.97"
               }
             ],
             "all": [],
@@ -2419,15 +2386,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#c9cfda",
-                  "bgColor": "#0b0d12",
-                  "contrastRatio": 12.42,
+                  "bgColor": "#151922",
+                  "contrastRatio": 11.24,
                   "fontSize": "12.0pt (16px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 12.42"
+                "message": "Element has sufficient color contrast of 11.24"
               }
             ],
             "all": [],
@@ -2652,9 +2619,9 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+                    "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
                     "target": [
-                      ".gf-sr-only"
+                      ".visually-hidden"
                     ]
                   }
                 ],
@@ -2739,7 +2706,7 @@
                   "headingOrder": [
                     {
                       "ancestry": [
-                        "html > body > main:nth-child(2) > h1:nth-child(1)"
+                        "html > body > main:nth-child(2) > div > h1:nth-child(1)"
                       ],
                       "level": 1
                     }
@@ -2933,9 +2900,9 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+                    "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
                     "target": [
-                      ".gf-sr-only"
+                      ".visually-hidden"
                     ]
                   }
                 ],
@@ -3130,7 +3097,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+            "html": "<main class=\"container\">",
             "target": [
               "main"
             ]
@@ -3223,7 +3190,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+            "html": "<main class=\"container\">",
             "target": [
               "main"
             ]
@@ -3249,7 +3216,7 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+                    "html": "<main class=\"container\">",
                     "target": [
                       "main"
                     ]
@@ -3337,7 +3304,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -3358,7 +3325,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+            "html": "<main class=\"container\">",
             "target": [
               "main"
             ]
@@ -4055,7 +4022,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               ".gf-search"
             ]
@@ -4075,9 +4042,9 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+            "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
             "target": [
-              ".gf-sr-only"
+              ".visually-hidden"
             ]
           },
           {
@@ -4175,9 +4142,29 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<main class=\"container\" style=\"max-width: 32rem\">",
+            "html": "<main class=\"container\">",
             "target": [
               "main"
+            ]
+          },
+          {
+            "any": [
+              {
+                "id": "region",
+                "data": {
+                  "isIframe": false
+                },
+                "relatedNodes": [],
+                "impact": "moderate",
+                "message": "All page content is contained by landmarks"
+              }
+            ],
+            "all": [],
+            "none": [],
+            "impact": null,
+            "html": "<div class=\"gf-panel gf-form-panel\">",
+            "target": [
+              ".gf-panel"
             ]
           },
           {

@@ -6,8 +6,10 @@
  * its rules win: it sets the GameFlix design values once, points Bootstrap's own variables at
  * them, and adds the GameFlix pieces (top bar, panels, buttons, avatars).
  *
- * One section per component, each with a heading comment. Colours are only ever written in the
- * "Design values" section; everything else uses var(--gf-...).
+ * One section per component, each with a heading comment. The design colours are written once,
+ * in "Design values", and used everywhere else as var(--gf-...). The few other colours (white
+ * for the logo and hovered links, the eight avatar colours, and one RGB triplet Bootstrap needs
+ * for its link colour) are commented where they appear.
  */
 
 /* ---------- Fonts ---------------------------------------------------------------------------
@@ -92,7 +94,7 @@
   --bs-tertiary-bg: var(--gf-surface);
   --bs-border-color: var(--gf-border);
   --bs-link-color: var(--gf-text-2);
-  --bs-link-color-rgb: 201, 207, 218;
+  --bs-link-color-rgb: 201, 207, 218;     /* --gf-text-2 as R, G, B: Bootstrap mixes it with opacity */
   --bs-link-hover-color: #FFFFFF;
   --bs-link-hover-color-rgb: 255, 255, 255;
   --bs-heading-color: var(--gf-text);
@@ -221,7 +223,10 @@ summary:focus-visible,
   flex: 1;
   min-width: 0;
 }
+/* margin-left: auto pushes the account links, or the menu, to the right end of their line, also
+   when the bar wraps on a phone, so the menu never opens off the left edge of the screen. */
 .gf-account-links {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -229,6 +234,9 @@ summary:focus-visible,
 }
 .gf-account-links a {
   font-weight: 500;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* ---------- Account menu ---------------------------------------------------------------------
@@ -236,6 +244,16 @@ summary:focus-visible,
  * needed. The <summary> is the profile chip (avatar and name). */
 .gf-menu {
   position: relative;
+  margin-left: auto;
+  flex-shrink: 0;   /* the chip keeps its size; the search box gives way instead */
+}
+/* On a phone the search box takes a full line of its own, last, so the logo, links and the
+   account chip share the lines above it and the menu opens inside the screen. */
+@media (max-width: 640px) {
+  .gf-search {
+    order: 10;
+    flex-basis: 100%;
+  }
 }
 .gf-menu > summary {
   display: flex;
@@ -259,6 +277,7 @@ summary:focus-visible,
   right: 0;
   z-index: 10;
   min-width: 200px;
+  max-width: calc(100vw - 48px);   /* never wider than a phone screen */
   margin: 8px 0 0;
   padding: 8px;
   list-style: none;
@@ -321,6 +340,13 @@ summary:focus-visible,
   border: 1px solid var(--gf-border);
   border-radius: var(--gf-radius-panel);
   color: var(--gf-text);
+  overflow: hidden;   /* the card's image keeps the rounded corners */
+}
+/* A single form on its own page (sign in, register): one centered panel, 440px wide. */
+.gf-form-panel {
+  max-width: 440px;
+  margin: 24px auto 0;
+  padding: 28px;
 }
 .gf-panel {
   padding: 22px;
@@ -341,6 +367,8 @@ summary:focus-visible,
 .btn-sm {
   --bs-btn-border-radius: 8px;
 }
+/* btn-success (Pay) and btn-warning are the main action on their page, so they look like the
+   primary button: green or yellow fill would add colours outside the design values. */
 .btn-primary,
 .btn-success,
 .btn-warning {
@@ -397,6 +425,12 @@ summary:focus-visible,
   color: var(--gf-text);
   min-height: 44px;
   border-radius: var(--gf-radius);
+}
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--gf-surface);
+  border-color: var(--gf-focus);
+  color: var(--gf-text);
 }
 .form-control::placeholder {
   color: var(--gf-muted);
@@ -481,6 +515,34 @@ summary:focus-visible,
   background: var(--gf-surface);
 }
 
+/* ---------- Paging ---------------------------------------------------------------------------
+ * Bootstrap's Previous / Next links: themed, 44px tall, and with the same focus ring as every
+ * other control (Bootstrap's own .page-link:focus removes the outline, so it is set here). */
+.pagination {
+  --bs-pagination-bg: var(--gf-surface);
+  --bs-pagination-color: var(--gf-text-2);
+  --bs-pagination-border-color: var(--gf-border-input);
+  --bs-pagination-hover-bg: var(--gf-bg);
+  --bs-pagination-hover-color: #FFFFFF;
+  --bs-pagination-hover-border-color: var(--gf-focus);
+  --bs-pagination-disabled-bg: var(--gf-bg);
+  --bs-pagination-disabled-color: var(--gf-muted);
+  --bs-pagination-disabled-border-color: var(--gf-border);
+  --bs-pagination-active-bg: var(--gf-accent);
+  --bs-pagination-active-color: var(--gf-bg);
+  --bs-pagination-active-border-color: var(--gf-accent);
+}
+.page-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.page-link:focus-visible {
+  outline: 2px solid var(--gf-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
 /* ---------- Footer --------------------------------------------------------------------------- */
 .gf-footer {
   border-top: 1px solid var(--gf-border);
@@ -492,16 +554,4 @@ summary:focus-visible,
 .gf-footer-inner {
   max-width: 1360px;
   margin: 0 auto;
-}
-
-/* ---------- Helpers -------------------------------------------------------------------------- */
-/* Text for screen readers only (a label the design does not show). Bootstrap's .visually-hidden
-   does the same; this name says why it is here. */
-.gf-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }

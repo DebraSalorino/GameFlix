@@ -40,7 +40,7 @@
              role="search" makes it a landmark, named "Quick search" so it differs from the catalog
              page's own search form; the label is for screen readers only. -->
         <form class="gf-search" role="search" aria-label="Quick search" th:action="@{/}" method="get">
-            <label for="top-search" class="gf-sr-only">Search games</label>
+            <label for="top-search" class="visually-hidden">Search games</label>
             <input type="search" id="top-search" name="q" class="form-control" placeholder="Search games"
                    th:value="${param.q}">
         </form>
@@ -55,6 +55,8 @@
              summary is the profile chip (the selected profile, run 10, or "Account"). -->
         <details class="gf-menu" th:if="${signedIn}">
             <summary>
+                <!-- "Account menu:" is read by screen readers only, so the chip says what it opens. -->
+                <span class="visually-hidden">Account menu:</span>
                 <th:block th:if="${currentProfile != null}">
                     <span class="avatar" th:classappend="${currentProfile.avatarId}" aria-hidden="true"
                           th:text="${currentProfile.initial()}">K</span>

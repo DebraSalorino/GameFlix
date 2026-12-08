@@ -4,7 +4,9 @@
 <head th:replace="~{fragments :: head('Register')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 32rem">
+<!-- One centered 440px panel (gf-form-panel in gameflix.css; DESIGN.md "Sign in, register"). -->
+<main class="container">
+<div class="gf-panel gf-form-panel">
     <h1 class="h3 mb-3">Create an account</h1>
     <p class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}">Error</p>
 
@@ -50,6 +52,7 @@
         <button type="submit" class="btn btn-primary">Register</button>
     </form>
     <p class="mt-3">Already have an account? <a th:href="@{/login}">Sign in</a></p>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

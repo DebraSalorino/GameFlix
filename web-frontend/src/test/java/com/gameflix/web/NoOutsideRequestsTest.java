@@ -265,6 +265,29 @@ class NoOutsideRequestsTest {
     }
 
     /**
+     * Rule (review finding 13): every font the stylesheet asks for is a file in static/fonts/, so no
+     * @font-face rule points at a file that is not there.
+     * Sends: static/css/gameflix.css.
+     * Expects: each url("../fonts/NAME") names an existing, non-empty file.
+     */
+    @Test
+    void gameflixCss_fontUrlsNameExistingFiles() throws IOException {
+        String css = readRequired(GAMEFLIX_CSS);
+        Matcher matcher = Pattern.compile("url\\(\"\\.\\./fonts/([^\"]+)\"\\)").matcher(css);
+        int found = 0;
+        List<String> missing = new ArrayList<>();
+        while (matcher.find()) {
+            found++;
+            Path file = FONTS.resolve(matcher.group(1));
+            if (!Files.isRegularFile(file) || Files.size(file) == 0) {
+                missing.add(matcher.group(1));
+            }
+        }
+        assertTrue(found == 5, "expected five font urls, found " + found);
+        assertTrue(missing.isEmpty(), "font files named in gameflix.css but missing: " + missing);
+    }
+
+    /**
      * Rule AC-4 (spec.md contract "Bootstrap"): Bootstrap 5.3.3 is served from this site, with its
      * licence beside it.
      * Sends: static/css/bootstrap.min.css and static/css/bootstrap.LICENSE.

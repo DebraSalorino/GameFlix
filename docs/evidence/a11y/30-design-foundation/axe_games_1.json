@@ -14,7 +14,7 @@
       "orientationAngle": 0,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-08T15:42:28.658Z",
+    "timestamp": "2026-12-08T15:52:24.553Z",
     "url": "http://localhost:8081/games/1",
     "toolOptions": {
       "reporter": "v1"
@@ -995,7 +995,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1066,7 +1066,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1120,7 +1120,7 @@
             ],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1174,7 +1174,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1266,7 +1266,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1320,7 +1320,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1370,7 +1370,7 @@
               }
             ],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1452,7 +1452,7 @@
             ],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -1538,7 +1538,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -2619,7 +2619,7 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+                    "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
                     "target": [
                       "label"
                     ]
@@ -2895,7 +2895,7 @@
                 "data": null,
                 "relatedNodes": [
                   {
-                    "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+                    "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
                     "target": [
                       "label"
                     ]
@@ -3229,7 +3229,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -3942,7 +3942,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">\n            <label for=\"top-search\" class=\"gf-sr-only\">Search games</label>\n            <input type=\"search\" id=\"top-search\" name=\"q\" class=\"form-control\" placeholder=\"Search games\" value=\"\">\n        </form>",
+            "html": "<form class=\"gf-search\" role=\"search\" aria-label=\"Quick search\" action=\"/\" method=\"get\">",
             "target": [
               "form"
             ]
@@ -3962,7 +3962,7 @@
             "all": [],
             "none": [],
             "impact": null,
-            "html": "<label for=\"top-search\" class=\"gf-sr-only\">Search games</label>",
+            "html": "<label for=\"top-search\" class=\"visually-hidden\">Search games</label>",
             "target": [
               "label"
             ]

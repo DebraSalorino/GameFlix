@@ -5,7 +5,7 @@ A new session starts here. Written by Claude Code at the end of the unattended r
 
 **Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 29) are
 done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-07, after prompt P-10 (run 29, Debra's follow-ups).
+**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): run 30 done.
 **Code state:** release 2 complete on `main`. 943 automated tests pass (auth 223, catalog 212,
 subscription 240, web 268) and `scripts/flow-check.sh` passes 146 of 146 (`docs/TEST_REPORT.md`).
 The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
@@ -55,6 +55,7 @@ scripts/demo-reset.sh
 | 27-performance-check | done: `tools/LoadCheck.java`; search, API and page thresholds pass, the entitlement check misses p95 and p99 (likely a missing `user_id` index, TD-28) | `work/done/27-performance-check/result.md`, `docs/PERFORMANCE.md`, `docs/evidence/load-check.txt` |
 | 28-release-documents | done: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
 | 29-follow-ups | done: per-word search ("embr was" finds Ember Wastes Run, D-113); `user_id` indexes (V8) with a new load check, play p99 now passes (D-111); `GAMEFLIX_JOBS_ENABLED` in Compose (D-112) | `work/done/29-follow-ups/result.md`, `docs/evidence/load-check-after-indexes.txt` |
+| 30-design-foundation | done: dark theme, self-hosted Bootstrap 5.3.3 and fonts, top bar with account menu, `scripts/screenshots.sh` (D-114, D-117, D-121) | `work/done/30-design-foundation/result.md`, `docs/evidence/screens/30-design-foundation/` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

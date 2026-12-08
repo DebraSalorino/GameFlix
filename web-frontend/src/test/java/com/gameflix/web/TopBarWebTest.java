@@ -195,6 +195,54 @@ class TopBarWebTest {
         assertLogoAndSearch(header);
     }
 
+    /**
+     * Rule (review finding 13): a visitor sees neither Favorites nor History, which need an account.
+     * Sends: GET /login with no cookie.
+     * Expects: 200; the header has no link to /favorites and none to /history.
+     */
+    @Test
+    void topBar_signedOut_hidesFavoritesAndHistory() throws Exception {
+        String header = header(page(get("/login")));
+
+        assertFalse(header.contains("href=\"/favorites\""), "a visitor should not see Favorites: " + header);
+        assertFalse(header.contains("href=\"/history\""), "a visitor should not see History: " + header);
+    }
+
+    /**
+     * Rule (spec.md contract "Top bar"): signed in with no profile selected, the menu's summary says
+     * "Account" and there is no "Switch profile" (nothing is selected yet).
+     * Sends: GET /plans with gf_token=T; me("T") is role USER with no selected profile.
+     * Expects: 200; a summary containing "Account"; no "Switch profile"; still the Sign out form.
+     */
+    @Test
+    void topBar_signedInWithoutProfile_showsAccountChip() throws Exception {
+        when(authClient.me("T")).thenReturn(new UserProfile(ACCOUNT_ID, "debra_s", "debra@example.test",
+                "USER", "US", false, null, 1));
+
+        String header = header(page(get("/plans").cookie(new Cookie("gf_token", "T"))));
+
+        Matcher summary = SUMMARY.matcher(header);
+        assertTrue(summary.find() && summary.group(1).contains("Account"), "the chip should say Account: " + header);
+        assertFalse(header.contains("Switch profile"), "no profile is selected, so nothing to switch: " + header);
+        assertTrue(header.contains("action=\"/logout\""), "the Sign out form is missing: " + header);
+    }
+
+    /**
+     * Rule (DESIGN.md "Top bar": the active link is marked): on /plans the Plans link, and only
+     * it, has aria-current="page".
+     * Sends: GET /plans with no cookie.
+     * Expects: 200; exactly one aria-current="page" in the header, on the link to /plans.
+     */
+    @Test
+    void topBar_marksTheCurrentPage() throws Exception {
+        String header = header(page(get("/plans")));
+
+        Matcher marked = Pattern.compile("<a\\b[^>]*aria-current=\"page\"[^>]*>").matcher(header);
+        assertTrue(marked.find(), "no link is marked as the current page: " + header);
+        assertTrue(marked.group().contains("href=\"/plans\""), "the wrong link is marked: " + marked.group());
+        assertFalse(marked.find(), "more than one link is marked as the current page: " + header);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /**
