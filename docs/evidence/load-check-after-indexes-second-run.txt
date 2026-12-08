@@ -1,0 +1,12 @@
+# Second run of tools/LoadCheck.java after V8 (run 29, D-111), same stack as docs/evidence/load-check-after-indexes.txt, not reset: play_session held 32298 rows before it.
+# ---- Second run on the same stack, not reset, 23:14 EST: play_session held 32298 rows before it (to see whether table growth still slows play with the index).
+
+Results (100 concurrent users, 30 s per target; nearest-rank percentiles):
+target                                      requests  errors    p95 ms    p99 ms  threshold        result
+catalog search GET /api/v1/games?q=ember       59922       0        93       102  p95 < 300 ms     PASS
+plans list GET /api/v1/plans                  706145       0        10        16  p95 < 500 ms     PASS
+home page GET /                                78677       0        71        90  p95 < 1200 ms    PASS
+play POST /api/v1/sessions                     35011       0       109       147  p95 < 100 ms     MISS
+play POST /api/v1/sessions                     35011       0       109       147  p99 < 250 ms     PASS
+exit=0
+# After the second run: subscription.play_session held 67309 rows.

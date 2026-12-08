@@ -2,14 +2,14 @@
 
 ## Release 2 (final, run 28)
 
-**Date:** 2026-12-07 · **Commit tested:** `b1d2dc9` (all of release 2's code; run 28 changes documents only)
+**Date:** 2026-12-07 · **Commit tested:** `b1d2dc9` (run 28), plus run 29's five search tests
 **Machine:** Debra's Mac (JDK 26 running Java 21 bytecode, Docker Desktop), run by Claude Code with `scripts/verify.sh`.
-**Result:** 938 automated tests, **938 passed**, 0 failed, 0 skipped; `scripts/flow-check.sh` 145 of 145 end-to-end checks (the last full `scripts/verify.sh` of each run; run 28's own is in its `result.md`).
+**Result:** 943 automated tests, **943 passed**, 0 failed, 0 skipped (938 at run 28, plus 5 search tests in run 29); `scripts/flow-check.sh` 146 of 146 end-to-end checks (the last full `scripts/verify.sh` of each run; run 28's own is in its `result.md`).
 
 | Module | Test classes | Tests | Passed | Needs |
 |---|---|---|---|---|
 | auth-service | 28 | 223 | 223 | MySQL from Compose (`auth_test`) for the integration tests |
-| catalog-service | 24 | 207 | 207 | nothing (no database) |
+| catalog-service | 24 | 212 | 212 | nothing (no database) |
 | subscription-service | 25 | 240 | 240 | nothing (no database) |
 | web-frontend | 37 | 268 | 268 | nothing (no database) |
 
@@ -63,7 +63,7 @@ Commands: `scripts/verify.sh quick` (all four), or per module `scripts/with-env.
 | catalog-service | `FavoriteControllerSecurityTest` | 10 |
 | catalog-service | `FavoriteServiceTest` | 12 |
 | catalog-service | `GameDetailJsonTest` | 2 |
-| catalog-service | `GameServiceTest` | 45 |
+| catalog-service | `GameServiceTest` | 50 |
 | catalog-service | `InternalPathSecurityTest` | 4 |
 | catalog-service | `InternalUserDataControllerSecurityTest` | 5 |
 | catalog-service | `KeyIdJwtDecoderTest` | 11 |

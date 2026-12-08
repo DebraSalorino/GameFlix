@@ -148,7 +148,7 @@ reads when run outside Docker.
 | Module | Command | Needs | Tests |
 |---|---|---|---|
 | auth-service | `scripts/with-env.sh auth ./mvnw test` | MySQL from Compose (`docker compose up -d mysql`) | 223 |
-| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 207 |
+| catalog-service | `cd catalog-service && ./mvnw test` | nothing | 212 |
 | subscription-service | `cd subscription-service && ./mvnw test` | nothing | 240 |
 | web-frontend | `cd web-frontend && ./mvnw test` | nothing | 268 |
 

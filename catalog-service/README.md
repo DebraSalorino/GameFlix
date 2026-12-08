@@ -27,7 +27,7 @@ response echoes or creates an `X-Correlation-Id`.
 ```bash
 ./mvnw test
 ```
-207 tests in the final run 28 verify (`docs/TEST_REPORT.md`). `./mvnw verify` also runs them;
+212 tests after run 29 (`docs/TEST_REPORT.md`). `./mvnw verify` also runs them;
 `scripts/verify.sh quick` from the root runs all four modules.
 
 ## Run the service locally

@@ -1,0 +1,22 @@
+# java tools/LoadCheck.java  (2026-12-07 23:12 EST, commit 5d3238a, branch run/29-follow-ups; after V8__user_id_indexes.sql, D-111)
+# Machine: Apple M5 Max, 18 cores, 128 GB; Docker Desktop: 18 CPUs, 8317202432 bytes; openjdk version "26.0.1" 2026-04-21
+# Stack: freshly reset with scripts/demo-reset.sh just before (seed data only), all five containers healthy; load generator on the same Mac.
+# Before the run: subscription.play_session held 0 rows (indexes: ix_play_session_user_ended,PRIMARY).
+
+Percentile self-test: the 95th percentile of 1 to 100 is 95. OK
+Creating 100 test users with the Essential plan ...
+Driving catalog search GET /api/v1/games?q=ember with 100 users for 30 s ...
+Driving plans list GET /api/v1/plans with 100 users for 30 s ...
+Driving home page GET / with 100 users for 30 s ...
+Driving play POST /api/v1/sessions with 100 users for 30 s ...
+
+Results (100 concurrent users, 30 s per target; nearest-rank percentiles):
+target                                      requests  errors    p95 ms    p99 ms  threshold        result
+catalog search GET /api/v1/games?q=ember       62378       0        92       134  p95 < 300 ms     PASS
+plans list GET /api/v1/plans                  640658       0        12        19  p95 < 500 ms     PASS
+home page GET /                                66759       0        96       149  p95 < 1200 ms    PASS
+play POST /api/v1/sessions                     32298       0       116       159  p95 < 100 ms     MISS
+play POST /api/v1/sessions                     32298       0       116       159  p99 < 250 ms     PASS
+exit=0
+
+# After the run: subscription.play_session held 32298 rows.

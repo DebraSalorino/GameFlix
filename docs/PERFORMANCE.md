@@ -66,6 +66,36 @@ after the response; then measure again and size the pool from the result (TD-28)
 **Search passed**, although it still loads every game and filters in Java (TD-05): the catalog
 holds only 12 games. It would slow down as the catalog grows.
 
+## After the indexes (run 29)
+
+Run 29 (D-111) added `V8__user_id_indexes.sql` in Subscription: `play_session (user_id, ended_at)`
+and `subscription (user_id, status)`. Then `scripts/demo-reset.sh` (seed data only) and the same
+`java tools/LoadCheck.java`, at 2026-12-07 23:10 EST on the same Mac
+(`docs/evidence/load-check-after-indexes.txt`).
+
+| Threshold (SRS) | Run 27 (before, 45,727 sessions at start) | Result | Run 29 (after the indexes, fresh data) | Result |
+|---|---|---|---|---|
+| Catalog search p95 < 300 ms | 155 ms | PASS | 92 ms | PASS |
+| Ordinary API request p95 < 500 ms | 11 ms | PASS | 12 ms | PASS |
+| Page p95 < 1200 ms | 195 ms | PASS | 96 ms | PASS |
+| Entitlement check p95 < 100 ms | 236 ms | MISS | 116 ms | MISS |
+| Entitlement check p99 < 250 ms | 309 ms | MISS | 159 ms | PASS |
+
+**What changed:** starting a session is about twice as fast, and the p99 threshold now passes;
+p95 still misses 100 ms by 16 ms. A second run on the same stack without a reset, starting with
+32,298 sessions, measured play at p95 109 ms and p99 147 ms
+(`docs/evidence/load-check-after-indexes-second-run.txt`): with the index, a growing session table
+no longer slows play down (before it, 45,727 rows gave 236 ms).
+
+**Not only the indexes:** catalog search and the home page also got faster (155 to 92 ms and 195
+to 96 ms), and neither touches the new indexes. The reset also emptied the other tables (hundreds of
+test accounts with their favorites and play history), and the containers were new; that
+explains part of the gain on every target. The second run shows the play result does not depend
+on a fresh database.
+
+**What remains for p95 < 100 ms:** the synchronous play-history call to Catalog inside the timed
+request and the connection pool (TD-28); not changed here.
+
 ## How to run it again
 ```bash
 docker compose up -d --wait          # the stack must be running

@@ -3,11 +3,11 @@
 A new session starts here. Written by Claude Code at the end of the unattended release 2 backlog
 (prompt P-09, work/RUN-PROTOCOL.md).
 
-**Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 28) are
+**Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 29) are
 done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-07, after prompt P-09 (runs 25 to 28).
-**Code state:** release 2 complete on `main`. 938 automated tests pass (auth 223, catalog 207,
-subscription 240, web 268) and `scripts/flow-check.sh` passes 145 of 145 (`docs/TEST_REPORT.md`).
+**Last updated:** 2026-12-07, after prompt P-10 (run 29, Debra's follow-ups).
+**Code state:** release 2 complete on `main`. 943 automated tests pass (auth 223, catalog 212,
+subscription 240, web 268) and `scripts/flow-check.sh` passes 146 of 146 (`docs/TEST_REPORT.md`).
 The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
 
 ## Fallback (the graded release 1 demo)
@@ -54,6 +54,7 @@ scripts/demo-reset.sh
 | 26-accessibility-gate | done: `scripts/a11y-gate.sh` and the CI `accessibility` job (axe on five public pages); local scan: no violations; sign-in error element fixed | `work/done/26-accessibility-gate/result.md`, `docs/evidence/run-26-accessibility-gate.txt` |
 | 27-performance-check | done: `tools/LoadCheck.java`; search, API and page thresholds pass, the entitlement check misses p95 and p99 (likely a missing `user_id` index, TD-28) | `work/done/27-performance-check/result.md`, `docs/PERFORMANCE.md`, `docs/evidence/load-check.txt` |
 | 28-release-documents | done: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
+| 29-follow-ups | active: per-word search ("embr was" finds Ember Wastes Run, D-113); `user_id` indexes (V8) with a new load check, play p95 236 → 116 ms (D-111); `GAMEFLIX_JOBS_ENABLED` in Compose (D-112) | `work/done/29-follow-ups/result.md`, `docs/evidence/load-check-after-indexes.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -81,15 +82,11 @@ to ADR-004 are all Accepted.
   seen a green run of the release 2 workflow yet. Per CLAUDE.md a red run must be fixed before the demo.
 - **No real browser was used** to judge the pages: checks were done with curl reading the HTML,
   and in run 26 with axe in a headless Chrome (no violations on the five public pages).
-- **Performance:** the entitlement check misses p95 < 100 ms and p99 < 250 ms under 100 concurrent
-  players (likely a missing `user_id` index on `play_session`, TD-28); reported, not tuned
-  (`docs/PERFORMANCE.md`).
+- **Performance:** after run 29's indexes the entitlement check passes p99 < 250 ms but still
+  misses p95 < 100 ms (116 ms; 109 ms on a second run) under 100 concurrent players (TD-28,
+  `docs/PERFORMANCE.md`).
 - **"Under 10 minutes" was measured with warm caches only** (31 s in run 28). A first-ever run also
   downloads Maven libraries and Docker images (D-58).
-- **The jobs switch is not wired in Compose:** `GAMEFLIX_JOBS_ENABLED` (property
-  `gameflix.jobs.enabled`) works when a service runs outside Docker, but `compose.yaml` does not
-  pass it, although both services' `application.properties` comments say it can switch the jobs
-  off in Compose (`docs/RUNBOOK.md` states the real situation). Run 28 changes documents only.
 
 ## How to run things locally
 - Whole stack from scratch: `scripts/make-env.sh` (only if there is no `.env`), `scripts/build-jars.sh`,
@@ -119,8 +116,8 @@ to ADR-004 are all Accepted.
    `/admin/games`, `/admin/accounts` and `/admin/audit` (runs 20 to 22).
 3. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
    `/plans` and `/register` (Bootstrap's arrow image); look at them (`docs/evidence/run-26-accessibility-gate.txt`).
-4. **Before recording:** run `scripts/demo-reset.sh` (the database now holds hundreds of test
-   accounts and tens of thousands of sessions from the checks and load runs; Hollow Crown's tier
+4. **Before recording:** run `scripts/demo-reset.sh` (run 29 reset the database, but its two load
+   runs and the flow checks then added about 200 test accounts and 67,000 sessions; Hollow Crown's tier
    change is 10 days after the reset). Consider `SESSION_STALE_SECONDS=1800` in `.env` so sessions
    do not expire mid-demo (D-21).
 5. **Phase 1 (release 1):** paste a token into jwt.io and see the `region`, `kid` and `profileId` claims.
@@ -131,14 +128,16 @@ to ADR-004 are all Accepted.
    in `PROMPT_JOURNAL.md` (P-05 to P-09 included).
 
 ## Questions for Debra
-1. Run 12 search: SPEC-R2 6.4 requires every query word to pass the same level, so "embr was" (one
-   typo, one word start) finds nothing. Should each word be allowed to pass by prefix or by typo (a spec change)?
-2. Performance (run 27): add the `user_id` indexes on `play_session` and `subscription` (one small
-   Flyway migration) before the demo, or leave the miss as a reported limitation (TD-28)?
-3. The jobs switch: pass `GAMEFLIX_JOBS_ENABLED` through `compose.yaml` (a one-line change per
-   service), or correct the two `application.properties` comments?
-4. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
+1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
    for the 28-table ERD (not in `gameflix-auth-service`).
+
+## Resolved on 2026-12-07 (prompt P-10, run 29)
+- Search: each query word may match by word start or by typo on its own; the score is the lowest
+  level any word needed; "embr was" finds Ember Wastes Run. SPEC-R2 6.4 updated (D-113).
+- Performance: `user_id` indexes added (V8); play start p95 236 → 116 ms, p99 309 → 159 ms (now
+  passes); p95 < 100 ms still missed (`docs/PERFORMANCE.md`, D-111).
+- Jobs switch: `GAMEFLIX_JOBS_ENABLED` is passed by `compose.yaml` to auth and subscription,
+  default true; the comments are corrected (D-112).
 
 ## Resolved on 2026-12-02 (prompt P-02)
 - DRAFT game playable by id: fixed, access rules only for PUBLISHED games (D-63).
