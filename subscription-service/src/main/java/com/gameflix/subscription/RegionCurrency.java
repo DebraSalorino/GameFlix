@@ -28,6 +28,10 @@ public class RegionCurrency {
     @Column(name = "currency_code", nullable = false, length = 3)
     private String currencyCode;
 
+    // A readable name, for example "the United Kingdom" (run 34; may be null).
+    @Column(name = "display_name", length = 40)
+    private String displayName;
+
     /** Empty constructor that JPA needs to build the object when it loads a row. */
     protected RegionCurrency() {
     }
@@ -35,10 +39,12 @@ public class RegionCurrency {
     /**
      * @param regionCode   "US", "EU" or "UK"
      * @param currencyCode "USD", "EUR" or "GBP"
+     * @param displayName  for example "the European Union"
      */
-    public RegionCurrency(String regionCode, String currencyCode) {
+    public RegionCurrency(String regionCode, String currencyCode, String displayName) {
         this.regionCode = regionCode;
         this.currencyCode = currencyCode;
+        this.displayName = displayName;
     }
 
     /** @return the region code */
@@ -49,5 +55,10 @@ public class RegionCurrency {
     /** @return the currency code */
     public String getCurrencyCode() {
         return currencyCode;
+    }
+
+    /** @return the readable name, or null when the row has none */
+    public String getDisplayName() {
+        return displayName;
     }
 }

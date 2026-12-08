@@ -532,6 +532,51 @@
         }
       }
     },
+    "/api/v1/access-check": {
+      "get": {
+        "operationId": "checkAccess",
+        "summary": "Explain whether the caller could play a game now, without playing it (run 34)",
+        "description": "Evaluates all five access conditions of SPEC.md section 7 in order (SUBSCRIPTION, PLAN, AVAILABILITY, REGION, SESSIONS) with the same checks as starting a session, and reports each with a one-line detail. allowed and reasonCode are what a play request would answer now. Creates no session and records no play. No profile is needed.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The game"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decision and the five conditions, for example {\"gameId\":5,\"allowed\":false,\"reasonCode\":\"TIER_TOO_LOW\",\"conditions\":[{\"key\":\"PLAN\",\"passed\":false,\"detail\":\"Essential does not include Premium games\"}, ...]}"
+          },
+          "400": {
+            "description": "gameId missing or not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "No such published game: {\"message\":\"Game not found\"}"
+          },
+          "503": {
+            "description": "Catalog cannot be reached and nothing is cached"
+          }
+        }
+      }
+    },
     "/api/v1/me/export": {
       "get": {
         "operationId": "exportSubscriptionData",

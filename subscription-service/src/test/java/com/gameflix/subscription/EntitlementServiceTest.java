@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
@@ -99,7 +100,9 @@ class EntitlementServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW, ZoneOffset.UTC);
         entitlementService = new EntitlementService(catalogClient, subscriptionRepository, planRepository,
-                playSessionRepository, fixedClock, STALE_SECONDS, entitlementOverrideRepository);
+                playSessionRepository, fixedClock, STALE_SECONDS, entitlementOverrideRepository,
+                // Run 34 fixture change: the constructor gains RegionCurrencyRepository, last.
+                mock(RegionCurrencyRepository.class));
     }
 
     /**
@@ -487,7 +490,8 @@ class EntitlementServiceTest {
     /** @return the real service with this test's mocks and a clock fixed at the given moment */
     private EntitlementService serviceAt(Instant now) {
         return new EntitlementService(catalogClient, subscriptionRepository, planRepository,
-                playSessionRepository, Clock.fixed(now, ZoneOffset.UTC), STALE_SECONDS, entitlementOverrideRepository);
+                playSessionRepository, Clock.fixed(now, ZoneOffset.UTC), STALE_SECONDS, entitlementOverrideRepository,
+                mock(RegionCurrencyRepository.class));
     }
 
     /** @return the seeded Essential plan: tier 1, 1 session */

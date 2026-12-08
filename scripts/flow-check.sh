@@ -327,6 +327,19 @@ check_game_by_plan() {
   expect_text "scheduled tier change" "$html" "$expected"
 }
 
+# Run 34: the access explanation (GET /api/v1/access-check, Subscription) for the flow user, now on
+# Premium: a tier-1 game is allowed, a tier-3 game reports TIER_TOO_LOW. The token is the
+# gf_token cookie in the jar (column 7 of curl's cookie file); nothing is played.
+check_access_check() {
+  local token json
+  token="$(awk '$6 == "gf_token" {print $7}' "$JAR" | tail -1)"
+  json="$(curl -s --max-time 20 -H "Authorization: Bearer $token" "$SUBSCRIPTION_URL/api/v1/access-check?gameId=$LANTERN_ID")"
+  expect_text "access check: tier-1 game allowed on Premium" "$json" '"allowed":true'
+  json="$(curl -s --max-time 20 -H "Authorization: Bearer $token" "$SUBSCRIPTION_URL/api/v1/access-check?gameId=$STARFALL_ID")"
+  expect_text "access check: tier-3 game reports TIER_TOO_LOW" "$json" '"reasonCode":"TIER_TOO_LOW"'
+  expect_text "access check lists the five conditions" "$json" '"key":"SESSIONS"'
+}
+
 # 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and
 #    REGION_BLOCKED messages with the links that fit them.
 check_play() {
@@ -845,6 +858,7 @@ check_register
 check_sign_in
 check_subscribe
 check_game_by_plan
+check_access_check
 check_play
 check_heartbeat_and_history
 check_end_session

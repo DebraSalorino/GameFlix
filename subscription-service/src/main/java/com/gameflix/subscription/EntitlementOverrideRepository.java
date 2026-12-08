@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads and writes {@link EntitlementOverride} rows. Spring Data writes the SQL from the method name.
@@ -33,6 +34,17 @@ public interface EntitlementOverrideRepository extends JpaRepository<Entitlement
      * @return the overrides, expired ones included
      */
     List<EntitlementOverride> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
+    /**
+     * The unexpired override of this user for this game that lasts longest, for the date the
+     * access explanation shows (run 34). Spring writes the query from the method's name.
+     *
+     * @param userId the user
+     * @param gameId the game
+     * @param moment now; an override ending at or before it no longer counts
+     * @return the override, or empty
+     */
+    Optional<EntitlementOverride> findFirstByUserIdAndGameIdAndExpiresAtAfterOrderByExpiresAtDesc(Long userId, Long gameId, Instant moment);
 
     /**
      * Deletes every entitlement override of one user, all profiles: the anonymization of a deleted account

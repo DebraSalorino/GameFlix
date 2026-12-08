@@ -54,9 +54,9 @@ public class DataSeeder implements ApplicationRunner {
 
         if (regionCurrencyRepository.count() == 0) {
             regionCurrencyRepository.saveAll(List.of(
-                    new RegionCurrency("US", "USD"),
-                    new RegionCurrency("EU", "EUR"),
-                    new RegionCurrency("UK", "GBP")));
+                    new RegionCurrency("US", "USD", "the United States"),
+                    new RegionCurrency("EU", "EUR", "the European Union"),
+                    new RegionCurrency("UK", "GBP", "the United Kingdom")));
             log.info("Seeded 3 region currencies.");
         }
     }

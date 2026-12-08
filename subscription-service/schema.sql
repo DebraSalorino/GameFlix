@@ -21,6 +21,7 @@ CREATE TABLE `plan` (
 CREATE TABLE `region_currency` (
   `region_code` varchar(2) NOT NULL,
   `currency_code` varchar(3) NOT NULL,
+  `display_name` varchar(40) DEFAULT NULL,
   PRIMARY KEY (`region_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 ;

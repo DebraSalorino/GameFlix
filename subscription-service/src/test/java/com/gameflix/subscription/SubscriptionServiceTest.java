@@ -97,7 +97,7 @@ class SubscriptionServiceTest {
         // Run 19 fixture change: EntitlementService gains EntitlementOverrideRepository, last.
         EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
                 subscriptionRepository, planRepository, mock(PlaySessionRepository.class), fixedClock, 180,
-                mock(EntitlementOverrideRepository.class));
+                mock(EntitlementOverrideRepository.class), mock(RegionCurrencyRepository.class));
         // Run 17 fixture change: the constructor gains PendingPlanChangeRepository, last.
         subscriptionService = new SubscriptionService(planRepository, regionCurrencyRepository,
                 subscriptionRepository, fixedClock, invoiceRepository, entitlementService,
@@ -1466,7 +1466,7 @@ class SubscriptionServiceTest {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
         EntitlementService entitlementService = new EntitlementService(mock(CatalogClient.class),
                 subscriptionRepository, planRepository, mock(PlaySessionRepository.class), clock, 180,
-                mock(EntitlementOverrideRepository.class));
+                mock(EntitlementOverrideRepository.class), mock(RegionCurrencyRepository.class));
         return new SubscriptionService(planRepository, regionCurrencyRepository, subscriptionRepository, clock,
                 invoiceRepository, entitlementService, pendingPlanChangeRepository);
     }

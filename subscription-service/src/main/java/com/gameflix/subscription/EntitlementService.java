@@ -1,5 +1,7 @@
 package com.gameflix.subscription;
 
+import com.gameflix.subscription.dto.AccessCheckResponse;
+import com.gameflix.subscription.dto.AccessCondition;
 import com.gameflix.subscription.dto.ActiveSessionResponse;
 import com.gameflix.subscription.dto.CatalogAccessRules;
 import com.gameflix.subscription.dto.HeartbeatResponse;
@@ -13,8 +15,11 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -28,6 +33,7 @@ import java.util.Optional;
  * the first failure, never grant on missing information), the sessions list and end (M-06), and
  * section 11, rules E-3 (one private method per condition; the subscription condition is
  * {@link #grantsAccess}) and E-6 (the active-session rule reads only {@code last_seen_at}).
+ * Since run 34 it also explains the decision without playing ({@link #explain}).
  */
 // @Service: Spring creates one shared instance of this class and injects it where needed.
 @Service
@@ -53,6 +59,11 @@ public class EntitlementService {
     private final Clock clock;
     private final long staleSeconds;
     private final EntitlementOverrideRepository entitlementOverrideRepository;
+    private final RegionCurrencyRepository regionCurrencyRepository;
+
+    // "December 21, 2026": the explanation's dates, in UTC, with English month names (run 34).
+    private static final DateTimeFormatter LONG_DATE =
+            DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
 
     // A logger writes messages to the application log, tagged with this class's name.
     private static final Logger log = LoggerFactory.getLogger(EntitlementService.class);
@@ -66,6 +77,7 @@ public class EntitlementService {
      * @param staleSeconds           a session not seen for this many seconds no longer counts,
      *                               from {@code gameflix.session.stale-seconds} (default 180, D-21)
      * @param entitlementOverrideRepository support overrides for one user and one game (run 19)
+     * @param regionCurrencyRepository the regions' readable names, for the explanation (run 34)
      */
     // @Value: copies a property from application.properties into the parameter.
     public EntitlementService(CatalogClient catalogClient,
@@ -74,7 +86,8 @@ public class EntitlementService {
                               PlaySessionRepository playSessionRepository,
                               Clock clock,
                               @Value("${gameflix.session.stale-seconds}") long staleSeconds,
-                              EntitlementOverrideRepository entitlementOverrideRepository) {
+                              EntitlementOverrideRepository entitlementOverrideRepository,
+                              RegionCurrencyRepository regionCurrencyRepository) {
         this.catalogClient = catalogClient;
         this.subscriptionRepository = subscriptionRepository;
         this.planRepository = planRepository;
@@ -82,6 +95,7 @@ public class EntitlementService {
         this.clock = clock;
         this.staleSeconds = staleSeconds;
         this.entitlementOverrideRepository = entitlementOverrideRepository;
+        this.regionCurrencyRepository = regionCurrencyRepository;
     }
 
     /**
@@ -326,6 +340,170 @@ public class EntitlementService {
         }
     }
 
+    // ------------------------------------------------------------------ the explanation (run 34)
+
+    /**
+     * Explains the access decision for one game without playing it (run 34; the game page's
+     * "Your access" checklist): all five conditions are evaluated, even after one fails, by the
+     * same private methods {@link #startSession} uses (rule E-3). {@code allowed} and
+     * {@code reasonCode} are what a play request would answer now: the first failure in the
+     * order of docs/SPEC.md section 7.
+     *
+     * <p>Nothing is written: no session is created or changed and no play is recorded.
+     *
+     * @param user                the caller (a profile is not needed)
+     * @param gameId              the game
+     * @param authorizationHeader the caller's "Bearer ..." header, forwarded to Catalog
+     * @return the decision and the five conditions, in order
+     * @throws ApiException 404 if Catalog has no such published game; 503 if Catalog cannot answer
+     */
+    public AccessCheckResponse explain(CurrentUser user, Long gameId, String authorizationHeader) {
+        Instant now = clock.instant();
+        // The game's rules, exactly as for playing: without them nothing can be decided.
+        CatalogAccessRules rules = catalogClient.getAccessRules(gameId, authorizationHeader);
+
+        Optional<Subscription> foundSubscription =
+                subscriptionRepository.findFirstByUserIdAndStatusInOrderByIdDesc(user.userId(), CURRENT_STATUSES);
+        Subscription subscription = null;
+        if (foundSubscription.isPresent()) {
+            subscription = foundSubscription.get();
+        }
+
+        // Conditions 1 and 2, read together as checkConditionsOneToFour reads them.
+        boolean subscriptionGrants = grantsAccess(subscription, now);
+        Plan plan = null;
+        if (subscriptionGrants) {
+            plan = subscription.getPlan();
+        }
+        boolean planCovers = plan != null && tierCovers(plan, rules);
+        // An override counts only when the plan alone would refuse (docs/SPEC-R2.md section 7.8).
+        boolean overrideApplies = !planCovers && hasOverride(user, rules.gameId(), now);
+        // Conditions 3, 4 and 5.
+        boolean licensed = licenseActive(rules, now);
+        boolean regionAllowed = regionPermitted(user, rules);
+        int activeSessions = countActiveSessions(user, now);
+        // Without a plan and without an override there is no session allowance at all.
+        int limit = 0;
+        if (plan != null || overrideApplies) {
+            limit = sessionLimit(plan);
+        }
+        boolean sessionFree = activeSessions < limit;
+
+        List<AccessCondition> conditions = new ArrayList<>();
+        conditions.add(new AccessCondition("SUBSCRIPTION", subscriptionGrants || overrideApplies,
+                subscriptionDetail(subscription, subscriptionGrants, overrideApplies, user, rules, now)));
+        conditions.add(new AccessCondition("PLAN", planCovers || overrideApplies,
+                planDetail(plan, planCovers, overrideApplies, user, rules, now)));
+        conditions.add(new AccessCondition("AVAILABILITY", licensed, availabilityDetail(rules, licensed, now)));
+        conditions.add(new AccessCondition("REGION", regionAllowed, regionDetail(user, regionAllowed)));
+        conditions.add(new AccessCondition("SESSIONS", sessionFree, activeSessions + " of " + limit + " in use"));
+
+        // The first failure in the fixed order decides the reason code, as in a play request.
+        ReasonCode reason = null;
+        if (!planCovers && !overrideApplies) {
+            if (plan == null) {
+                reason = ReasonCode.NO_SUBSCRIPTION;
+            } else {
+                reason = ReasonCode.TIER_TOO_LOW;
+            }
+        } else if (!licensed) {
+            reason = ReasonCode.LICENSE_EXPIRED;
+        } else if (!regionAllowed) {
+            reason = ReasonCode.REGION_BLOCKED;
+        } else if (!sessionFree) {
+            reason = ReasonCode.SESSION_LIMIT;
+        }
+        String reasonCode = null;
+        if (reason != null) {
+            reasonCode = reason.name();
+        }
+        return new AccessCheckResponse(rules.gameId(), reason == null, reasonCode, conditions);
+    }
+
+    /**
+     * The SUBSCRIPTION line: "Active until ...", "Canceled; access until ...", "Payment failed;
+     * access until ...", "Granted by support until ..." or "No active subscription".
+     */
+    private String subscriptionDetail(Subscription subscription, boolean grants, boolean overrideApplies,
+                                      CurrentUser user, CatalogAccessRules rules, Instant now) {
+        if (grants) {
+            if (subscription.getStatus() == SubscriptionStatus.GRACE) {
+                return "Payment failed; access until " + LONG_DATE.format(subscription.getGraceStartedAt().plus(GRACE_PERIOD));
+            }
+            if (subscription.getStatus() == SubscriptionStatus.CANCELED) {
+                return "Canceled; access until " + LONG_DATE.format(subscription.getPeriodEnd());
+            }
+            return "Active until " + LONG_DATE.format(subscription.getPeriodEnd());
+        }
+        if (overrideApplies) {
+            return overrideDetail(user, rules, now);
+        }
+        return "No active subscription";
+    }
+
+    /**
+     * The PLAN line: "Premium covers this game", "Granted by support until ...", "Essential does
+     * not include Premium games" or "No plan". Plan names come from the plan table.
+     */
+    private String planDetail(Plan plan, boolean planCovers, boolean overrideApplies,
+                              CurrentUser user, CatalogAccessRules rules, Instant now) {
+        if (planCovers) {
+            return plan.getName() + " covers this game";
+        }
+        if (overrideApplies) {
+            return overrideDetail(user, rules, now);
+        }
+        if (plan != null) {
+            return plan.getName() + " does not include " + requiredPlanName(rules) + " games";
+        }
+        return "No plan";
+    }
+
+    /**
+     * @return "Granted by support until {the latest unexpired override's end}"
+     */
+    private String overrideDetail(CurrentUser user, CatalogAccessRules rules, Instant now) {
+        Optional<EntitlementOverride> override = entitlementOverrideRepository
+                .findFirstByUserIdAndGameIdAndExpiresAtAfterOrderByExpiresAtDesc(user.userId(), rules.gameId(), now);
+        if (override.isEmpty()) {
+            return "Granted by support";
+        }
+        return "Granted by support until " + LONG_DATE.format(override.get().getExpiresAt());
+    }
+
+    /**
+     * The AVAILABILITY line: "In the catalog until ...", "Not in the catalog yet" or "Not in the
+     * catalog".
+     */
+    private String availabilityDetail(CatalogAccessRules rules, boolean licensed, Instant now) {
+        if (licensed) {
+            return "In the catalog until " + LONG_DATE.format(rules.licenseEnd());
+        }
+        if (rules.licenseStart() != null && now.isBefore(rules.licenseStart())) {
+            return "Not in the catalog yet";
+        }
+        return "Not in the catalog";
+    }
+
+    /**
+     * The REGION line, with the region's stored name ("the European Union"), or its code when the
+     * row has no name.
+     */
+    private String regionDetail(CurrentUser user, boolean regionAllowed) {
+        if (user.region() == null) {
+            return "No region on your account";
+        }
+        String name = user.region();
+        Optional<RegionCurrency> region = regionCurrencyRepository.findById(user.region());
+        if (region.isPresent() && region.get().getDisplayName() != null) {
+            name = region.get().getDisplayName();
+        }
+        if (regionAllowed) {
+            return "Available in " + name;
+        }
+        return "Not available in " + name;
+    }
+
     // ------------------------------------------------------------------ the five conditions (E-3)
 
     /**
@@ -407,13 +585,21 @@ public class EntitlementService {
      * @return true if the user's active sessions are fewer than the plan allows
      */
     private boolean underSessionLimit(CurrentUser user, Plan plan, Instant now) {
+        return countActiveSessions(user, now) < sessionLimit(plan);
+    }
+
+    /**
+     * @return how many of the user's sessions are active now (shared by condition 5 and the
+     *         explanation's SESSIONS line)
+     */
+    private int countActiveSessions(CurrentUser user, Instant now) {
         int activeSessions = 0;
         for (PlaySession session : playSessionRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDesc(user.userId())) {
             if (isActive(session, now)) {
                 activeSessions = activeSessions + 1;
             }
         }
-        return activeSessions < sessionLimit(plan);
+        return activeSessions;
     }
 
     /**
