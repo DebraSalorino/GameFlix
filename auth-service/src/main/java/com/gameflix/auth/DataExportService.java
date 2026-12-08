@@ -80,6 +80,10 @@ public class DataExportService {
      * @return the export's id, the raw download token (shown once) and its expiry
      * @throws ExportUnavailableException 503 if Catalog or Subscription cannot give its part
      */
+    // @Transactional: the export row and its audit row are saved together, or neither is (run 23
+    // review). The two service calls happen inside it too, so a database connection is held for
+    // their few seconds; exports are rare (TECH_DEBT).
+    @Transactional
     public ExportCreatedResponse createExport(Long userId, String accessToken) {
         Instant now = clock.instant();
         User user = userRepository.findById(userId)

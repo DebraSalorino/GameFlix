@@ -14,3 +14,6 @@
 8. **The 503 message is fixed text in the handler**, not the exception's message.
 9. **Tests written first and seen failing** (compile errors only on contract symbols; acceptance 3 of
    34 before the code).
+10. **After the review:** `AuthApiTests` and `ProfileApiTests` now delete `data_export` rows before
+    users (fixture only, no assertion changed); `DataExportApiTests` no longer prints responses (the
+    token would reach the build log).

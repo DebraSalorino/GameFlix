@@ -70,6 +70,7 @@ class ProfileApiTests {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final ProfileRepository profileRepository;
+    private final DataExportRepository dataExportRepository;
     private final AuditLogRepository auditLogRepository;
     private final JdbcTemplate jdbcTemplate;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
@@ -92,12 +93,13 @@ class ProfileApiTests {
     // @Autowired: in a test class, Spring needs this to know it should fill the constructor parameters.
     @Autowired
     ProfileApiTests(MockMvc mockMvc, UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                    ProfileRepository profileRepository, AuditLogRepository auditLogRepository,
-                    JdbcTemplate jdbcTemplate) {
+                    ProfileRepository profileRepository, DataExportRepository dataExportRepository,
+                    AuditLogRepository auditLogRepository, JdbcTemplate jdbcTemplate) {
         this.mockMvc = mockMvc;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.profileRepository = profileRepository;
+        this.dataExportRepository = dataExportRepository;
         this.auditLogRepository = auditLogRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -111,6 +113,7 @@ class ProfileApiTests {
     void clearUsers() {
         refreshTokenRepository.deleteAll();
         profileRepository.deleteAll();
+        dataExportRepository.deleteAll();
         userRepository.deleteAll();
     }
 

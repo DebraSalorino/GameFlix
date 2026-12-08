@@ -26,7 +26,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -138,7 +137,6 @@ class DataExportApiTests {
         String token = accessToken();
 
         String created = mockMvc.perform(post("/api/v1/users/me/exports").header("Authorization", "Bearer " + token))
-                .andDo(print())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.exportId").isNumber())
                 .andExpect(jsonPath("$.expiresAt").isNotEmpty())
@@ -163,7 +161,6 @@ class DataExportApiTests {
         assertFalse(body.toLowerCase().contains("password"), "the export must not mention a password");
 
         mockMvc.perform(get("/api/v1/exports/" + downloadToken))
-                .andDo(print())
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.message").value(GONE_MESSAGE));
     }
@@ -176,7 +173,6 @@ class DataExportApiTests {
     @Test
     void download_unknownToken_is410() throws Exception {
         mockMvc.perform(get("/api/v1/exports/not-a-real-token"))
-                .andDo(print())
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.message").value(GONE_MESSAGE));
     }
@@ -189,7 +185,6 @@ class DataExportApiTests {
     @Test
     void request_withoutToken_is401() throws Exception {
         mockMvc.perform(post("/api/v1/users/me/exports"))
-                .andDo(print())
                 .andExpect(status().isUnauthorized());
 
         assertEquals(0L, dataExportRepository.count());
@@ -211,7 +206,6 @@ class DataExportApiTests {
         long rowsBefore = dataExportRepository.count();
 
         mockMvc.perform(post("/api/v1/users/me/exports").header("Authorization", "Bearer " + token))
-                .andDo(print())
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message")
                         .value("Your data cannot be collected right now. Please try again later."));

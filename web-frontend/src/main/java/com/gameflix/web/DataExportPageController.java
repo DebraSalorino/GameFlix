@@ -42,13 +42,16 @@ public class DataExportPageController {
     /**
      * Requests an export and shows its link once.
      *
-     * @param request the browser's request (for the cookie)
-     * @param model   the page's data
+     * @param request  the browser's request (for the cookie)
+     * @param response the response (gains Cache-Control: no-store)
+     * @param model    the page's data
      * @return {@code account-export}, or a redirect to sign in
      */
     // @PostMapping: handles POST from the account page's "Download my data" button.
     @PostMapping("/account/export")
-    public String requestExport(HttpServletRequest request, Model model) {
+    public String requestExport(HttpServletRequest request, HttpServletResponse response, Model model) {
+        // SECURITY: the page holds a one-time link; no browser or proxy may keep a copy (run 23 review).
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         String token = tokenCookie.read(request);
         if (token == null) {
             return "redirect:/login";
@@ -73,6 +76,9 @@ public class DataExportPageController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"gameflix-export.json\"")
+                // SECURITY: personal data: never cached, and never read as anything but JSON (run 23 review).
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
                 .body(file);
     }
 

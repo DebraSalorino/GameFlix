@@ -130,16 +130,6 @@
         </form>
     </section>
 
-    <!-- Your data (docs/SPEC-R2.md sections 4.6, 8.2): a one-time download of everything GameFlix
-         holds about the account. -->
-    <section class="mt-5" aria-labelledby="data-heading">
-        <h2 class="h4" id="data-heading">Your data</h2>
-        <p>Get one file with your account, profiles, favorites, play history, subscriptions and invoices.</p>
-        <form th:action="@{/account/export}" method="post">
-            <button type="submit" class="btn btn-outline-secondary">Download my data</button>
-        </form>
-    </section>
-
     <!-- Privacy (docs/SPEC-R2.md sections 4.5, 8.2): marketing consent. -->
     <section class="mt-5" aria-labelledby="privacy-heading">
         <h2 class="h4" id="privacy-heading">Privacy</h2>
@@ -149,6 +139,13 @@
             <input type="hidden" name="granted" th:value="${!user.marketingConsent}" value="true">
             <button type="submit" class="btn btn-outline-secondary"
                     th:text="${user.marketingConsent} ? 'Stop sending me news and offers' : 'Send me GameFlix news and offers'">Send me GameFlix news and offers</button>
+        </form>
+        <!-- Your data (docs/SPEC-R2.md sections 4.6, 8.2): a one-time download of everything GameFlix
+             holds about the account. -->
+        <h3 class="h5 mt-4">Your data</h3>
+        <p>Get one file with your account, profiles, favorites, play history, subscriptions and invoices.</p>
+        <form th:action="@{/account/export}" method="post">
+            <button type="submit" class="btn btn-outline-secondary">Download my data</button>
         </form>
     </section>
 </main>

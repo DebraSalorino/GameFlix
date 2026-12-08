@@ -715,6 +715,7 @@ check_data_export() {
   html="$(page -X POST "$BASE/account/export")"
   link="$(printf '%s' "$html" | grep -o 'href="/exports/[A-Za-z0-9_-]*"' | head -1 | sed 's/^href="//; s/"$//')"
   expect_match "export link shown once" "$link" '^/exports/[A-Za-z0-9_-]{43}$'
+  expect_text "export page says the link works once" "$(printf '%s' "$html" | text_of)" "This link works once."
   if [ -z "$link" ]; then
     fail "export download steps skipped (no link)"
     return

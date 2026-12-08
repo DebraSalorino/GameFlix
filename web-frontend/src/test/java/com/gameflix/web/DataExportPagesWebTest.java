@@ -3,6 +3,7 @@ package com.gameflix.web;
 import com.gameflix.web.dto.ExportLink;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -16,8 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.HttpClientErrorException;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -177,6 +180,47 @@ class DataExportPagesWebTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * Rule (run 23 review): neither the page with the one-time link nor the downloaded file may be
+     * kept by a browser or proxy cache.
+     * Sends: POST /account/export (signed in), then GET /exports/{token}.
+     * Expects: Cache-Control "no-store" on both; X-Content-Type-Options "nosniff" on the file.
+     */
+    @Test
+    void exportPages_areNeverCached() throws Exception {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(null, 1));
+        when(authClient.requestExport("T")).thenReturn(new ExportLink(7L, DOWNLOAD_TOKEN, EXPIRES_AT));
+        when(authClient.downloadExport(DOWNLOAD_TOKEN)).thenReturn("{}".getBytes(StandardCharsets.UTF_8));
+
+        MockHttpServletResponse linkPage = mockMvc.perform(post("/account/export").cookie(token())
+                        .accept(MediaType.TEXT_HTML))
+                .andReturn().getResponse();
+        MockHttpServletResponse file = mockMvc.perform(get("/exports/" + DOWNLOAD_TOKEN)).andReturn().getResponse();
+
+        assertEquals("no-store", linkPage.getHeader("Cache-Control"));
+        assertEquals("no-store", file.getHeader("Cache-Control"));
+        assertEquals("nosniff", file.getHeader("X-Content-Type-Options"));
+    }
+
+    /**
+     * Rule (SPEC-R2 4.6: 503 if a service cannot be reached; run 23 review): when Auth answers 503
+     * the user sees the "try again later" page, not a link.
+     * Sends: POST /account/export (signed in); requestExport throws 503.
+     * Expects: status 503; no "/exports/" link on the page.
+     */
+    @Test
+    void requestExport_serviceDown_showsTheDownPage() throws Exception {
+        when(authClient.me("T")).thenReturn(ProfilePagesTest.user(null, 1));
+        when(authClient.requestExport("T")).thenThrow(
+                HttpServerErrorException.create(HttpStatus.SERVICE_UNAVAILABLE, "down", null, null, null));
+
+        String html = mockMvc.perform(post("/account/export").cookie(token()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isServiceUnavailable())
+                .andReturn().getResponse().getContentAsString();
+
+        assertFalse(html.contains("/exports/"), "no link on the error page");
+    }
 
     /** @return the access cookie gf_token=T */
     private static Cookie token() {

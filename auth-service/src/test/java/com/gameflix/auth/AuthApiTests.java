@@ -76,6 +76,7 @@ class AuthApiTests {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final ProfileRepository profileRepository;
+    private final DataExportRepository dataExportRepository;
     private final JwtEncoder jwtEncoder;
     private final JwtDecoder jwtDecoder;
 
@@ -86,17 +87,19 @@ class AuthApiTests {
      * @param userRepository used to clear the table and to read the stored hash directly
      * @param refreshTokenRepository used to clear refresh tokens first (they reference users; run 06)
      * @param profileRepository used to clear profiles before users (they reference users; run 09)
+     * @param dataExportRepository used to clear data exports before users (they reference users; run 23)
      * @param jwtEncoder     the app's own token signer (used to mint an already-expired token)
      * @param jwtDecoder     the app's own token checker (used to read a token's claims)
      */
     // @Autowired: in a test class, Spring needs this to know it should fill the constructor parameters.
     @Autowired
     AuthApiTests(MockMvc mockMvc, UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                 ProfileRepository profileRepository, JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+                 ProfileRepository profileRepository, DataExportRepository dataExportRepository, JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
         this.mockMvc = mockMvc;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.profileRepository = profileRepository;
+        this.dataExportRepository = dataExportRepository;
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
     }
@@ -110,6 +113,7 @@ class AuthApiTests {
     void clearUsers() {
         refreshTokenRepository.deleteAll();
         profileRepository.deleteAll();
+        dataExportRepository.deleteAll();
         userRepository.deleteAll();
     }
 
