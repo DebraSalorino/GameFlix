@@ -766,10 +766,11 @@ check_refresh
 check_consent
 check_password_change
 check_profiles
+# Before check_sign_out: the export needs the flow user signed in.
+check_data_export
 check_errors
 check_sign_out
 check_correlation
-check_data_export
 check_admin_catalog
 check_admin_override
 check_admin_audit
