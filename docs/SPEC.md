@@ -1,3 +1,5 @@
+> **Release 2:** this file specifies release 1 (built, tag `v1.0-demo`). Release 2 is specified in `docs/SPEC-R2.md`, which wins where the two disagree.
+
 # SPEC: GameFlix (final build, December 1 to 8, 2026)
 
 Author: Debra Salorino · HCDD 412 · Final video due Tue Dec 8, 2026, 10:59 pm

@@ -1,28 +1,49 @@
 # GameFlix Auth Service
 
 > **In the GameFlix repository (final build, December 2026).** This module is a copy of the
-> graded `gameflix-auth-service` repository, changed as described in `docs/SPEC.md` section 5.
-> The original README follows unchanged below the line, as the record of the graded Module 4
-> and 5 work; where it disagrees with this box, this box is current.
+> graded `gameflix-auth-service` repository, changed as described in `docs/SPEC.md` section 5
+> and `docs/SPEC-R2.md` section 4. The original README follows unchanged below the line, as the
+> record of the graded Module 4 and 5 work; where it disagrees with this box, this box is current.
 >
-> **What changed:** optional `region` (US, EU, UK; default US) on `POST /api/auth/register`, in
-> the token and in `GET /api/users/me`; `users.email` nullable; `users.role` stored as
+> **Release 1 changes:** optional `region` (US, EU, UK; default US) on `POST /api/auth/register`,
+> in the token and in `GET /api/users/me`; `users.email` nullable; `users.role` stored as
 > VARCHAR(20); the administrator account seeded from `ADMIN_EMAIL`/`ADMIN_PASSWORD`
 > (`DataSeeder`); legacy `POST /register` and `POST /login` with the exact course bodies
-> (`LegacyAuthController`); public `/actuator/health`; Tomcat 11.0.29; release 2: tables from
-> Flyway migrations in `src/main/resources/db/migration`, Hibernate only validates (ADR-005) —
-> section 5 below describes release 1. Walkthroughs:
+> (`LegacyAuthController`); public `/actuator/health`; Tomcat 11.0.29. Walkthroughs:
 > `docs/walkthroughs/register-and-sign-in.md`, `docs/walkthroughs/legacy-endpoints.md`.
+>
+> **Release 2 changes** (endpoints in brief; the full list is `docs/api/auth.openapi.json`):
+> - Tables from Flyway migrations in `src/main/resources/db/migration`; Hibernate only validates
+>   (ADR-005). Section 5 below describes release 1.
+> - Audit log and correlation id (`AuditService`, `CorrelationIdFilter`); administrators read it
+>   at `GET /api/v1/admin/audit`.
+> - Tokens carry `kid` (`JWT_KEY_ID`) and `profileId`; a 60-second SERVICE token for calls with
+>   no user (ADR-008).
+> - Lockout: 10 wrong passwords in 15 minutes lock the account for 30 minutes.
+> - Refresh tokens (ADR-006): `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`.
+> - `PUT /api/v1/users/me/password`, `PUT /api/v1/users/me/marketing-consent`.
+> - Profiles, up to five per account: `/api/v1/accounts/{accountId}/profiles` (list, create,
+>   rename, delete, `select`). Deleting a profile asks Catalog to delete its library.
+> - Data export: `POST /api/v1/users/me/exports`, then a one-time `GET /api/v1/exports/{downloadToken}`
+>   (7 days); it gathers the Catalog and Subscription parts.
+> - Account deletion: `POST /api/v1/users/me/deletion` (refused while a subscription still
+>   runs), `POST /api/v1/account-recovery` with the recovery code; `AccountDeletionJob`
+>   anonymizes the account after 14 days and deletes its data in Catalog and Subscription.
+> - Administrator account tools under `/api/v1/admin/accounts` (search, region, unlock).
+> - Walkthroughs: `docs/walkthroughs/README.md` maps each run to its file.
 >
 > **Run it now:** the whole stack starts from the repository root (see the root `README.md`).
 > To run only this service or its tests outside Docker, start the Compose MySQL
 > (`docker compose up -d mysql`, host port 3307) and, from the repository root:
-> `scripts/with-env.sh auth ./mvnw test` (23 tests) or `scripts/with-env.sh auth ./mvnw spring-boot:run`.
+> `scripts/with-env.sh auth ./mvnw test` (223 tests in the final run 28 verify) or
+> `scripts/with-env.sh auth ./mvnw spring-boot:run`.
 > Environment variables: `SPRING_DATASOURCE_URL` (optional; default `localhost:3307/auth`),
-> `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `FRONTEND_ORIGIN`
-> (optional; default `http://localhost:8081`). This folder's old `compose.yaml`, `.env.example`
-> and CI workflow were removed (D-53); the root ones replace them. `demo.sh` still works against
-> port 8080.
+> `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET`, `JWT_KEY_ID` (default `k1`), `ADMIN_EMAIL`,
+> `ADMIN_PASSWORD`, `CATALOG_BASE_URL` (default `http://localhost:8082`),
+> `SUBSCRIPTION_BASE_URL` (default `http://localhost:8083`), `GAMEFLIX_JOBS_ENABLED` (default
+> `true`; the deletion job, `docs/RUNBOOK.md`), `FRONTEND_ORIGIN` (optional; default
+> `http://localhost:8081`). This folder's old `compose.yaml`, `.env.example` and CI workflow were
+> removed (D-53); the root ones replace them. `demo.sh` still works against port 8080.
 
 ---
 

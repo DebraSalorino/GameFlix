@@ -1,7 +1,10 @@
 # Known limitations
 
-Every feature that was planned but **deferred** (docs/SPEC.md section 2, "Not built now, planned
-for later"; decisions D-01, D-20, D-24), and every limit of what was built. This is the roadmap for
+Every feature that is still **not built** (docs/SPEC.md section 2 and docs/SPEC-R2.md section 1;
+decisions D-01, D-20, D-24, D-65), and every limit of what was built. Release 2 is complete: all
+28 backlog runs are done and none is blocked (`work/backlog.md`), so profiles, tier schedules, the
+subscription lifecycle, administration, export and deletion are built and appear below only as
+limits. This is the roadmap for
 the final video's "future ideas" and for the maintenance plan.
 
 **About the SRS column:** the SRS numbers were supplied by Claude (in the claude.ai chat) from
@@ -18,20 +21,19 @@ so the addition does not force a rewrite.
 |---|---|---|---|
 | Email verification and all email | REQ-ACC-017 to 020, 024, 030; REQ-AVL-003, 004 (user story AC-1.1 is met without verification) | Needs a mail service and a verification flow; 8 days to the deadline (D-20). | Add `users.email_verified_at`, a token table and an email sender; refuse login until verified. |
 | Password reset (forgotten password) | REQ-ACC-026 to 028 | Needs email to prove who is asking (D-65). Password **change** is built (run 07, REQ-ACC-029, 031). | A reset link by email once a mail service exists. |
-| Profiles and profile selection | REQ-ACC-032 to 040 (dropped with the `profileId` claim, D-10, D-20) | Several tables and a selection step. | Add `profileId` to the token and one field and one line in each service's `CurrentUser` (**E-1**). |
 | Stripe payments | REQ-SUB-017 to 019 (REQ-SUB-001 to 016 are met with the simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
-| Tier schedules (a game's tier changing over time) | REQ-CAT-003, 022; REQ-ADM-013 to 016 | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
-| OpenAPI contract tests | REQ-MNT-004, 005 | **Built in run 25** for paths and methods only; bodies, statuses and access rules are not checked (D-76, TD-26). | Generate OpenAPI from the controllers, or add schema checks. |
-| Accessibility CI gate | REQ-USA-001, 007 | **Built in run 26** for the five public pages only; signed-in pages are not scanned (D-77, TD-27). | A scripted browser that signs in, then axe on every page. |
-| Performance targets | REQ-PRF-001 to 006 | **Measured in run 27** (`docs/PERFORMANCE.md`): search, API and page thresholds pass; the entitlement check (starting a session) misses p95 < 100 ms and p99 < 250 ms. Not enforced in CI; nothing tuned. | Indexes on `user_id`, play history recorded after the response, pool sizing (TD-28); search in the database (TD-05). |
 
 ## Limits of what was built
 
 | Limit | Where | Note |
 |---|---|---|
+| The API contract files are checked for paths and methods only; bodies, statuses and access rules are written by hand (REQ-MNT-004, 005). | Auth, Catalog, Subscription (run 25, D-76, TD-26) | |
+| The accessibility gate scans five public pages only; signed-in and administrator pages are not scanned, and the CI job has not been seen running by Claude Code (REQ-USA-001, 007). | CI (run 26, D-77, TD-27) | Debra checks the job on GitHub Actions. |
+| Performance (REQ-PRF-001 to 006) is reported, not enforced: search, API and page thresholds pass; starting a session misses p95 < 100 ms and p99 < 250 ms, and slows as `play_session` grows (no `user_id` index). | Subscription (run 27, `docs/PERFORMANCE.md`, TD-28) | Nothing was tuned (out of scope). |
+| No CSRF tokens on any form, administrator forms included; the sign-in cookies are `SameSite=Strict`, which stops other sites from sending them. | Web frontend (TD-29) | |
 | An access token cannot be revoked: after logout or a refresh-token family revocation it still works for up to 15 minutes. Two browser tabs refreshing at the same instant can look like token reuse and sign the user out. | All (ADR-006) | Refresh tokens (7 days) keep users signed in between. |
-| One active subscription per user; no plan change; subscriptions never become EXPIRED in the data (they just stop counting). | Subscription (D-45) | |
+| One running subscription per user (checkout is refused while one is active). | Subscription | Plan changes (run 17) and expiry (run 16) are built. |
 | Prices are the same numbers in every currency (no conversion). | Subscription | SPEC section 7. |
 | Catalog search loads every game, then filters and scores it in Java (typo tolerance by edit distance, run 12). | Catalog (TD-05) | Fine for 12 games. |
 | A search mixing a typo in one word with a word start in another (for example "embr was") finds nothing, and a whole-word match ("run" in "Ember Wastes Run") ranks below the start of a longer word ("Rune Ledger Tactics"): both follow the four score levels of SPEC-R2 6.4 exactly. | Catalog (run 12) | Question for Debra in STATUS. |
@@ -50,7 +52,7 @@ so the addition does not force a rewrite.
 | The playing page must stay open for its heartbeat; a closed tab stops counting after 180 seconds and is closed as STALE by the next job run. Sessions from before run 18 have no profile or device. `play_session` has no version column: pressing "End" while a heartbeat waits for Catalog can be overwritten, and the session then goes STALE within 180 seconds. | Subscription, web (run 18) | |
 | Subscriptions paid before run 15 have no INITIAL invoice, so their billing history is empty (`scripts/demo-reset.sh` gives fresh data). Two cancel requests at the same instant both succeed, the later `canceled_at` winning. The History page formats dates in the browser's language. | Subscription, web (run 15) | |
 | Plan changes keep the billing interval (monthly or annual cannot be switched) and give no refunds or credits for a downgrade. The charge is computed again at the moment of paying, so it can differ by a cent from the quote shown; a double-click on Decline writes two FAILED invoices (also for payment recovery); a double-click on Pay shows the error notice after the first click succeeded; the month-end clamp (a period ending Feb 28 counts from Jan 28) can undercharge slightly. | Subscription, web (run 17) | Out of scope in the run's idea |
-| A demo volume seeded before run 11 keeps every tier but has no scheduled tier change; run `scripts/demo-reset.sh` once to get Hollow Crown of Vael's "Moves to Premium". The schedule cannot be edited until run 20. | Catalog (run 11) | |
+| A demo volume seeded before run 11 keeps every tier but has no scheduled tier change; run `scripts/demo-reset.sh` once to get Hollow Crown of Vael's "Moves to Premium". | Catalog (run 11) | |
 | After a profile is deleted, access tokens that carry it keep working (and `/api/users/me` shows its id) for up to 15 minutes; the next refresh drops it. If the profile insert at registration failed on its own, the account would have no profile. | Auth (run 09) | Registration is not one transaction (SPEC.md 3). |
 | A profile deleted on another device still counts as selected on this one (`ProfileCheck.hasSelectedProfile` is true) until its access token is refreshed, up to 15 minutes. | Web frontend (run 10) | Deleting it on this device sends the user to `/profiles`. |
 | Rate limits live only in the web frontend's memory: counts are lost on restart, are per container, and the services' own APIs (for example `POST /api/auth/login` on port 8080) are not limited. All browsers behind one address share the per-address limit. | Web frontend (run 08, D-72) | Local `.env` raises the limits (D-87). |

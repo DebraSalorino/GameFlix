@@ -9,6 +9,9 @@
 | Claude (Anthropic), in the claude.ai chat | Turning Debra's SRS, user stories, architecture, endpoint and ERD documents into `docs/SPEC.md` and `CLAUDE.md`; earlier course deliverables and the decision log (decisions D-01 to D-26). |
 | Claude Code (Anthropic), on Debra's Mac | Writing, building and testing the code in this repository from `docs/SPEC.md`, phases 0 to 6, in one unattended run on 2026-12-02 (decision D-25): the changes to `auth-service`, all of `catalog-service`, `subscription-service` and `web-frontend`, `compose.yaml`, the CI workflow, the scripts, and the documents in `docs/`. |
 
+| Claude Code (Anthropic), on Debra's Mac, release 2 | The 28 backlog runs of `work/backlog.md` (prompts P-05 to P-09 in `PROMPT_JOURNAL.md`, 2026-12-07), each following `work/RUN-PROTOCOL.md`: spec, acceptance tests, plan, code, full verify, independent review, fixes, records, merge. Every run's spec, assumptions, review and result are in `work/done/<slug>/`. |
+| Claude Code subagents (fresh contexts started by the main session) | Writing each run's acceptance tests from its `spec.md` before the code, the independent review of each run's diff (`review.md`), and, in runs 25 and 28, drafting some files (the OpenAPI contract files; README, runbook and module READMEs) that the main session then checked. |
+
 `auth-service` started as a copy of Debra's graded `gameflix-auth-service` repository, which was
 itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md` are kept in
 `auth-service/`).
@@ -24,7 +27,7 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
   `PROMPT_JOURNAL.md` under "What Debra changed and why".
 
 ## How the AI's work was checked
-- 54 automated tests (JUnit 5, Mockito, MockMvc), all passing: `docs/TEST_REPORT.md`.
+- Release 1: 54 automated tests (JUnit 5, Mockito, MockMvc), all passing. Release 2 counts: `docs/TEST_REPORT.md`.
 - Each phase's gate checked with real requests (curl) against the running services and saved in
   `docs/evidence/phase-0.txt` to `phase-5.txt`.
 - A clean clone was started with the scripts and re-checked inside Docker.
@@ -32,6 +35,17 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
   caught four CRITICAL Tomcat vulnerabilities, which were then fixed.
 - Bugs the checks caught and that were fixed are recorded in the evidence (for example the play
   page's `session` name clash in `docs/evidence/phase-4.txt`).
+
+## How release 2 was checked
+- Every run ended with the full `scripts/verify.sh`: the four modules' tests, the JARs, the whole
+  Compose stack and `scripts/flow-check.sh` (145 end-to-end checks after run 26). A run could only
+  reach `main` with it passing; no run was blocked.
+- Acceptance tests were written from each run's spec before its code and seen failing first.
+- An independent review (a subagent with no memory of the build) compared each run's diff with its
+  spec; every blocker and should-fix finding was fixed and recorded in the run's `review.md`.
+- Run 26 scanned the public pages with axe in a headless Chrome; run 27 measured performance
+  (`docs/PERFORMANCE.md`); run 28 started a fresh clone by the README alone
+  (`docs/evidence/run-28-fresh-clone.txt`).
 
 ## Where every AI decision is recorded
 - `DECISION_LOG.md`: every choice the specification left open, with alternatives and who proposed
@@ -41,8 +55,11 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
 - `docs/TECH_DEBT.md` and `docs/KNOWN_LIMITATIONS.md`: what the AI cut short or left out, and why.
 
 ## Limits of the AI's own checks
-- Claude Code could not open a real browser, so the look, keyboard use and screen-reader use of
-  the pages are for Debra to check.
+- Claude Code did not use a real browser to judge the pages (only curl, and in run 26 axe's
+  headless Chrome), so the look, keyboard use and screen-reader use of the pages are for Debra to
+  check.
+- Claude Code's proposals in release 2 (D-80 and later) are "Pending review" in `DECISION_LOG.md`
+  until Debra accepts them.
 - Claude Code could not read the GitHub Actions results (no `gh` command; private repository).
 - SRS requirement numbers for deferred features were not available to Claude Code, so it left
   them blank rather than guess; Claude (chat) later supplied them from the SRS and they were
