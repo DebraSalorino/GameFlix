@@ -9,10 +9,11 @@
 # For each image named after a game's slug in seed/games.json:
 #   <slug>.png|jpg|jpeg|webp       → crop to 3:4 keeping the top edge (the bottom of each
 #                                    original is empty by design), 600 x 800, JPEG quality 80
+#                                    (70 or 60 if needed to stay under 200 KB)
 #                                    → $COVERS_OUT/<slug>.jpg
 #   <slug>-wide.png|jpg|jpeg|webp  → crop to 16:9 keeping the top edge, 1600 x 900
 #                                    → $COVERS_OUT/wide/<slug>.jpg
-# A cover that is newer than its original is skipped. Names that match no game, and files that
+# A cover whose original is not newer than it is skipped. Names that match no game, and files that
 # are not images, are reported and left alone. Ends with a report. Needs macOS sips and jq.
 set -euo pipefail
 
@@ -79,7 +80,15 @@ crop_and_resize() {
   # --cropOffset 0 0 keeps the top-left corner; -c takes height then width; -z resizes.
   sips --cropOffset 0 0 -c "$crop_h" "$crop_w" "$source" --out "$work/crop.png" >/dev/null
   sips -z "$target_h" "$target_w" "$work/crop.png" --out "$work/sized.png" >/dev/null
-  sips -s format jpeg -s formatOptions 80 "$work/sized.png" --out "$dest" >/dev/null
+  # JPEG quality 80; a busy picture that is still over 200 KB is saved again at 70, then 60
+  # (DESIGN.md keeps each cover under 200 KB so the catalog page loads quickly).
+  local quality
+  for quality in 80 70 60; do
+    sips -s format jpeg -s formatOptions "$quality" "$work/sized.png" --out "$dest" >/dev/null
+    if [ "$(stat -f %z "$dest")" -lt 204800 ]; then
+      break
+    fi
+  done
 }
 
 for file in "$IN"/*; do
@@ -105,16 +114,18 @@ for file in "$IN"/*; do
     target_h=800
   fi
 
-  if ! grep -Fxq -- "$slug" <<< "$slugs"; then
-    unknown="$unknown $name"
-    continue
-  fi
+  # First "is it a picture at all", then "is it named after a game".
   if [ -z "$(dimensions "$file")" ]; then
     not_images="$not_images $name"
     continue
   fi
-  # -nt: the cover is newer than the original, so it was made from this very file.
-  if [ -f "$dest" ] && [ "$dest" -nt "$file" ]; then
+  if ! grep -Fxq -- "$slug" <<< "$slugs"; then
+    unknown="$unknown $name"
+    continue
+  fi
+  # Skip when the original is not newer than the cover (-nt: "newer than"), so the cover was
+  # made from this very file. (File times are compared to the second.)
+  if [ -f "$dest" ] && ! [ "$file" -nt "$dest" ]; then
     skipped=$((skipped + 1))
     continue
   fi
