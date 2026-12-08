@@ -24,7 +24,7 @@ so the addition does not force a rewrite.
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
 | OpenAPI contract tests | REQ-MNT-004, 005 | **Built in run 25** for paths and methods only; bodies, statuses and access rules are not checked (D-76, TD-26). | Generate OpenAPI from the controllers, or add schema checks. |
 | Accessibility CI gate | REQ-USA-001, 007 | **Built in run 26** for the five public pages only; signed-in pages are not scanned (D-77, TD-27). | A scripted browser that signs in, then axe on every page. |
-| Performance targets | REQ-PRF-001 to 006 | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
+| Performance targets | REQ-PRF-001 to 006 | **Measured in run 27** (`docs/PERFORMANCE.md`): search, API and page thresholds pass; the entitlement check (starting a session) misses p95 < 100 ms, and missed p99 < 250 ms in the saved run. Not enforced in CI; nothing tuned. | Record play history asynchronously, size the connection pools (TD-28); move search into the database (TD-05). |
 
 ## Limits of what was built
 
