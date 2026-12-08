@@ -50,6 +50,7 @@ scripts/demo-reset.sh
 | 23-data-export | done: one-time JSON export of an account's data from the three services | `work/done/23-data-export/result.md`, `docs/evidence/run-23-data-export.txt` |
 | 24-account-deletion | done: deletion with a recovery code, sign-in refusal, anonymization after 14 days | `work/done/24-account-deletion/result.md`, `docs/evidence/run-24-account-deletion.txt` |
 | 25-api-contract | done: OpenAPI 3.1 files in `docs/api/` and `ApiContractTest` in each service, failing the build on path/method drift | `work/done/25-api-contract/result.md`, `docs/evidence/run-25-api-contract.txt` |
+| 26-accessibility-gate | done: `scripts/a11y-gate.sh` and the CI `accessibility` job (axe on five public pages); local scan: no violations; sign-in error element fixed | `work/done/26-accessibility-gate/result.md`, `docs/evidence/run-26-accessibility-gate.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
