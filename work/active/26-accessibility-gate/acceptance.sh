@@ -202,6 +202,22 @@ check_bad_input() {
     fail "AC-3: gate on [] (no results) exits 1 (got $GATE_CODE)"
   fi
   rm -f "$empty"
+
+  # Review fix (should-fix 1): results without "url" and "violations" fail closed too, even when
+  # another result in the same file holds a serious violation.
+  local shape bad
+  for shape in '[{}]' '[1]' '[{"url":"http://localhost:8081/","violations":null}]' \
+      '[{"violations":[{"id":"image-alt","impact":"critical","nodes":[]}]}]'; do
+    bad="$(mktemp "$TMP_DIR/shape.XXXXXX")"
+    printf '%s\n' "$shape" > "$bad"
+    run_gate "$bad"
+    if [ "$GATE_CODE" -eq 1 ]; then
+      pass "AC-3: gate on $shape exits 1"
+    else
+      fail "AC-3: gate on $shape exits 1 (got $GATE_CODE)"
+    fi
+    rm -f "$bad"
+  done
 }
 
 # AC-4: the workflow file, parsed.

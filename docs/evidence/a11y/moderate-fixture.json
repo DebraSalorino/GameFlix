@@ -1,7 +1,7 @@
 [
   {
-    "testEngine": { "name": "axe-core", "version": "4.11.0" },
-    "testRunner": { "name": "axe" },
+    "testEngine": { "name": "axe-core", "version": "4.14.1" },
+    "testRunner": { "name": "axe", "note": "hand-written test input for scripts/a11y-gate.sh (run 26), not a real scan" },
     "testEnvironment": { "userAgent": "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome", "windowWidth": 800, "windowHeight": 600 },
     "url": "http://localhost:8081/plans",
     "timestamp": "2026-12-07T12:00:00.000Z",

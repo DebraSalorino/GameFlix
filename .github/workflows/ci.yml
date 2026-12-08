@@ -149,6 +149,8 @@ jobs:
   # ===================================================================
   accessibility:
     runs-on: ubuntu-latest
+    # Building four JARs and starting the stack takes a few minutes; stop a stuck run after 30.
+    timeout-minutes: 30
 
     steps:
       # SECURITY: the same pinned actions as the build job (D-55).
@@ -184,6 +186,9 @@ jobs:
         run: |
           mkdir -p a11y-results
           for page in / /login /register /plans /games/1; do
+            # The browser scans whatever comes back, so first make sure the page itself answers
+            # 200: an error page must fail the job, not be scanned and pass.
+            curl -fsS -o /dev/null "http://localhost:8081$page"
             name="$(echo "$page" | tr '/' '_')"
             npx --yes @axe-core/cli@4.14.1 "http://localhost:8081$page" \
               --chromedriver-path "$CHROMEWEBDRIVER/chromedriver" \
@@ -194,6 +199,11 @@ jobs:
       # Exit 1 on any critical or serious violation; lesser ones are only listed.
       - name: Accessibility gate (fail on critical or serious)
         run: scripts/a11y-gate.sh a11y-results/*.json
+
+      # When something failed, show the containers' logs to explain why.
+      - name: Show the stack's logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
 
       # Keep the scan results, also when the gate failed, so the findings can be read.
       - name: Upload the scan results

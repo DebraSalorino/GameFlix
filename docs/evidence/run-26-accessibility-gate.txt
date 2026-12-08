@@ -1,6 +1,6 @@
 # Run 26 local accessibility scan (2026-12-07 22:24 EST, branch run/26-accessibility-gate)
 Node v24.14.1, @axe-core/cli 4.14.1 (axe-core 4.14.1), Chrome 158.0.8127.108 headless, chromedriver 158; installed in the session scratchpad, not in the repo.
-Before the login.html change, /login also had 'needs review' aria-valid-attr-value (critical) on #email and #password: aria-describedby="login-error" named an element that was only rendered after a failed sign-in. It is now always rendered (empty), and the item is gone.
+Before the login.html change (scan saved as docs/evidence/a11y/before-fix-login.json), /login also had 'needs review' aria-valid-attr-value (critical) on #email and #password: aria-describedby="login-error" named an element that was only rendered after a failed sign-in. It is now always rendered (empty), and the item is gone.
 
 http://localhost:8081/: violations=0 passes=41 needs-review=1
 http://localhost:8081/games/1: violations=0 passes=33 needs-review=0

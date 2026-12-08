@@ -14,3 +14,4 @@
 5. **The game page scanned is `/games/1`** (a seeded, published game).
 6. **The local scan** used Node 24, Chrome 158 and chromedriver 158 installed in the session
    scratchpad (not in the repo).
+7. **Acceptance checks added after the review** (four malformed-result cases for the gate); none changed or removed.
