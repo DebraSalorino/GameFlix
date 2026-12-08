@@ -387,6 +387,7 @@ summary:focus-visible,
 }
 .btn-outline-primary,
 .btn-outline-secondary,
+.btn-outline-light,
 .btn-outline-dark,
 .btn-secondary {
   --bs-btn-color: var(--gf-text);
@@ -508,12 +509,283 @@ summary:focus-visible,
 .avatar-8 { background: #374151; }
 
 /* ---------- Game images ----------------------------------------------------------------------
- * The release 2 cover style, kept until the cover cards of run 33. */
+ * The game page's cover (until run 35), favorites and history (until run 36). The catalog uses
+ * the cover cards below. */
 .cover {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: top;   /* portrait covers (run 32) show their top, where the art is */
   background: var(--gf-surface);
+}
+
+/* ---------- Catalog page ---------------------------------------------------------------------
+ * The home page's blocks (run 33, DESIGN.md "Page layouts: Catalog"): sections 48px apart. */
+.gf-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* ---------- Hero -----------------------------------------------------------------------------
+ * The featured game: text on the left, its art on the right; they stack on a narrow screen
+ * (flex-wrap with a 420px basis). */
+.gf-hero {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--gf-surface);
+  border: 1px solid var(--gf-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.gf-hero-text {
+  flex: 1 1 420px;
+  min-width: 0;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.gf-hero-text > p {
+  margin: 0;
+}
+.gf-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* A badge: uppercase label with an outline; gf-badge-warn is filled with the warning colour. */
+.gf-badge {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gf-text-2);
+  border: 1px solid var(--gf-border-strong);
+  border-radius: 6px;
+  padding: 3px 10px;
+}
+.gf-badge-warn {
+  color: var(--gf-bg);
+  background: var(--gf-warn);
+  border-color: var(--gf-warn);
+}
+.gf-hero-title {
+  margin: 0;
+  font-family: var(--gf-font-heading);
+  font-weight: 700;
+  font-size: clamp(36px, 6vw, 60px);   /* 60px on a wide screen, smaller on a phone */
+  line-height: 1.02;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gf-hero-meta {
+  color: var(--gf-muted);
+  font-weight: 500;
+}
+.gf-hero-description {
+  max-width: 520px;
+  color: var(--gf-text-2);
+  font-size: 17px;
+}
+.gf-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+/* The hero's buttons are the larger 48px size. */
+.gf-btn-lg {
+  min-height: 48px;
+  padding: 0 26px;
+  font-size: 16px;
+}
+.gf-hero-art {
+  flex: 1 1 420px;
+  min-height: 380px;
+  position: relative;
+  background: var(--gf-bg);
+}
+.gf-hero-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ---------- Chips ----------------------------------------------------------------------------
+ * Genre filters as 44px pill links; the selected one (aria-current="true") is filled light with
+ * dark text. The availability and region form sits beside them. */
+.gf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+.gf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1 1 520px;
+}
+.gf-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  border: 1px solid var(--gf-border-strong);
+  color: var(--gf-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.gf-chip:hover {
+  color: var(--gf-text);
+  border-color: var(--gf-focus);
+}
+.gf-chip[aria-current="true"] {
+  background: var(--gf-text);
+  border-color: var(--gf-text);
+  color: var(--gf-bg);
+}
+.gf-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gf-filter-form .form-select {
+  width: auto;
+}
+.gf-filter-label {
+  color: var(--gf-muted);
+  font-size: 14px;
+}
+
+/* ---------- Rows -----------------------------------------------------------------------------
+ * A section heading (26px), then a grid of cover cards: as many 170px columns as fit. */
+.gf-row {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gf-row-title {
+  margin: 0;
+  font-family: var(--gf-font-heading);
+  font-weight: 600;
+  font-size: 26px;
+}
+.gf-result-line {
+  margin: 0;
+  color: var(--gf-muted);
+  font-size: 16px;
+  font-family: inherit;
+  font-weight: 500;
+}
+.gf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 24px 20px;
+}
+
+/* ---------- Cover card -----------------------------------------------------------------------
+ * A 3:4 cover with the plan badge top-left and the title bar across the bottom, then the genre
+ * and an optional note. The article is position: relative, so the title link's stretched-link
+ * box (Bootstrap) covers the whole card. The lift on hover uses margins, not transform: a
+ * transform would make the art the stretched link's box, and the rest of the card unclickable. */
+.gf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* The picture, badges and title bar share one grid cell, stacked on top of each other. */
+.gf-card-art {
+  display: grid;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--gf-surface);
+  margin: 0 0 4px;
+  transition: margin 0.15s ease, box-shadow 0.15s ease;
+}
+.gf-card-art > * {
+  grid-area: 1 / 1;
+}
+.gf-card:hover .gf-card-art,
+.gf-card:focus-within .gf-card-art {
+  margin: -4px 0 8px;
+  box-shadow: 0 0 0 2px var(--gf-focus);
+}
+.gf-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.gf-card-badges {
+  align-self: start;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px;
+}
+.gf-card-badge {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--gf-bg);
+  color: var(--gf-text);
+  border-radius: 5px;
+  padding: 3px 8px;
+}
+.gf-card-badge-warn {
+  background: var(--gf-warn);
+  color: var(--gf-bg);
+}
+.gf-card-bar {
+  align-self: end;
+  margin: 0;
+  padding: 10px 10px 12px;
+  background: var(--gf-bg);
+  font-family: var(--gf-font-heading);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.gf-card-title,
+.gf-card-title:hover {
+  color: var(--gf-text);
+  text-decoration: none;
+}
+.gf-card-meta {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.35;
+}
+.gf-card-genre {
+  color: var(--gf-muted);
+  font-size: 14px;
+}
+.gf-note {
+  color: var(--gf-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.gf-note-warn {
+  color: var(--gf-warn);
+}
+/* The favorite button sits above the stretched link (z-index), so it gets its own clicks. */
+.gf-card-fav {
+  position: relative;
+  z-index: 2;
 }
 
 /* ---------- Paging ---------------------------------------------------------------------------

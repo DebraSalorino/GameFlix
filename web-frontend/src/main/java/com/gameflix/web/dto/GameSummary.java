@@ -4,6 +4,7 @@ import com.gameflix.web.CoverResolver;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -21,10 +22,12 @@ import java.util.List;
  * @param tierRequired     1, 2 or 3
  * @param leavingSoon      true when the license ends within 14 days
  * @param slug             the game's URL name, for its cover file (run 32; sent by Catalog since run 31)
+ * @param leavingOn        the day the licence ends when the game is leaving soon, else null (run 33)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record GameSummary(Long gameId, String title, String shortDescription, String coverImage,
-                          List<String> genres, int tierRequired, boolean leavingSoon, String slug) {
+                          List<String> genres, int tierRequired, boolean leavingSoon, String slug,
+                          LocalDate leavingOn) {
 
     /**
      * The picture the page shows (run 32): the cover file, or a generated cover.

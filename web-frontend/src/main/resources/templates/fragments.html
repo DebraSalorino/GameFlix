@@ -90,6 +90,39 @@
 </header>
 
 <!-- The footer landmark. -->
+<!-- Cover card (run 33, DESIGN.md "Cover card"): one game wherever games are listed.
+     game: a GameSummary; planName: the badge text (null for none); note: a line under the genre
+     (null for none); warn: true shows the note in the warning colour; fav: true adds the
+     favorite button when a profile is selected.
+     The title link has Bootstrap's stretched-link class: its ::after box covers the whole
+     article, so the whole card is one link while the link's own text stays just the title. -->
+<article th:fragment="cover-card(game, planName, note, warn, fav)" class="gf-card">
+    <div class="gf-card-art">
+        <img class="gf-card-img" th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'" loading="lazy">
+        <span class="gf-card-badges">
+            <span class="gf-card-badge" th:if="${planName != null}" th:text="${planName}">Premium</span>
+            <span class="gf-card-badge gf-card-badge-warn" th:if="${game.leavingSoon}">Leaving soon</span>
+        </span>
+        <h3 class="gf-card-bar"><a class="gf-card-title stretched-link" th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a></h3>
+    </div>
+    <p class="gf-card-meta">
+        <span class="gf-card-genre" th:unless="${#lists.isEmpty(game.genres)}" th:text="${game.genres[0]}">Action</span>
+        <span th:if="${note != null}" th:class="${warn} ? 'gf-note gf-note-warn' : 'gf-note'" th:text="${note}">Leaves Dec 21</span>
+    </p>
+    <!-- Favorite button (run 13): only with a selected profile; a small POST form that sits
+         above the stretched link, so it can still be clicked. -->
+    <div class="gf-card-fav" th:if="${fav and showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
+        <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
+            <input type="hidden" name="returnTo" th:value="${returnTo}">
+            <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+        </form>
+        <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+            <input type="hidden" name="returnTo" th:value="${returnTo}">
+            <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+        </form>
+    </div>
+</article>
+
 <footer th:fragment="footer" class="gf-footer">
     <div class="gf-footer-inner">
         GameFlix is a course project (HCDD 412, Penn State). The games are invented samples and no

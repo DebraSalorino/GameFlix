@@ -4,8 +4,11 @@ import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
+import com.gameflix.web.dto.GameRows;
 import com.gameflix.web.dto.GameSummary;
+import com.gameflix.web.dto.GenreChip;
 import com.gameflix.web.dto.PlanInfo;
+import com.gameflix.web.dto.PlayedGame;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,14 +24,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
- * The catalog pages: the home grid with search and filters, and one game's detail page.
+ * The catalog pages: the home page (hero, genre chips, rows and the grid of all games, run 33)
+ * with search and filters, and one game's detail page.
  *
  * <p>Where it sits: browser → <b>CatalogPageController</b> → {@link CatalogClient} (and
  * {@link SubscriptionClient} on the detail page) → services; then a Thymeleaf template turns the
@@ -51,6 +57,13 @@ public class CatalogPageController {
     // "Dec 17, 2026", in UTC (the time the schedule uses), with English month names.
     private static final DateTimeFormatter TIER_CHANGE_DATE =
             DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
+
+    // "Dec 21": the short date on the cards' notes, in UTC, with English month names (run 33).
+    private static final DateTimeFormatter SHORT_DATE =
+            DateTimeFormatter.ofPattern("MMM d", Locale.US).withZone(ZoneOffset.UTC);
+
+    // At most this many cards in "Jump back in" (the same as Catalog's other rows).
+    static final int ROW_SIZE = 12;
 
     // A logger writes messages to the application log, tagged with this class's name.
     private static final Logger log = LoggerFactory.getLogger(CatalogPageController.class);
@@ -92,6 +105,8 @@ public class CatalogPageController {
                        @RequestParam(required = false) String region,
                        @RequestParam(required = false) Integer page,
                        HttpServletRequest request, Model model) {
+        String token = tokenCookie.read(request);
+
         // Ask Catalog for this page of games and for the genre names of the filter.
         GamePage games = catalogClient.searchGames(q, genre, tier, region, page);
         List<String> genres = catalogClient.listGenres();
@@ -123,7 +138,7 @@ public class CatalogPageController {
 
         // Favorite buttons when a profile is selected (run 10's profile, run 13's favorites);
         // after adding or removing, come back to this same page with the same filters.
-        addFavoriteModel(tokenCookie.read(request), model);
+        addFavoriteModel(token, model);
         model.addAttribute("returnTo", returnTo(request));
 
         // Nothing matched: offer popular games instead (REQ-CAT-019). They are an extra, so a
@@ -138,6 +153,20 @@ public class CatalogPageController {
         }
         model.addAttribute("popular", popular);
 
+        // Run 33: the plan name on each card ("Premium" for tier 2), the genre chips, and, on the
+        // first page with no search or filter, the hero and the rows.
+        model.addAttribute("planNames", planNames(token));
+        model.addAttribute("genreChips", genreChips(genres, genre, tier, region));
+        boolean homeMode = activeFilters.isEmpty() && (page == null || page == 0);
+        addHomeRows(homeMode, token, model);
+
+        // Above the grid in search or filter mode: "7 games for 'ember'", or "12 games".
+        String resultLine = games.totalElements() + " games";
+        if (q != null && !q.isBlank()) {
+            resultLine = resultLine + " for '" + q + "'";
+        }
+        model.addAttribute("resultLine", resultLine);
+
         model.addAttribute("games", games);
         model.addAttribute("genres", genres);
         model.addAttribute("q", q);
@@ -148,6 +177,175 @@ public class CatalogPageController {
         model.addAttribute("previousPageUrl", previousPageUrl);
         model.addAttribute("nextPageUrl", nextPageUrl);
         return "index";
+    }
+
+    /**
+     * Puts the hero and the rows into the model (run 33, DESIGN.md "Page layouts: Catalog"):
+     * {@code featured}, {@code rowNewest}, {@code rowLeaving}, {@code rowPopular},
+     * {@code rowJumpBack}, the cards' notes and {@code featuredPlayable}. Outside home mode they
+     * stay empty and no service is asked. The rows are extras: if a call fails, the page shows
+     * the grid without them.
+     *
+     * @param homeMode true on the first page with no search and no filter
+     * @param token    the access token, or null when signed out
+     * @param model    the page's data
+     */
+    private void addHomeRows(boolean homeMode, String token, Model model) {
+        GameSummary featured = null;
+        List<GameSummary> rowNewest = new ArrayList<>();
+        List<GameSummary> rowLeaving = new ArrayList<>();
+        List<GameSummary> rowPopular = new ArrayList<>();
+        List<GameSummary> rowJumpBack = new ArrayList<>();
+        // A note under some cards: "Leaves Dec 21" or "Played Dec 5", by game id.
+        Map<Long, String> leavingNotes = new HashMap<>();
+        Map<Long, String> playedNotes = new HashMap<>();
+        boolean featuredPlayable = false;
+
+        if (homeMode) {
+            try {
+                GameRows rows = catalogClient.homeRows();
+                if (rows != null) {
+                    featured = rows.featured();
+                    rowNewest = listOrEmpty(rows.newest());
+                    rowLeaving = listOrEmpty(rows.leavingSoon());
+                    rowPopular = listOrEmpty(rows.popular());
+                }
+            } catch (RestClientException rowsUnavailable) {
+                log.warn("Home rows could not be loaded: {}", rowsUnavailable.getMessage());
+            }
+            for (GameSummary game : rowLeaving) {
+                if (game.leavingOn() != null) {
+                    leavingNotes.put(game.gameId(), "Leaves " + SHORT_DATE.format(game.leavingOn()));
+                }
+            }
+            // "Jump back in": only with a selected profile (the favorites check above found one).
+            if (Boolean.TRUE.equals(model.getAttribute("showFavorites"))) {
+                addJumpBack(token, rowJumpBack, playedNotes);
+            }
+            if (featured != null && token != null) {
+                featuredPlayable = planIncludes(token, featured.tierRequired());
+            }
+        }
+        model.addAttribute("homeMode", homeMode);
+        model.addAttribute("featured", featured);
+        model.addAttribute("featuredWide", featured == null ? null : CoverResolver.wide(featured.slug(), featured.coverImage()));
+        model.addAttribute("featuredPlayable", featuredPlayable);
+        model.addAttribute("rowNewest", rowNewest);
+        model.addAttribute("rowLeaving", rowLeaving);
+        model.addAttribute("rowPopular", rowPopular);
+        model.addAttribute("rowJumpBack", rowJumpBack);
+        model.addAttribute("leavingNotes", leavingNotes);
+        model.addAttribute("playedNotes", playedNotes);
+    }
+
+    /**
+     * Fills "Jump back in" with the profile's last played games (at most {@link #ROW_SIZE}, most
+     * recent first, as the history page lists them), turned into summaries so the same card
+     * fragment shows them. A failure leaves the row out.
+     */
+    private void addJumpBack(String token, List<GameSummary> rowJumpBack, Map<Long, String> playedNotes) {
+        try {
+            for (PlayedGame played : catalogClient.listHistory(token)) {
+                if (rowJumpBack.size() == ROW_SIZE) {
+                    break;
+                }
+                // No genres or tier in the history: the card shows no plan badge and no genre.
+                rowJumpBack.add(new GameSummary(played.gameId(), played.title(), null, played.coverImage(),
+                        List.of(), 0, false, null, null));
+                if (played.lastPlayedAt() != null) {
+                    playedNotes.put(played.gameId(), "Played " + SHORT_DATE.format(played.lastPlayedAt()));
+                }
+            }
+        } catch (RestClientException historyUnavailable) {
+            log.warn("Play history could not be loaded for the catalog page: {}", historyUnavailable.getMessage());
+        }
+    }
+
+    /**
+     * @param token    the access token
+     * @param tierRank the featured game's tier
+     * @return true when the user's subscription gives access now and its tier reaches the game
+     *         (the hero then says "Play now"; otherwise "Details")
+     */
+    private boolean planIncludes(String token, int tierRank) {
+        try {
+            Optional<CurrentSubscription> current = subscriptionClient.currentSubscription(token);
+            return current.isPresent() && current.get().hasAccess() && current.get().tierRank() >= tierRank;
+        } catch (RestClientException subscriptionUnavailable) {
+            log.warn("Subscription could not be loaded for the catalog page: {}", subscriptionUnavailable.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Plan names by tier ({1: "Essential", 2: "Premium", 3: "Ultimate"}) for the cards' badges.
+     * A tier with no plan (for example when the plans cannot be loaded) says "Tier N".
+     *
+     * @param token the access token, or null
+     * @return tier rank → plan name
+     */
+    private Map<Integer, String> planNames(String token) {
+        Map<Integer, String> names = new HashMap<>();
+        try {
+            List<PlanInfo> plans = subscriptionClient.listPlans(token);
+            if (plans != null) {
+                for (PlanInfo plan : plans) {
+                    names.putIfAbsent(plan.tierRank(), plan.name());
+                }
+            }
+        } catch (RestClientException plansUnavailable) {
+            log.warn("Plans could not be loaded for the catalog page: {}", plansUnavailable.getMessage());
+        }
+        for (int tierRank = 1; tierRank <= 3; tierRank++) {
+            names.putIfAbsent(tierRank, "Tier " + tierRank);
+        }
+        return names;
+    }
+
+    /**
+     * The genre chips: "All", then each genre. Each link keeps the tier and region filters and
+     * drops the search and the page (a new genre starts at page 1).
+     *
+     * @param genres   every genre name
+     * @param selected the genre in use, or null
+     * @return the chips in order
+     */
+    private List<GenreChip> genreChips(List<String> genres, String selected, Integer tier, String region) {
+        boolean noGenre = selected == null || selected.isBlank();
+        List<GenreChip> chips = new ArrayList<>();
+        chips.add(new GenreChip("All", filterUrl(null, tier, region), noGenre));
+        for (String name : genres) {
+            chips.add(new GenreChip(name, filterUrl(name, tier, region), name.equals(selected)));
+        }
+        return chips;
+    }
+
+    /**
+     * @return {@code /?genre=...&tier=...&region=...} with only the values that are set
+     */
+    private static String filterUrl(String genre, Integer tier, String region) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/");
+        if (genre != null) {
+            builder.queryParam("genre", genre);
+        }
+        if (tier != null) {
+            builder.queryParam("tier", tier);
+        }
+        if (region != null && !region.isBlank()) {
+            builder.queryParam("region", region);
+        }
+        return builder.encode().build().toUriString();
+    }
+
+    /**
+     * @param list a list from a service, possibly null
+     * @return the list, or an empty one
+     */
+    private static List<GameSummary> listOrEmpty(List<GameSummary> list) {
+        if (list == null) {
+            return new ArrayList<>();
+        }
+        return list;
     }
 
     /**

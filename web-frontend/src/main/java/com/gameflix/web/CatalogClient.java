@@ -6,6 +6,7 @@ import com.gameflix.web.dto.AuditPage;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
 import com.gameflix.web.dto.GamePage;
+import com.gameflix.web.dto.GameRows;
 import com.gameflix.web.dto.GameSummary;
 import com.gameflix.web.dto.PlayedGame;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,6 +36,9 @@ import java.util.Map;
  */
 @Component
 public class CatalogClient {
+
+    // How many games one page of the catalog grid shows (run 33).
+    static final int SEARCH_PAGE_SIZE = 24;
 
     private final RestClient restClient;
 
@@ -140,6 +144,17 @@ public class CatalogClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<PlayedGame>>() { });
+    }
+
+    /**
+     * The home page's hero and rows. {@code GET /api/v1/games/rows} (public; run 31, D-120).
+     *
+     * @return the featured game and the rows
+     */
+    public GameRows homeRows() {
+        return restClient.get().uri("/api/v1/games/rows")
+                .retrieve()
+                .body(GameRows.class);
     }
 
     /**
@@ -345,6 +360,8 @@ public class CatalogClient {
         if (page != null) {
             uriBuilder.queryParam("page", page);
         }
+        // 24 games a page: the catalog grid's size (run 33, DESIGN.md "Page layouts").
+        uriBuilder.queryParam("size", SEARCH_PAGE_SIZE);
         return uriBuilder.build();
     }
 

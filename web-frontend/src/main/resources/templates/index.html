@@ -1,44 +1,92 @@
 <!DOCTYPE html>
-<!-- Home page: catalog grid, search and filters, paging, empty state (docs/SPEC.md section 8, M-03). -->
+<!-- Home page (docs/SPEC.md section 8, M-03; rebuilt in run 33 after docs/design/DESIGN.md "Page
+     layouts: Catalog"). With no search or filter: the hero, the genre chips, the rows and the
+     grid of all games. With a search or a filter: the result line, the chips and the grid. -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Catalog')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container">
-    <h1 class="h3 mb-3">Game catalog</h1>
+<main class="container gf-catalog">
+    <!-- The page's one h1. On the home view the hero is the visual title, so it is only for screen readers. -->
+    <h1 th:class="${homeMode} ? 'visually-hidden' : 'h3 mb-0'">Game catalog</h1>
 
-    <!-- Search and filter form: a GET form, so the filters appear in the address bar. -->
-    <form th:action="@{/}" method="get" class="row g-2 align-items-end mb-4" role="search">
-        <div class="col-12 col-md-4">
-            <label for="q" class="form-label">Search titles</label>
-            <input type="search" id="q" name="q" class="form-control" th:value="${q}" maxlength="100">
+    <!-- Hero (run 33): the featured game from Catalog's rows (D-120, D-122). -->
+    <section class="gf-hero" th:if="${featured != null}" aria-labelledby="hero-title"
+             th:with="heroPlan=${planNames.get(featured.tierRequired)}">
+        <div class="gf-hero-text">
+            <p class="gf-hero-badges">
+                <span class="gf-badge gf-badge-warn" th:if="${featured.leavingSoon}">Leaving</span>
+                <span class="gf-badge" th:text="${heroPlan}">Premium</span>
+            </p>
+            <h2 class="gf-hero-title" id="hero-title" th:text="${featured.title}">Title</h2>
+            <p class="gf-hero-meta">
+                <span th:text="${#strings.listJoin(featured.genres, ', ')}">Action, Roguelike</span><span
+                      th:if="${leavingNotes.get(featured.gameId) != null}" th:text="' · ' + ${leavingNotes.get(featured.gameId)}"> · Leaves Dec 21</span>
+            </p>
+            <p class="gf-hero-description" th:text="${featured.shortDescription}">Short description</p>
+            <p class="gf-hero-actions">
+                <!-- One link to the game page. Its text depends on featuredPlayable: the play wording
+                     when the signed-in user's plan includes the game, otherwise the details wording. The hero's
+                     heading names the game for screen readers (aria-labelledby). -->
+                <a class="btn btn-primary gf-btn-lg" th:href="@{/games/{id}(id=${featured.gameId})}" th:text="${featuredPlayable} ? 'Play now' : 'Details'">Details</a>
+            </p>
         </div>
-        <div class="col-6 col-md-2">
-            <label for="genre" class="form-label">Genre</label>
-            <select id="genre" name="genre" class="form-select">
-                <option value="">Any</option>
-                <option th:each="g : ${genres}" th:value="${g}" th:text="${g}" th:selected="${g == genre}">Action</option>
-            </select>
+        <div class="gf-hero-art">
+            <img th:src="${featuredWide ?: featured.coverUrl()}" th:alt="${featured.title} + ' cover'">
         </div>
-        <div class="col-6 col-md-2">
+    </section>
+
+    <!-- Genre chips: links that set the genre (keeping tier and region); the selected one is filled. -->
+    <div class="gf-filters">
+        <nav class="gf-chips" aria-label="Genres">
+            <a th:each="chip : ${genreChips}" class="gf-chip" th:href="${chip.url}" th:text="${chip.label}"
+               th:attr="aria-current=${chip.selected} ? 'true'">Action</a>
+        </nav>
+        <!-- Availability and region: a GET form, so the filters appear in the address bar. -->
+        <form th:action="@{/}" method="get" class="gf-filter-form" aria-label="Filters">
+            <input type="hidden" name="q" th:if="${q != null and !q.isBlank()}" th:value="${q}">
+            <input type="hidden" name="genre" th:if="${genre != null and !genre.isBlank()}" th:value="${genre}">
             <!-- tier=N shows games available at tier N: tier N and below (D-64). -->
-            <label for="tier" class="form-label">Availability</label>
+            <label for="tier" class="gf-filter-label">Availability</label>
             <select id="tier" name="tier" class="form-select">
                 <option value="">Any tier</option>
                 <option th:each="t : ${ {1, 2, 3} }" th:value="${t}" th:text="'Available at tier ' + ${t}" th:selected="${t == tier}">Available at tier 1</option>
             </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label for="region" class="form-label">Region</label>
+            <label for="region" class="gf-filter-label">Region</label>
             <select id="region" name="region" class="form-select">
                 <option value="">Any</option>
                 <option th:each="r : ${ {'US', 'EU', 'UK'} }" th:value="${r}" th:text="${r}" th:selected="${r == region}">US</option>
             </select>
+            <button type="submit" class="btn btn-outline-light">Filter</button>
+        </form>
+    </div>
+
+    <!-- The rows (home view only); an empty row is left out. th:each sits on a th:block around
+         each card, because Thymeleaf runs th:replace before th:each on one element. -->
+    <section class="gf-row" th:unless="${#lists.isEmpty(rowJumpBack)}" aria-labelledby="row-jump">
+        <h2 class="gf-row-title" id="row-jump">Jump back in</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${rowJumpBack}"><article th:replace="~{fragments :: cover-card(${game}, null, ${playedNotes.get(game.gameId)}, false, false)}"></article></th:block>
         </div>
-        <div class="col-6 col-md-2">
-            <button type="submit" class="btn btn-primary w-100">Search</button>
+    </section>
+    <section class="gf-row" th:unless="${#lists.isEmpty(rowNewest)}" aria-labelledby="row-new">
+        <h2 class="gf-row-title" id="row-new">New on GameFlix</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${rowNewest}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, null, false, false)}"></article></th:block>
         </div>
-    </form>
+    </section>
+    <section class="gf-row" th:unless="${#lists.isEmpty(rowLeaving)}" aria-labelledby="row-leaving">
+        <h2 class="gf-row-title" id="row-leaving">Last chance to play</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${rowLeaving}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, ${leavingNotes.get(game.gameId)}, true, false)}"></article></th:block>
+        </div>
+    </section>
+    <section class="gf-row" th:unless="${#lists.isEmpty(rowPopular)}" aria-labelledby="row-popular">
+        <h2 class="gf-row-title" id="row-popular">Popular on GameFlix</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${rowPopular}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, null, false, false)}"></article></th:block>
+        </div>
+    </section>
 
     <!-- Empty state: what was searched for, and a way back to everything. -->
     <section th:if="${games.content.isEmpty()}" class="alert alert-secondary" aria-live="polite">
@@ -60,36 +108,15 @@
         </ul>
     </section>
 
-    <!-- The grid of games. -->
-    <section th:unless="${games.content.isEmpty()}" aria-label="Games">
-        <p class="text-muted" th:text="${games.totalElements} + ' games'">10 games</p>
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-            <div class="col" th:each="game : ${games.content}">
-                <article class="card h-100">
-                    <!-- The picture comes from CoverResolver through GameSummary.coverUrl() (run 32): the cover file, or a generated cover. -->
-                    <img class="card-img-top cover" th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
-                    <div class="card-body">
-                        <h2 class="h5 card-title">
-                            <a th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
-                        </h2>
-                        <p class="card-text" th:text="${game.shortDescription}">Short description</p>
-                        <span class="badge text-bg-secondary" th:text="'Tier ' + ${game.tierRequired}">Tier 1</span>
-                        <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>
-                        <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
-                        <!-- Favorite button (run 13): only with a selected profile; a small POST form. -->
-                        <div class="mt-2" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
-                            <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
-                                <input type="hidden" name="returnTo" th:value="${returnTo}">
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
-                            </form>
-                            <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
-                                <input type="hidden" name="returnTo" th:value="${returnTo}">
-                                <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
-                            </form>
-                        </div>
-                    </div>
-                </article>
-            </div>
+    <!-- All games: the paged grid. -->
+    <section class="gf-row" th:unless="${games.content.isEmpty()}" aria-labelledby="all-games">
+        <h2 class="gf-row-title" id="all-games" th:if="${homeMode}">All games</h2>
+        <p class="gf-result-line" th:if="${homeMode}" th:text="${games.totalElements} + ' games'">94 games</p>
+        <!-- With a search or filter, the result line is the section's heading. -->
+        <h2 class="gf-result-line" id="all-games" th:unless="${homeMode}"
+            th:text="${resultLine}">7 games for 'ember'</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${games.content}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, null, false, true)}"></article></th:block>
         </div>
     </section>
 

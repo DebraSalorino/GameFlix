@@ -203,6 +203,18 @@ check_browse() {
   expect_match "generated cover content type" "$headers" '[Cc]ontent-[Tt]ype: image/svg\+xml'
   html="$(page "$BASE/")"
   expect_text "catalog images come from /covers/" "$html" 'src="/covers/'
+  # Run 33: the home page's rows and grid, and no hero on a search.
+  expect_text "home row New on GameFlix" "$html" "New on GameFlix"
+  expect_text "home row Last chance to play" "$html" "Last chance to play"
+  expect_text "home grid heading All games" "$html" "All games"
+  expect_text "home hero" "$html" 'class="gf-hero"'
+  html="$(page "$BASE/?q=embr")"
+  expect_text "search shows Ember Wastes Run" "$html" "Ember Wastes Run"
+  if grep -qF -- 'class="gf-hero"' <<< "$html"; then
+    fail "a search shows no hero"
+  else
+    pass "a search shows no hero"
+  fi
 }
 
 # 2. Filters: genre and region together; the empty state with the active filters and Clear link.
