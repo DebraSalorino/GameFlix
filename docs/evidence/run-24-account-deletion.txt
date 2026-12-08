@@ -1,0 +1,82 @@
+Run 24-account-deletion evidence. 2026-12-07 21:44 EST.
+
+$ scripts/verify.sh (full, after the review fixes)
+PASS payment recovered: 302 -> http://localhost:8081/account?recovered
+PASS delete confirmation: found "This also deletes Kid's favorites and play history."
+PASS Kid deleted, back to the picker: 302 -> http://localhost:8081/profiles
+PASS deletion shows the save-this-code sentence: found "Save this code. It is the only way to restore your account within 14 days."
+PASS recovery code shown once: matched /^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$/
+PASS deleted account cannot sign in: found "Invalid email or password"
+PASS recovery code restores the account: 302 -> http://localhost:8081/login?recovered
+PASS restored account signs in: 302 -> http://localhost:8081/
+TOTAL: 143 passed, 0 failed
+VERIFY FULL: PASS
+
+$ module tests
+tests 903 failures 0 errors 0 skipped 0 {'subscription-service': 229, 'catalog-service': 196, 'auth-service': 212, 'web-frontend': 266}
+
+$ live anonymization (throwaway user anon_<stamp>, deleted through the web page, then
+$ scripts/demo-time-travel.sh anon_<stamp> deletion-due, then one AccountDeletionJob run)
+account 103 (PENDING_DELETION): deletion_requested_at moved back 15 days
+auth.users 103: username deleted-103, email NULL, status ANONYMIZED, profiles 0
+catalog.audit_log: USER_DATA_DELETED by SERVICE
+subscription.audit_log: USER_DATA_DELETED by SERVICE
+auth.audit_log: DELETION_REQUESTED by USER, ACCOUNT_ANONYMIZED by SYSTEM
+
+$ live re-check of review finding 1 (throwaway user probe_<stamp>, API calls with its own token)
+deletion 200; the same token again: 409 {"message":"This account is already being deleted"}
+with the old token: checkout + PAID -> subscription ACTIVE; demo-time-travel.sh deletion-due; one job run later:
+auth.users: PENDING_DELETION (not anonymized); auth log: "stays pending deletion: it has a renewing subscription"
+
+$ docker compose ps
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/24-account-deletion/acceptance.sh
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/UserDataService.java exists
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/InternalUserDataController.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/UserDataService.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/InternalUserDataController.java exists
+PASS contract: auth-service/src/main/resources/db/migration/V10__account_deletion.sql exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AccountStatus.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/DeletionUnavailableException.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/DeletionRequest.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/DeletionResponse.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/RecoveryRequest.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AccountDeletionService.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AccountDeletionJob.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/AccountDeletionController.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/DeletionResult.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/AccountDeletionPageController.java exists
+PASS contract: auth-service/src/main/resources/db/migration/V10__account_deletion.sql adds users.status
+PASS contract: auth-service/src/main/resources/db/migration/V10__account_deletion.sql adds users.deletion_requested_at
+PASS contract: auth-service/src/main/resources/db/migration/V10__account_deletion.sql adds users.recovery_code_hash
+PASS contract: docs/adr/ADR-008-service-tokens.md exists and records D-71
+PASS contract: Auth SecurityConfig permits /api/v1/account-recovery
+PASS contract: auth-service/src/main/resources/application.properties has gameflix.deletion.recovery-days=14
+PASS contract: web-frontend/src/main/resources/templates/account-delete.html exists
+PASS contract: web-frontend/src/main/resources/templates/account-delete.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/account-delete.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/account-deleted.html exists
+PASS contract: web-frontend/src/main/resources/templates/account-deleted.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/account-deleted.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/account-recover.html exists
+PASS contract: web-frontend/src/main/resources/templates/account-recover.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/account-recover.html has no <script>
+PASS contract: account.html links to /account/delete
+PASS contract: login.html links to /account/recover
+PASS scripts: scripts/demo-time-travel.sh has the deletion-due action
+PASS AC-6: scripts/flow-check.sh has the /account/delete and /account/recover steps
+PASS records: docs/KNOWN_LIMITATIONS.md mentions the 15-minute access token after deletion
+PASS records: docs/walkthroughs/account-deletion.md exists
+PASS records: DECISION_LOG.md has a new row for run 24
+PASS live: register and sign in a throwaway USER
+PASS live: DELETE http://localhost:8082/api/v1/internal/users/1/data with a USER token is 403
+PASS live: DELETE http://localhost:8083/api/v1/internal/users/1/data with a USER token is 403
+PASS live: DELETE /api/v1/internal/users/1/data without a token on Catalog is 401
+PASS live: DELETE /api/v1/internal/users/1/data without a token on Subscription is 401
+PASS live: POST /api/v1/account-recovery with a bogus code is 400 "That recovery code is not valid"
+TOTAL: 43 passed, 0 failed, 0 skipped

@@ -30,7 +30,7 @@ numbers below point into it.
 | 21 | 21-admin-accounts | Administrator account lookup, region, unlock, cancel, overrides | 4.7, 7.9, 8.3 | 05, 09, 15, 19 | done |
 | 22 | 22-audit-viewer | Administrator page showing the three audit logs | 8.3 | 20, 21 | done |
 | 23 | 23-data-export | One-time download of an account's data from all three services | 4.6 | 03, 09, 14, 15 | done |
-| 24 | 24-account-deletion | Deletion with a recovery code, then anonymization after 14 days | 4.6 | 04, 18, 23 | active |
+| 24 | 24-account-deletion | Deletion with a recovery code, then anonymization after 14 days | 4.6 | 04, 18, 23 | done |
 | 25 | 25-api-contract | OpenAPI files and a test that fails on drift | 9.1 | 22, 24 | queued |
 | 26 | 26-accessibility-gate | axe scan of the public pages as a CI job | 9.2 | 22, 24 | queued |
 | 27 | 27-performance-check | A load check reported against the SRS thresholds | 9.3 | 19 | queued |
