@@ -797,6 +797,162 @@ summary:focus-visible,
   z-index: 2;
 }
 
+/* ---------- Game page ------------------------------------------------------------------------
+ * Run 35, DESIGN.md "Page layouts: Game page": breadcrumb; the cover beside the title, badges,
+ * action panel and notices; then "About this game" beside "Your access"; then "More like this".
+ * The two-column parts become one column on a narrow screen. */
+.gf-game {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.gf-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--gf-muted);
+}
+/* A slash between the items, drawn by CSS so screen readers do not read it. */
+.gf-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--gf-muted);
+}
+.gf-breadcrumb a {
+  color: var(--gf-text-2);
+}
+.gf-breadcrumb [aria-current="page"] {
+  color: var(--gf-text);
+}
+.gf-game-top {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.gf-game-art img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 14px;
+  background: var(--gf-surface);
+}
+.gf-game-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gf-game-main > p {
+  margin: 0;
+}
+.gf-game-title {
+  margin: 0;
+  font-family: var(--gf-font-heading);
+  font-weight: 700;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gf-action-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gf-action-panel p {
+  margin: 0 0 12px;
+}
+.gf-included {
+  color: var(--gf-ok);
+  font-weight: 700;
+}
+.gf-sessions-line {
+  color: var(--gf-muted);
+  margin-top: 12px;
+}
+.gf-notice {
+  margin: 0;
+}
+.gf-game-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 40px;
+  align-items: start;
+}
+.gf-game-about {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gf-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+}
+.gf-details dt {
+  color: var(--gf-muted);
+  font-weight: 500;
+}
+.gf-details dd {
+  margin: 0;
+}
+@media (max-width: 768px) {
+  .gf-game-top,
+  .gf-game-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gf-game-art {
+    max-width: 320px;
+  }
+}
+
+/* ---------- Access checklist -----------------------------------------------------------------
+ * The five access conditions (run 34's explanation): a check (--gf-ok) or a cross (--gf-danger),
+ * then "Passed" or "Not met" for screen readers, the label and one line of detail. The colour is
+ * never the only signal: the icon's shape and the hidden words say the same. */
+.gf-access {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gf-access-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gf-access-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.gf-access-icon {
+  flex-shrink: 0;
+}
+.gf-access-pass .gf-access-icon {
+  color: var(--gf-ok);
+}
+.gf-access-fail .gf-access-icon {
+  color: var(--gf-danger);
+}
+.gf-access-text {
+  display: flex;
+  flex-direction: column;
+}
+.gf-access-label {
+  font-weight: 600;
+}
+.gf-access-detail {
+  color: var(--gf-text-2);
+}
+
 /* ---------- Paging ---------------------------------------------------------------------------
  * Bootstrap's Previous / Next links: themed, 44px tall, and with the same focus ring as every
  * other control (Bootstrap's own .page-link:focus removes the outline, so it is set here). */

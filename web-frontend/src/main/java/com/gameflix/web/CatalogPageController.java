@@ -1,5 +1,8 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.AccessCheck;
+import com.gameflix.web.dto.AccessCheckCondition;
+import com.gameflix.web.dto.AccessRow;
 import com.gameflix.web.dto.CurrentSubscription;
 import com.gameflix.web.dto.FavoriteGame;
 import com.gameflix.web.dto.GameDetail;
@@ -61,6 +64,13 @@ public class CatalogPageController {
     // "Dec 21": the short date on the cards' notes, in UTC, with English month names (run 33).
     private static final DateTimeFormatter SHORT_DATE =
             DateTimeFormatter.ofPattern("MMM d", Locale.US).withZone(ZoneOffset.UTC);
+
+    // "December 21, 2026": the game page's long dates (run 35), in UTC, with English month names.
+    private static final DateTimeFormatter LONG_DATE =
+            DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US).withZone(ZoneOffset.UTC);
+
+    // At most this many cards in "More like this" (run 35).
+    static final int MORE_LIKE_THIS_SIZE = 6;
 
     // At most this many cards in "Jump back in" (the same as Catalog's other rows).
     static final int ROW_SIZE = 12;
@@ -299,16 +309,25 @@ public class CatalogPageController {
      * @return tier rank → plan name
      */
     private Map<Integer, String> planNames(String token) {
-        Map<Integer, String> names = new HashMap<>();
+        List<PlanInfo> plans = null;
         try {
-            List<PlanInfo> plans = subscriptionClient.listPlans(token);
-            if (plans != null) {
-                for (PlanInfo plan : plans) {
-                    names.putIfAbsent(plan.tierRank(), plan.name());
-                }
-            }
+            plans = subscriptionClient.listPlans(token);
         } catch (RestClientException plansUnavailable) {
             log.warn("Plans could not be loaded for the catalog page: {}", plansUnavailable.getMessage());
+        }
+        return planNamesFrom(plans);
+    }
+
+    /**
+     * @param plans the plans, or null
+     * @return tier rank → plan name, with "Tier N" for a tier no plan has
+     */
+    private static Map<Integer, String> planNamesFrom(List<PlanInfo> plans) {
+        Map<Integer, String> names = new HashMap<>();
+        if (plans != null) {
+            for (PlanInfo plan : plans) {
+                names.putIfAbsent(plan.tierRank(), plan.name());
+            }
         }
         for (int tierRank = 1; tierRank <= 3; tierRank++) {
             names.putIfAbsent(tierRank, "Tier " + tierRank);
@@ -411,12 +430,124 @@ public class CatalogPageController {
 
         addFavoriteModel(token, model);
         model.addAttribute("returnTo", returnTo(request));
+        addGamePageExtras(game, token, viewerState, plans, model);
 
         model.addAttribute("game", game);
         model.addAttribute("requiredPlanName", requiredPlanName);
         model.addAttribute("tierChangeText", tierChangeText);
         model.addAttribute("viewerState", viewerState);
         return "game";
+    }
+
+    /**
+     * The game page's run 35 additions (DESIGN.md "Page layouts: Game page"): the "Your access"
+     * checklist from Subscription's explanation (signed in only), the sessions line under "Play",
+     * the leaving-soon notice and badge, the breadcrumb's genre, the release date, the plan names
+     * and "More like this". The checklist and "More like this" are extras: if their call fails the
+     * page still renders (the checklist then says it is unavailable).
+     *
+     * @param game        the game
+     * @param token       the access token, or null when signed out
+     * @param viewerState what the viewer can do (one of the VIEWER_ values)
+     * @param plans       the plans, cheapest first
+     * @param model       the page's data
+     */
+    private void addGamePageExtras(GameDetail game, String token, String viewerState, List<PlanInfo> plans,
+                                   Model model) {
+        AccessCheck accessCheck = null;
+        boolean accessUnavailable = false;
+        List<AccessRow> accessRows = new ArrayList<>();
+        String sessionCounts = null;
+        if (token != null) {
+            try {
+                accessCheck = subscriptionClient.accessCheck(token, game.gameId());
+            } catch (RestClientException accessCheckFailed) {
+                accessUnavailable = true;
+                log.warn("Access details could not be loaded for game {}: {}", game.gameId(), accessCheckFailed.getMessage());
+            }
+        }
+        if (accessCheck != null && accessCheck.conditions() != null) {
+            for (AccessCheckCondition condition : accessCheck.conditions()) {
+                accessRows.add(new AccessRow(accessLabel(condition.key()), condition.passed(), condition.detail()));
+                // "1 of 2 in use" → "1 of 2", for "Playing as Debra. 1 of 2 sessions in use."
+                if ("SESSIONS".equals(condition.key()) && VIEWER_INCLUDED.equals(viewerState) && condition.detail() != null) {
+                    sessionCounts = condition.detail().replace(" in use", "");
+                }
+            }
+        }
+        model.addAttribute("accessCheck", accessCheck);
+        model.addAttribute("accessUnavailable", accessUnavailable);
+        model.addAttribute("accessRows", accessRows);
+        model.addAttribute("sessionCounts", sessionCounts);
+
+        // "Leaves GameFlix on December 21, 2026." and the badge "Leaving Dec 21".
+        String leavingText = null;
+        String badgeLeaving = null;
+        if (game.leavingOn() != null) {
+            leavingText = "Leaves GameFlix on " + LONG_DATE.format(game.leavingOn()) + ".";
+            badgeLeaving = "Leaving " + SHORT_DATE.format(game.leavingOn());
+        }
+        model.addAttribute("leavingText", leavingText);
+        model.addAttribute("badgeLeaving", badgeLeaving);
+        String releasedText = null;
+        if (game.releaseDate() != null) {
+            releasedText = LONG_DATE.format(game.releaseDate());
+        }
+        model.addAttribute("releasedText", releasedText);
+
+        String firstGenre = null;
+        if (game.genres() != null && !game.genres().isEmpty()) {
+            firstGenre = game.genres().get(0);
+        }
+        model.addAttribute("breadcrumbGenre", firstGenre);
+        // The wide art (16:9) when the game has it, else null and the page shows the cover.
+        model.addAttribute("wideArt", CoverResolver.wide(null, game.coverImage()));
+        model.addAttribute("planNames", planNamesFrom(plans));
+
+        // "More like this": up to 6 other visible games of the first genre (the normal search).
+        List<GameSummary> moreLikeThis = new ArrayList<>();
+        if (firstGenre != null) {
+            try {
+                GamePage sameGenre = catalogClient.searchGames(null, firstGenre, null, null, null);
+                if (sameGenre != null && sameGenre.content() != null) {
+                    for (GameSummary other : sameGenre.content()) {
+                        if (moreLikeThis.size() == MORE_LIKE_THIS_SIZE) {
+                            break;
+                        }
+                        if (!other.gameId().equals(game.gameId())) {
+                            moreLikeThis.add(other);
+                        }
+                    }
+                }
+            } catch (RestClientException searchFailed) {
+                log.warn("More like this could not be loaded for game {}: {}", game.gameId(), searchFailed.getMessage());
+            }
+        }
+        model.addAttribute("moreLikeThis", moreLikeThis);
+    }
+
+    /**
+     * @param key a condition key from Subscription
+     * @return its label on the page ("SUBSCRIPTION" → "Subscription"), or the key itself
+     */
+    static String accessLabel(String key) {
+        if (key == null) {
+            return "";
+        }
+        switch (key) {
+            case "SUBSCRIPTION":
+                return "Subscription";
+            case "PLAN":
+                return "Plan";
+            case "AVAILABILITY":
+                return "Availability";
+            case "REGION":
+                return "Region";
+            case "SESSIONS":
+                return "Sessions";
+            default:
+                return key;
+        }
     }
 
     /**

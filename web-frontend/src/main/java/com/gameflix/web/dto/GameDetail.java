@@ -28,13 +28,15 @@ import java.util.List;
  * @param releaseDate      release date
  * @param permittedRegions region codes where it may be played
  * @param upcomingTierChange the next scheduled tier change, or null (run 11)
+ * @param leavingOn          the day the licence ends when the game is leaving soon, else null (run 35)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record GameDetail(Long gameId, String title, String shortDescription, String coverImage,
                          List<String> genres, int tierRequired, boolean leavingSoon,
                          String longDescription, String publisher, String developer,
                          LocalDate releaseDate, List<String> permittedRegions,
-                         UpcomingTierChange upcomingTierChange) {
+                         UpcomingTierChange upcomingTierChange,
+                         LocalDate leavingOn) {
 
     /**
      * The picture the page shows (run 32): the cover file, or a generated cover. This record has

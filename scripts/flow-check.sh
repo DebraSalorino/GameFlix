@@ -342,6 +342,11 @@ check_access_check() {
   json="$(curl -s --max-time 20 -H "Authorization: Bearer $token" "$SUBSCRIPTION_URL/api/v1/access-check?gameId=$STARFALL_ID")"
   expect_text "access check: tier-3 game reports TIER_TOO_LOW" "$json" '"reasonCode":"TIER_TOO_LOW"'
   expect_text "access check lists the five conditions" "$json" '"key":"SESSIONS"'
+  # Run 35: the game page shows the same explanation as a checklist.
+  local html
+  html="$(page "$BASE/games/$EMBER_ID" | text_of)"
+  expect_text "game page checklist heading" "$html" "Your access"
+  expect_text "game page checklist plan line" "$html" "Premium covers this game"
 }
 
 # 8. Play: two grants (Premium allows 2), then the SESSION_LIMIT, TIER_TOO_LOW and

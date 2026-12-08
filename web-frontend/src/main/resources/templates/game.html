@@ -1,73 +1,126 @@
 <!DOCTYPE html>
-<!-- Game detail page; what it offers depends on who is looking (docs/SPEC.md section 8, M-03). -->
+<!-- Game page (docs/SPEC.md section 8, M-03; rebuilt in run 35 after docs/design/DESIGN.md "Page
+     layouts: Game page"). What it offers depends on who is looking (CatalogPageController.gameDetail). -->
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${game.title})}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container">
-    <div class="row g-4">
-        <div class="col-md-5">
-            <!-- The picture comes from CoverResolver through GameDetail.coverUrl() (run 32). -->
-            <img class="img-fluid rounded cover w-100" th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
-        </div>
-        <div class="col-md-7">
-            <h1 class="h2" th:text="${game.title}">Title</h1>
-            <!-- Favorite button (run 13): only with a selected profile. -->
-            <div class="mb-3" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
-                <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
-                    <input type="hidden" name="returnTo" th:value="${returnTo}">
-                    <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
-                </form>
-                <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
-                    <input type="hidden" name="returnTo" th:value="${returnTo}">
-                    <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
-                </form>
-            </div>
-            <p>
-                <span class="badge text-bg-warning" th:if="${game.leavingSoon}">Leaving soon</span>
-                <span class="badge text-bg-light border" th:each="g : ${game.genres}" th:text="${g}">Genre</span>
-            </p>
-            <p class="lead" th:text="${game.shortDescription}">Short description</p>
-            <p th:text="${game.longDescription}">Long description</p>
-            <dl class="row">
-                <dt class="col-sm-4">Publisher</dt><dd class="col-sm-8" th:text="${game.publisher}">Publisher</dd>
-                <dt class="col-sm-4">Developer</dt><dd class="col-sm-8" th:text="${game.developer}">Developer</dd>
-                <dt class="col-sm-4">Released</dt><dd class="col-sm-8" th:text="${game.releaseDate}">2026-01-01</dd>
-                <dt class="col-sm-4">Regions</dt><dd class="col-sm-8" th:text="${#strings.listJoin(game.permittedRegions, ', ')}">US</dd>
-                <dt class="col-sm-4">Tier</dt>
-                <dd class="col-sm-8" th:text="'Tier ' + ${game.tierRequired} + ', included with ' + ${requiredPlanName}">Tier 2</dd>
-                <!-- A scheduled tier change (run 11), built in CatalogPageController.gameDetail. -->
-                <dt class="col-sm-4" th:if="${tierChangeText != null}">Coming change</dt>
-                <dd class="col-sm-8" th:if="${tierChangeText != null}" th:text="${tierChangeText}">Moves to Premium on Dec 17, 2026</dd>
-            </dl>
+<main class="container gf-game">
+    <!-- Breadcrumb: Browse / first genre / this game. -->
+    <nav class="gf-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+            <li><a th:href="@{/}">Browse</a></li>
+            <li th:if="${breadcrumbGenre != null}"><a th:href="@{/(genre=${breadcrumbGenre})}" th:text="${breadcrumbGenre}">Action</a></li>
+            <li><span aria-current="page" th:text="${game.title}">Title</span></li>
+        </ol>
+    </nav>
 
-            <!-- One of four boxes, chosen by CatalogPageController.gameDetail. -->
-            <section class="border rounded p-3" aria-label="How to play">
+    <div class="gf-game-top">
+        <!-- Key art: the wide art when the game has it, otherwise the portrait cover (run 32's CoverResolver). -->
+        <div class="gf-game-art">
+            <img th:src="${wideArt ?: game.coverUrl()}" th:alt="${game.title} + ' cover'">
+        </div>
+
+        <div class="gf-game-main">
+            <p class="gf-hero-badges">
+                <span class="gf-badge gf-badge-warn" th:if="${badgeLeaving != null}" th:text="${badgeLeaving}">Leaving Dec 21</span>
+                <span class="gf-badge" th:text="${planNames.get(game.tierRequired)}">Premium</span>
+            </p>
+            <h1 class="gf-game-title" th:text="${game.title}">Title</h1>
+            <p class="gf-hero-meta">
+                <span th:text="${#strings.listJoin(game.genres, ' · ')}">Action · Roguelike</span><span
+                      th:if="${game.releaseDate != null}" th:text="' · ' + ${game.releaseDate.year}"> · 2024</span><span
+                      th:if="${game.publisher != null}" th:text="' · ' + ${game.publisher}"> · Publisher</span>
+            </p>
+            <p class="gf-hero-description" th:text="${game.shortDescription}">Short description</p>
+
+            <!-- The action panel: one of five boxes, chosen by CatalogPageController.gameDetail. -->
+            <section class="gf-panel gf-action-panel" aria-label="How to play">
                 <div th:if="${viewerState == 'signedOut'}">
                     <p th:text="'This game needs the ' + ${requiredPlanName} + ' plan or higher.'">Needs Premium.</p>
-                    <a class="btn btn-primary" th:href="@{/register}">Register</a>
+                    <a class="btn btn-primary gf-btn-lg" th:href="@{/register}">Register</a>
                 </div>
                 <div th:if="${viewerState == 'noAccess'}">
                     <p>Your plan does not give access right now.</p>
-                    <a class="btn btn-primary" th:href="@{/account}">See your account</a>
+                    <a class="btn btn-primary gf-btn-lg" th:href="@{/account}">See your account</a>
                 </div>
                 <div th:if="${viewerState == 'noPlan'}">
                     <p>You do not have a plan yet.</p>
-                    <a class="btn btn-primary" th:href="@{/plans}">Subscribe</a>
+                    <a class="btn btn-primary gf-btn-lg" th:href="@{/plans}">Subscribe</a>
                 </div>
                 <div th:if="${viewerState == 'included'}">
-                    <p class="text-success fw-bold">Included in your plan</p>
+                    <p class="gf-included">Included in your plan</p>
                     <form th:action="@{/play/{id}(id=${game.gameId})}" method="post">
-                        <button type="submit" class="btn btn-success">Play</button>
+                        <button type="submit" class="btn btn-success gf-btn-lg">Play</button>
                     </form>
+                    <!-- "Playing as Debra. 1 of 2 sessions in use." from the access explanation's SESSIONS line. -->
+                    <p class="gf-sessions-line" th:if="${sessionCounts != null}"
+                       th:text="${currentProfile != null} ? 'Playing as ' + ${currentProfile.name} + '. ' + ${sessionCounts} + ' sessions in use.' : ${sessionCounts} + ' sessions in use.'">Playing as Debra. 1 of 2 sessions in use.</p>
                 </div>
                 <div th:if="${viewerState == 'upgrade'}">
                     <p th:text="'Upgrade to ' + ${requiredPlanName} + ' to play'">Upgrade to Ultimate to play</p>
-                    <a th:href="@{/plans}">See the plans</a>
+                    <a class="btn btn-primary gf-btn-lg" th:href="@{/plans}">See the plans</a>
+                </div>
+                <!-- Favorite button (run 13): only with a selected profile. -->
+                <div class="gf-action-favorite" th:if="${showFavorites}" th:with="isFavorite=${favoriteIds.contains(game.gameId)}">
+                    <form th:unless="${isFavorite}" th:action="@{/favorites/{id}(id=${game.gameId})}" method="post">
+                        <input type="hidden" name="returnTo" th:value="${returnTo}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Add to favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+                    </form>
+                    <form th:if="${isFavorite}" th:action="@{/favorites/{id}/remove(id=${game.gameId})}" method="post">
+                        <input type="hidden" name="returnTo" th:value="${returnTo}">
+                        <button type="submit" class="btn btn-primary btn-sm">Remove from favorites<span class="visually-hidden" th:text="': ' + ${game.title}">: Title</span></button>
+                    </form>
                 </div>
             </section>
+
+            <!-- Notices: leaving soon, and a scheduled tier change (run 11). -->
+            <p class="alert alert-warning gf-notice" th:if="${leavingText != null}" th:text="${leavingText}">Leaves GameFlix on December 21, 2026.</p>
+            <p class="alert gf-notice" th:if="${tierChangeText != null}" th:text="${tierChangeText}">Moves to Premium on Dec 17, 2026</p>
         </div>
     </div>
+
+    <div class="gf-game-columns">
+        <section class="gf-game-about" aria-labelledby="about-heading">
+            <h2 class="gf-row-title" id="about-heading">About this game</h2>
+            <p th:text="${game.longDescription}">Long description</p>
+            <dl class="gf-details">
+                <dt>Publisher</dt><dd th:text="${game.publisher}">Publisher</dd>
+                <dt>Developer</dt><dd th:text="${game.developer}">Developer</dd>
+                <dt>Released</dt><dd th:text="${releasedText}">March 14, 2024</dd>
+                <dt>Genres</dt><dd th:text="${#strings.listJoin(game.genres, ', ')}">Action, Roguelike</dd>
+                <dt>Available in</dt><dd th:text="${#strings.listJoin(game.permittedRegions, ', ')}">US, EU</dd>
+                <dt>Plan</dt><dd th:text="'Tier ' + ${game.tierRequired} + ', included with ' + ${requiredPlanName}">Tier 2, included with Premium</dd>
+            </dl>
+        </section>
+
+        <!-- The access checklist (signed in only): the five conditions from Subscription's explanation (run 34).
+         Comments reach the browser, so they avoid the headings' exact words. -->
+        <section class="gf-panel gf-access" th:if="${!#lists.isEmpty(accessRows)}" aria-labelledby="access-heading">
+            <h2 class="gf-row-title" id="access-heading">Your access</h2>
+            <ul class="gf-access-list">
+                <li th:each="row : ${accessRows}" th:class="${row.passed} ? 'gf-access-pass' : 'gf-access-fail'">
+                    <!-- The icon is decoration; the words after it say the same for screen readers. -->
+                    <svg th:if="${row.passed}" class="gf-access-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg th:unless="${row.passed}" class="gf-access-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                    <span class="visually-hidden" th:text="${row.passed} ? 'Passed' : 'Not met'">Passed</span>
+                    <span class="gf-access-text">
+                        <span class="gf-access-label" th:text="${row.label}">Plan</span>
+                        <span class="gf-access-detail" th:text="${row.detail}">Premium covers this game</span>
+                    </span>
+                </li>
+            </ul>
+        </section>
+        <p class="alert gf-notice" th:if="${accessUnavailable}">Access details are unavailable right now.</p>
+    </div>
+
+    <!-- Similar games: other games of the first genre, as cover cards (run 33's fragment). -->
+    <section class="gf-row" th:unless="${#lists.isEmpty(moreLikeThis)}" aria-labelledby="more-heading">
+        <h2 class="gf-row-title" id="more-heading">More like this</h2>
+        <div class="gf-grid">
+            <th:block th:each="game : ${moreLikeThis}"><article th:replace="~{fragments :: cover-card(${game}, ${planNames.get(game.tierRequired)}, null, false, false)}"></article></th:block>
+        </div>
+    </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

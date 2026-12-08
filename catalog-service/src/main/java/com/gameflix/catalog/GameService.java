@@ -157,7 +157,8 @@ public class GameService {
                 game.getDeveloper(),
                 game.getReleaseDate(),
                 sortedRegions(game),
-                upcomingTierChange(game, now));
+                upcomingTierChange(game, now),
+                leavingOn(game, now));
     }
 
     /**

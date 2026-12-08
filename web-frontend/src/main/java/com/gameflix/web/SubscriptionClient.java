@@ -1,5 +1,6 @@
 package com.gameflix.web;
 
+import com.gameflix.web.dto.AccessCheck;
 import com.gameflix.web.dto.ActiveSession;
 import com.gameflix.web.dto.AdminSubscriptionView;
 import com.gameflix.web.dto.AuditPage;
@@ -72,6 +73,21 @@ public class SubscriptionClient {
             request = request.header(HttpHeaders.AUTHORIZATION, bearer(token));
         }
         return request.retrieve().body(new ParameterizedTypeReference<List<PlanInfo>>() { });
+    }
+
+    /**
+     * Why the user can or cannot play a game, without playing it (run 34).
+     * {@code GET /api/v1/access-check?gameId=}.
+     *
+     * @param token  the user's access token
+     * @param gameId the game
+     * @return the decision and the five conditions
+     */
+    public AccessCheck accessCheck(String token, Long gameId) {
+        return restClient.get().uri("/api/v1/access-check?gameId={gameId}", gameId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .retrieve()
+                .body(AccessCheck.class);
     }
 
     /**
