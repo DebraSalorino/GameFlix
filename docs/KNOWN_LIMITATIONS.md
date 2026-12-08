@@ -22,8 +22,8 @@ so the addition does not force a rewrite.
 | Stripe payments | REQ-SUB-017 to 019 (REQ-SUB-001 to 016 are met with the simulated checkout) | Needs keys, a public webhook URL and signature checks (D-02, ADR-002). | A webhook controller that verifies Stripe's signature and calls `SubscriptionService.confirmPayment` (**E-5**). |
 | Tier schedules (a game's tier changing over time) | REQ-CAT-003, 022; REQ-ADM-013 to 016 | A game has one fixed tier (D-20). | Change only `GameService.currentTierRank(game, now)` (**E-2**). |
 | HTTPS | REQ-SEC-010 | Local demo only (D-49). | TLS at a reverse proxy; then add `Secure` to the `gf_token` cookie. |
-| OpenAPI contract tests | REQ-MNT-004, 005 | Time. | Generate OpenAPI from the controllers; contract tests between frontend clients and services. |
-| Accessibility CI gate | REQ-USA-001, 007 | Time. | Run axe on each page in CI. The pages already use landmarks, labels and field-level errors. |
+| OpenAPI contract tests | REQ-MNT-004, 005 | **Built in run 25** for paths and methods only; bodies, statuses and access rules are not checked (D-76, TD-26). | Generate OpenAPI from the controllers, or add schema checks. |
+| Accessibility CI gate | REQ-USA-001, 007 | **Built in run 26** for the five public pages only; signed-in pages are not scanned (D-77, TD-27). | A scripted browser that signs in, then axe on every page. |
 | Performance targets | REQ-PRF-001 to 006 | Not measured. | Load tests; catalog search would move into the database first (TD-05). |
 
 ## Limits of what was built
