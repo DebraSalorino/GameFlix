@@ -546,6 +546,15 @@ summary:focus-visible,
   justify-content: center;
   gap: 18px;
 }
+/* On a phone the text keeps more of the narrow width. */
+@media (max-width: 640px) {
+  .gf-hero-text {
+    padding: 24px;
+  }
+  .gf-hero-art {
+    min-height: 300px;
+  }
+}
 .gf-hero-text > p {
   margin: 0;
 }
