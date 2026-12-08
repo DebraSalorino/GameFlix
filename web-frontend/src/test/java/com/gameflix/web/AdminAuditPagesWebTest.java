@@ -8,10 +8,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Instant;
@@ -357,6 +360,127 @@ class AdminAuditPagesWebTest {
     /** @return the access cookie gf_token=T */
     private static Cookie token() {
         return new Cookie("gf_token", "T");
+    }
+
+    /**
+     * Rule (run 22 review): a service answering 5xx counts as unreachable, like a refused
+     * connection.
+     * Sends: GET /admin/audit with an ADMIN token; Subscription throws 503, the others answer.
+     * Expects: 200; Auth's and Catalog's rows; "Not shown: Subscription could not be reached."
+     */
+    @Test
+    void audit_serviceAnswers503_isNamedAsMissing() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf(LOCKED));
+        when(catalogClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf(GAME_CREATED));
+        when(subscriptionClient.adminAudit(eq("T"), anyInt()))
+                .thenThrow(HttpServerErrorException.create(HttpStatus.SERVICE_UNAVAILABLE, "down", null, null, null));
+
+        String html = page("/admin/audit");
+
+        assertTrue(html.contains("ACCOUNT_LOCKED") && html.contains("GAME_CREATED"), "the others' rows: " + html);
+        assertTrue(html.contains("Not shown: Subscription could not be reached."), "the notice");
+    }
+
+    /**
+     * Rule (SPEC-R2 8.1; the run 21 review lesson): a 401 from one service is an expired sign-in,
+     * not an outage, so it is not hidden behind the notice.
+     * Sends: GET /admin/audit with an ADMIN token; Catalog throws 401.
+     * Expects: a redirect to /login?expired.
+     */
+    @Test
+    void audit_serviceAnswers401_signsOut() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf(LOCKED));
+        when(catalogClient.adminAudit(eq("T"), anyInt()))
+                .thenThrow(HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "no", null, null, null));
+        when(subscriptionClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf(OVERRIDE_CREATED));
+
+        mockMvc.perform(get("/admin/audit").cookie(token()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?expired"));
+    }
+
+    /**
+     * Rule (spec.md contract): a negative page means page 0.
+     * Sends: GET /admin/audit?service=auth&page=-3 with an ADMIN token.
+     * Expects: 200; Auth asked for page 0 only; no "Newer" link.
+     */
+    @Test
+    void audit_negativePage_isPageZero() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf(LOCKED));
+
+        String html = page("/admin/audit?service=auth&page=-3");
+
+        verify(authClient).adminAudit("T", 0);
+        verify(authClient, never()).adminAudit("T", -3);
+        assertFalse(html.contains(">Newer<"), "no Newer link on the first page");
+    }
+
+    /**
+     * Rule AC-1 end to end (run 22 review): page 1 of "all" shows exactly rows 51 to 100 of the
+     * merged list, with a Newer link and no Older link.
+     * Sends: GET /admin/audit?page=1 with an ADMIN token; Auth answers 50 rows on page 0 (ids 100
+     * down to 51, newest first) and 20 on page 1 (ids 50 down to 31); Catalog and Subscription
+     * have nothing.
+     * Expects: "AUTH_50" and "AUTH_31" shown; "AUTH_51" not shown (it is on page 0); a "Newer"
+     * link; no "Older" link.
+     */
+    @Test
+    void audit_allPageOne_showsTheRightRows() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminAudit("T", 0)).thenReturn(authPage(100, 51, 70));
+        when(authClient.adminAudit("T", 1)).thenReturn(authPage(50, 31, 70));
+        when(catalogClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf());
+        when(subscriptionClient.adminAudit(eq("T"), anyInt())).thenReturn(pageOf());
+
+        String html = page("/admin/audit?page=1");
+
+        assertTrue(html.contains(">AUTH_50<") && html.contains(">AUTH_31<"), "rows 51 to 70 of the merged list");
+        assertFalse(html.contains(">AUTH_51<"), "row 50 of the merged list belongs to page 0");
+        assertTrue(html.contains(">Newer<"), "a Newer link on page 1");
+        assertFalse(html.contains(">Older<"), "nothing older than row 70");
+    }
+
+    /**
+     * Rule (run 22 review): a page number far past the end costs a few calls, not millions, and
+     * is an empty page, not an error.
+     * Sends: GET /admin/audit?page=2147483647 with an ADMIN token; every service has one row on
+     * page 0 and nothing on page 1.
+     * Expects: 200 with "No audit rows on this page."; no service asked for page 2.
+     */
+    @Test
+    void audit_hugePage_stopsAtTheEnd() throws Exception {
+        when(authClient.me("T")).thenReturn(ADMIN);
+        when(authClient.adminAudit("T", 0)).thenReturn(pageOf(LOCKED));
+        when(catalogClient.adminAudit("T", 0)).thenReturn(pageOf(GAME_CREATED));
+        when(subscriptionClient.adminAudit("T", 0)).thenReturn(pageOf(OVERRIDE_CREATED));
+        when(authClient.adminAudit("T", 1)).thenReturn(pageOf());
+        when(catalogClient.adminAudit("T", 1)).thenReturn(pageOf());
+        when(subscriptionClient.adminAudit("T", 1)).thenReturn(pageOf());
+
+        String html = page("/admin/audit?page=2147483647");
+
+        assertTrue(html.contains("No audit rows on this page."), "an empty page: " + html);
+        verify(authClient, never()).adminAudit("T", 2);
+        verify(catalogClient, never()).adminAudit("T", 2);
+        verify(subscriptionClient, never()).adminAudit("T", 2);
+    }
+
+    /**
+     * @param newestId the first row's id (newest)
+     * @param oldestId the last row's id
+     * @param total    the service's total row count
+     * @return one Auth page with actions "AUTH_{id}", one second apart, newest first
+     */
+    private static AuditPage authPage(int newestId, int oldestId, int total) {
+        List<AuditEntry> content = new ArrayList<>();
+        for (int id = newestId; id >= oldestId; id--) {
+            content.add(entry((long) id, Instant.parse("2026-12-07T00:00:00Z").plusSeconds(id).toString(),
+                    "AUTH_" + id, "USER", "12", null));
+        }
+        return new AuditPage(content, 0, 50, total, 2);
     }
 
     /**

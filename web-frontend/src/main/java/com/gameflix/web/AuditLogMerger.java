@@ -44,7 +44,8 @@ public class AuditLogMerger {
                 .thenComparing((AuditRow row) -> row.entry().id(), Comparator.reverseOrder()));
 
         // 3. The page's slice (empty past the end).
-        int from = Math.min(page * pageSize, all.size());
+        // long arithmetic: a huge page number gives an empty page, not an overflow (run 22 review).
+        int from = (int) Math.min((long) page * pageSize, all.size());
         int to = Math.min(from + pageSize, all.size());
 
         // 4. Mark rows that share a correlation id with the row just above (on this page).

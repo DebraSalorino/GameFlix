@@ -12,3 +12,5 @@
 6. **Before/after are shown as their JSON text** in `<code>`, escaped by `th:text`.
 7. **Tests written first and seen failing** (compile errors only on contract symbols; acceptance 3 of
    16 before the code).
+8. **After the review:** a service's pages stop at its first empty page (a real service answers
+   empty past its end), so a huge page number costs one extra call per service.

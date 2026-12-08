@@ -92,15 +92,21 @@ public class AdminAuditPageController {
             }
             try {
                 List<AuditEntry> entries = new ArrayList<>();
+                long serviceTotal = 0;
                 for (int p = firstPage; p <= wantedPage; p++) {
                     AuditPage answer = fetch(name, token, p);
                     entries.addAll(answer.content());
-                    // Each page carries the service's total row count: add it once.
-                    if (p == firstPage) {
-                        totalRows += answer.totalElements();
+                    // Each page carries the service's total row count: keep it.
+                    serviceTotal = answer.totalElements();
+                    // Past the end of this service's log every later page is empty too: stop, so a
+                    // huge page number costs one call, not millions (run 22 review).
+                    if (answer.content().isEmpty()) {
+                        break;
                     }
                 }
+                // Counted only when every page arrived, so a half-read service adds nothing.
                 entriesByService.put(name, entries);
+                totalRows += serviceTotal;
             } catch (ResourceAccessException | HttpServerErrorException unreachable) {
                 // One service down must not hide the others (idea.md): name it instead. Other
                 // errors (a 401, say) still reach ServiceErrorHandler (run 21 review lesson).
@@ -119,7 +125,8 @@ public class AdminAuditPageController {
         model.addAttribute("rows", rows);
         model.addAttribute("service", filter);
         model.addAttribute("page", wantedPage);
-        model.addAttribute("hasNext", totalRows > (long) (wantedPage + 1) * PAGE_SIZE);
+        // long arithmetic: a huge page number must not overflow into a negative one.
+        model.addAttribute("hasNext", totalRows > ((long) wantedPage + 1) * PAGE_SIZE);
         model.addAttribute("missingServices", missingServices);
         return "admin/audit";
     }

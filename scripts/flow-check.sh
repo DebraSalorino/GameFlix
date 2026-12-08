@@ -41,6 +41,9 @@ JAR="$(mktemp)"
 ADMIN_JAR="$(mktemp)"
 # A third jar for a user who never buys a plan (run 21: the override check).
 FREE_JAR="$(mktemp)"
+# Set by the administrator checks, read by check_admin_audit (run 22).
+ADMIN_GAME_ID=""
+FREE_USER_ID=""
 PASSED=0
 FAILED=0
 # Set while check_rules_cache has paused catalog-service, so the exit trap resumes it even if the
@@ -592,6 +595,8 @@ check_admin_catalog() {
     -d "permittedRegions=EU" -d "permittedRegions=UK" -d "licenseStart=2026-01-01T00:00" -d "licenseEnd=2030-01-01T00:00" \
     -d "initialTier=1" "$BASE/admin/games")"
   game_path="$(printf '%s' "$result" | grep -o '/admin/games/[0-9]*')"
+  # Kept for check_admin_audit (run 22): this run's own game.
+  ADMIN_GAME_ID="${game_path##*/}"
   expect_match "administrator creates a game" "$game_path" '^/admin/games/[0-9]+$'
   # Without a game the remaining steps would only prove that nothing exists (run 20 review).
   if [ -z "$game_path" ]; then
@@ -660,6 +665,8 @@ check_admin_override() {
   # The administrator searches by username; the result links to the account's page.
   html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/accounts?query=$free_user")"
   account_path="$(printf '%s' "$html" | grep -o '/admin/accounts/[0-9]*' | head -1)"
+  # Kept for check_admin_audit (run 22): this run's user without a plan.
+  FREE_USER_ID="${account_path##*/}"
   expect_match "administrator finds the user" "$account_path" '^/admin/accounts/[0-9]+$'
   if [ -z "$account_path" ]; then
     fail "override steps skipped (user not found)"
@@ -685,14 +692,19 @@ check_admin_override() {
 # (check_admin_override). Both are among the newest rows, so the first page holds them.
 check_admin_audit() {
   local html
-  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/audit")"
-  expect_text "audit page shows Catalog's GAME_CREATED" "$html" "GAME_CREATED"
-  expect_text "audit page shows Subscription's OVERRIDE_CREATED" "$html" "OVERRIDE_CREATED"
+  # This run's rows, not ones left by an earlier run (run 22 review): the action next to this run's
+  # game id, and the override's after-value naming this run's user.
+  html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/audit" | text_of)"
+  expect_text "audit page shows this run's GAME_CREATED (Catalog)" "$html" "GAME_CREATED GAME $ADMIN_GAME_ID "
+  expect_text "audit page shows this run's OVERRIDE_CREATED (Subscription)" "$html" "\"userId\":$FREE_USER_ID,"
+  # The Auth-only view must really be the audit page with Auth rows and nothing missing, before
+  # the absence of Subscription's action means anything.
   html="$(curl -s --max-time 20 -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/admin/audit?service=auth")"
-  if printf '%s' "$html" | grep -qF "OVERRIDE_CREATED"; then
-    fail "audit filter shows Auth only"
+  if printf '%s' "$html" | grep -qF '<td>Auth</td>' && ! printf '%s' "$html" | grep -qF 'could not be reached' \
+      && ! printf '%s' "$html" | grep -qF 'OVERRIDE_CREATED'; then
+    pass "audit filter shows Auth rows only"
   else
-    pass "audit filter shows Auth only"
+    fail "audit filter shows Auth rows only"
   fi
 }
 

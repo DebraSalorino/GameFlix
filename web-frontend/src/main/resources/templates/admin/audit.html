@@ -41,7 +41,7 @@
                 <td th:text="${row.service}">Catalog</td>
                 <td th:text="${e.actorUserId != null} ? ${e.actorRole} + ' ' + ${e.actorUserId} : 'system'">ADMIN 1</td>
                 <td th:text="${e.action}">GAME_CREATED</td>
-                <td th:text="${e.resourceType} + ' ' + ${e.resourceId}">GAME 14</td>
+                <td th:text="${e.resourceType} + ' ' + (${e.resourceId} ?: '')">GAME 14</td>
                 <td th:text="${e.outcome}">SUCCESS</td>
                 <td th:text="${e.sourceIp} ?: '—'">172.18.0.6</td>
                 <td>

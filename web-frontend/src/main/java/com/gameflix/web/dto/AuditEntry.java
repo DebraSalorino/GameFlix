@@ -13,7 +13,7 @@ import java.time.Instant;
  * @param action        for example GAME_CREATED
  * @param resourceType  for example GAME
  * @param resourceId    the resource's id
- * @param outcome       SUCCESS or FAILURE
+ * @param outcome       SUCCESS or DENIED
  * @param sourceIp      the caller's address, or null
  * @param correlationId the id shared by everything one request did, or null
  * @param beforeJson    the changed fields before, as JSON text, or null
