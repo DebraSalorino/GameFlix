@@ -96,6 +96,9 @@ public class SecurityConfig {
                         // SECURITY: a data export download needs no sign-in: the 43-character
                         // single-use token in the link is the protection (docs/SPEC-R2.md section 4.6).
                         .requestMatchers(HttpMethod.GET, "/api/v1/exports/*").permitAll()
+                        // Account recovery is used while the account cannot sign in; the recovery
+                        // code is the protection (docs/SPEC-R2.md section 4.6).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/account-recovery").permitAll()
                         // SECURITY: rule E-7 and docs/SPEC-R2.md section 4.7: administrator paths
                         // (the audit log and account administration) need role ADMIN.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

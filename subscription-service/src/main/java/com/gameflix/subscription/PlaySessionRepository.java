@@ -1,5 +1,8 @@
 package com.gameflix.subscription;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
@@ -40,4 +43,16 @@ public interface PlaySessionRepository extends JpaRepository<PlaySession, Long> 
      * @return the sessions
      */
     List<PlaySession> findByUserIdOrderByStartedAtDesc(Long userId);
+
+    /**
+     * Deletes every play session of one user, all profiles: the anonymization of a deleted account
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the user
+     * @return how many rows were deleted
+     */
+    // @Modifying: this query changes rows. @Query: the JPQL written out.
+    @Modifying
+    @Query("DELETE FROM PlaySession e WHERE e.userId = :userId")
+    int deleteByUser(@Param("userId") Long userId);
 }

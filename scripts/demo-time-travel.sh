@@ -2,15 +2,17 @@
 # =====================================================================
 # demo-time-travel.sh: a DEMO TOOL, not a product feature.
 #
-# GameFlix renews subscriptions when their period ends and gives 7 days of grace when a
-# (simulated) payment fails (docs/SPEC-R2.md section 7.4). Waiting a month or a week is not
-# possible in a demo, so this script moves the dates of ONE user's subscription in THIS
-# project's Compose MySQL, and the LifecycleJob does the rest on its next run.
+# GameFlix renews subscriptions when their period ends, gives 7 days of grace when a
+# (simulated) payment fails (docs/SPEC-R2.md section 7.4), and anonymizes a deleted account
+# after 14 days (section 4.6). Waiting that long is not possible in a demo, so this script moves
+# ONE user's date in THIS project's Compose MySQL, and the job does the rest on its next run.
 #
 #   scripts/demo-time-travel.sh <username> renew-due    period_end -> one minute ago
 #                                                        (ACTIVE or CANCELED subscriptions)
 #   scripts/demo-time-travel.sh <username> grace-over   grace_started_at -> 8 days ago
 #                                                        (GRACE subscriptions)
+#   scripts/demo-time-travel.sh <username> deletion-due deletion_requested_at -> 15 days ago
+#                                                        (accounts PENDING_DELETION, run 24)
 #
 # It refuses to run unless the "mysql" container belongs to this folder's Compose project, so it
 # can never change the MySQL server installed on this Mac or another project's database.
@@ -19,7 +21,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: scripts/demo-time-travel.sh <username> renew-due|grace-over" >&2
+  echo "Usage: scripts/demo-time-travel.sh <username> renew-due|grace-over|deletion-due" >&2
   exit 1
 }
 
@@ -62,6 +64,11 @@ if [ -z "$USER_ID" ]; then
   exit 1
 fi
 
+# Which table the action changes, and how its rows are named in the output.
+TABLE="subscription.subscription"
+LABEL="subscription"
+JOB="The LifecycleJob applies the change on its next run (every GAMEFLIX_JOBS_INTERVAL_SECONDS)."
+
 case "$ACTION" in
   renew-due)
     WHERE="user_id = $USER_ID AND status IN ('ACTIVE', 'CANCELED')"
@@ -75,17 +82,26 @@ case "$ACTION" in
     sql "UPDATE subscription.subscription SET grace_started_at = UTC_TIMESTAMP(6) - INTERVAL 8 DAY WHERE $WHERE"
     COLUMN="grace_started_at"
     ;;
+  deletion-due)
+    TABLE="auth.users"
+    LABEL="account"
+    JOB="The AccountDeletionJob anonymizes it on its next run (every 60 seconds)."
+    WHERE="id = $USER_ID AND status = 'PENDING_DELETION'"
+    BEFORE="$(sql "SELECT CONCAT('account ', id, ' (', status, '): deletion_requested_at ', deletion_requested_at) FROM auth.users WHERE $WHERE")"
+    sql "UPDATE auth.users SET deletion_requested_at = UTC_TIMESTAMP(6) - INTERVAL 15 DAY WHERE $WHERE"
+    COLUMN="deletion_requested_at"
+    ;;
   *)
     usage
     ;;
 esac
 
 if [ -z "$BEFORE" ]; then
-  echo "Nothing changed: '$USERNAME_ARG' has no subscription in the right status for $ACTION." >&2
+  echo "Nothing changed: '$USERNAME_ARG' has no $LABEL in the right status for $ACTION." >&2
   exit 1
 fi
 echo "Before:"
 echo "$BEFORE"
 echo "After:"
-sql "SELECT CONCAT('subscription ', id, ' (', status, '): $COLUMN ', $COLUMN) FROM subscription.subscription WHERE $WHERE"
-echo "The LifecycleJob applies the change on its next run (every GAMEFLIX_JOBS_INTERVAL_SECONDS)."
+sql "SELECT CONCAT('$LABEL ', id, ' (', status, '): $COLUMN ', $COLUMN) FROM $TABLE WHERE $WHERE"
+echo "$JOB"

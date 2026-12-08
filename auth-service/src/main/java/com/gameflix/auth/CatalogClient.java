@@ -119,6 +119,26 @@ public class CatalogClient {
     }
 
     /**
+     * Deletes the user's favorites and play history when the account is anonymized
+     * (docs/SPEC-R2.md section 4.6). {@code DELETE /api/v1/internal/users/{userId}/data}.
+     *
+     * @param serviceToken a 60-second SERVICE token (no user is signed in during the job, D-71)
+     * @param userId       the account being anonymized
+     * @throws DeletionUnavailableException if Catalog cannot be reached or answers with an error
+     */
+    public void deleteUserData(String serviceToken, Long userId) {
+        try {
+            restClient.delete().uri("/api/v1/internal/users/{userId}/data", userId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException catalogProblem) {
+            log.warn("Catalog did not delete the data of user {}: {}", userId, catalogProblem.getClass().getSimpleName());
+            throw new DeletionUnavailableException(catalogProblem);
+        }
+    }
+
+    /**
      * Passes on the request's correlation id and the browser's address (docs/SPEC-R2.md section
      * 3.2), as CorrelationIdFilter stored them for this request.
      *

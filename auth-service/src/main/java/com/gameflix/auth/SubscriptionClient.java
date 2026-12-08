@@ -19,7 +19,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Auth's call to the Subscription Service: collect its part of a user's data export.
+ * Auth's calls to the Subscription Service: collect its part of a data export (run 23), end the
+ * user's sessions when the account is deleted, and delete its data when it is anonymized (run 24).
  *
  * <p>Where it sits: {@link DataExportService} → <b>SubscriptionClient</b> → Subscription's
  * {@code GET /api/v1/me/export}, with the user's own token (Subscription returns only that user's
@@ -96,6 +97,48 @@ public class SubscriptionClient {
             log.warn("Subscription did not give its part of a data export: {}",
                     subscriptionProblem.getClass().getSimpleName());
             throw new ExportUnavailableException(subscriptionProblem);
+        }
+    }
+
+    /**
+     * Ends all of the user's play sessions, part of a deletion request (docs/SPEC-R2.md 4.6).
+     * {@code DELETE /api/v1/sessions}.
+     *
+     * @param accessToken the user's own access token
+     * @throws DeletionUnavailableException if Subscription cannot be reached or answers with an error
+     */
+    public void endAllSessions(String accessToken) {
+        try {
+            restClient.delete().uri("/api/v1/sessions")
+                    // SECURITY: the user's own token, so only that user's sessions end.
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException subscriptionProblem) {
+            log.warn("Subscription did not end the sessions of a deletion: {}",
+                    subscriptionProblem.getClass().getSimpleName());
+            throw new DeletionUnavailableException(subscriptionProblem);
+        }
+    }
+
+    /**
+     * Deletes the user's play sessions and overrides when the account is anonymized.
+     * {@code DELETE /api/v1/internal/users/{userId}/data}.
+     *
+     * @param serviceToken a 60-second SERVICE token (no user is signed in during the job, D-71)
+     * @param userId       the account being anonymized
+     * @throws DeletionUnavailableException if Subscription cannot be reached or answers with an error
+     */
+    public void deleteUserData(String serviceToken, Long userId) {
+        try {
+            restClient.delete().uri("/api/v1/internal/users/{userId}/data", userId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException subscriptionProblem) {
+            log.warn("Subscription did not delete the data of user {}: {}", userId,
+                    subscriptionProblem.getClass().getSimpleName());
+            throw new DeletionUnavailableException(subscriptionProblem);
         }
     }
 

@@ -99,6 +99,19 @@ public class User {
     @Column(name = "marketing_consent_withdrawn_at")
     private Instant marketingConsentWithdrawnAt;
 
+    // Account deletion (docs/SPEC-R2.md section 4.6, V10__account_deletion.sql): ACTIVE, waiting
+    // to be deleted (PENDING_DELETION, recoverable for 14 days), or ANONYMIZED. Stored as text.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    // When the deletion was requested, and the SHA-256 of the recovery code; null otherwise.
+    @Column(name = "deletion_requested_at")
+    private Instant deletionRequestedAt;
+
+    @Column(name = "recovery_code_hash", length = 64)
+    private String recoveryCodeHash;
+
     // @Version: optimistic locking (run 05 review, V4__users_version.sql). Hibernate adds 1 on every
     // update and refuses to save a copy of the row that is older than the database's, so parallel
     // logins cannot overwrite each other's failure count or erase a lock.
@@ -300,5 +313,61 @@ public class User {
     /** @return when the account was created (UTC) */
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** @return ACTIVE, PENDING_DELETION or ANONYMIZED */
+    public AccountStatus getStatus() {
+        return status;
+    }
+
+    /** @return when the deletion was requested, or null */
+    public Instant getDeletionRequestedAt() {
+        return deletionRequestedAt;
+    }
+
+    /** @return the SHA-256 hex of the recovery code, or null */
+    public String getRecoveryCodeHash() {
+        return recoveryCodeHash;
+    }
+
+    /**
+     * Starts the deletion: the account can no longer sign in, but can be restored with the code
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param when             the moment of the request
+     * @param recoveryCodeHash the SHA-256 hex of the recovery code
+     */
+    public void requestDeletion(Instant when, String recoveryCodeHash) {
+        this.status = AccountStatus.PENDING_DELETION;
+        this.deletionRequestedAt = when;
+        this.recoveryCodeHash = recoveryCodeHash;
+    }
+
+    /** Undoes a deletion request: the account is ACTIVE again and the code no longer works. */
+    public void restore() {
+        this.status = AccountStatus.ACTIVE;
+        this.deletionRequestedAt = null;
+        this.recoveryCodeHash = null;
+    }
+
+    /**
+     * Removes everything that identifies the person (docs/SPEC-R2.md section 4.6; REQ-DAT-013).
+     * The row stays, so invoices and audit rows still point at an id.
+     *
+     * @param unusablePasswordHash the hash of a random value nobody knows
+     */
+    public void anonymize(String unusablePasswordHash) {
+        this.username = "deleted-" + id;
+        this.email = null;
+        this.password = unusablePasswordHash;
+        this.marketingConsentAt = null;
+        this.marketingConsentPolicyVersion = null;
+        this.marketingConsentWithdrawnAt = null;
+        this.failedLoginCount = 0;
+        this.failedLoginWindowStart = null;
+        this.lockedUntil = null;
+        this.deletionRequestedAt = null;
+        this.recoveryCodeHash = null;
+        this.status = AccountStatus.ANONYMIZED;
     }
 }

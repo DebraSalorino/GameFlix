@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Delete the account (docs/SPEC-R2.md sections 4.6 and 8.2): a plain statement of what happens,
+     then the password and the username typed again. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Delete your account')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container" style="max-width: 36rem">
+    <h1 class="h3 mb-3">Delete your account</h1>
+    <p>What happens:</p>
+    <ul>
+        <li>You are signed out everywhere and can no longer sign in.</li>
+        <li>You get a recovery code. With it you can restore the account within 14 days.</li>
+        <li>After 14 days your profiles, favorites, play history and sessions are deleted and your
+            name and email are removed. Invoices are kept, as the law requires, without your name.</li>
+        <li>A running plan must be canceled first.</li>
+    </ul>
+    <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">Password is incorrect</p>
+    <form th:action="@{/account/delete}" method="post">
+        <div class="mb-2">
+            <label class="form-label" for="password">Your password</label>
+            <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="confirmUsername">Type your username to confirm</label>
+            <input type="text" class="form-control" id="confirmUsername" name="confirmUsername" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn btn-danger">Delete my account</button>
+        <a class="btn btn-link" th:href="@{/account}">Keep my account</a>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

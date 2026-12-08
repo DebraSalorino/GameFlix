@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -66,4 +67,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return the matching accounts
      */
     List<User> findTop20ByUsernameContainingOrEmailContainingOrderByIdAsc(String username, String email);
+
+    /**
+     * Accounts in one status whose deletion was requested at or before a moment: the accounts
+     * due for anonymization (docs/SPEC-R2.md section 4.6).
+     *
+     * @param status PENDING_DELETION
+     * @param moment now minus the recovery period
+     * @return those accounts
+     */
+    List<User> findByStatusAndDeletionRequestedAtLessThanEqual(AccountStatus status, Instant moment);
 }

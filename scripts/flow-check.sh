@@ -727,6 +727,26 @@ check_data_export() {
   expect_exact_status "the same link a second time" "$code" "410"
 }
 
+# Run 24: account deletion and recovery for the flow user (its plan was canceled by check_cancel,
+# so deletion is allowed). The recovery code is shown once; sign-in is refused while the account is
+# pending deletion; the code restores it; the user signs in again (the later checks need that).
+check_account_deletion() {
+  local html code result password
+  # The password set by check_password_change.
+  password="flowcheck-new-pass"
+  html="$(page --data-urlencode "password=$password" --data-urlencode "confirmUsername=$USERNAME" "$BASE/account/delete" | text_of)"
+  expect_text "deletion shows the save-this-code sentence" "$html" "Save this code. It is the only way to restore your account within 14 days."
+  code="$(printf '%s' "$html" | grep -oE '[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}' | head -1)"
+  expect_match "recovery code shown once" "$code" '^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$'
+  html="$(page --data-urlencode "email=$EMAIL" --data-urlencode "password=$password" "$BASE/login" | text_of)"
+  expect_text "deleted account cannot sign in" "$html" "Invalid email or password"
+  result="$(status_of --data-urlencode "username=$USERNAME" --data-urlencode "recoveryCode=$code" "$BASE/account/recover")"
+  expect_status "recovery code restores the account" "$result" "302" "/login?recovered"
+  result="$(status_of --data-urlencode "email=$EMAIL" --data-urlencode "password=$password" "$BASE/login")"
+  # Exactly the home page: a redirect to /profiles or /login would not be a successful sign-in.
+  expect_exact_status "restored account signs in" "$result" "302 -> $BASE/"
+}
+
 # 0. Look up the seeded games by title, for the checks below. If the catalog cannot be
 #    reached the ids are empty, this check fails, and so do the checks that need them.
 check_seed_lookup() {
@@ -769,6 +789,7 @@ check_password_change
 check_profiles
 # Before check_sign_out: the export needs the flow user signed in.
 check_data_export
+check_account_deletion
 check_errors
 check_sign_out
 check_correlation

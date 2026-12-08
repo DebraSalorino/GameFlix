@@ -1,5 +1,8 @@
 package com.gameflix.subscription;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
@@ -30,4 +33,16 @@ public interface EntitlementOverrideRepository extends JpaRepository<Entitlement
      * @return the overrides, expired ones included
      */
     List<EntitlementOverride> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
+    /**
+     * Deletes every entitlement override of one user, all profiles: the anonymization of a deleted account
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the user
+     * @return how many rows were deleted
+     */
+    // @Modifying: this query changes rows. @Query: the JPQL written out.
+    @Modifying
+    @Query("DELETE FROM EntitlementOverride e WHERE e.userId = :userId")
+    int deleteByUser(@Param("userId") Long userId);
 }

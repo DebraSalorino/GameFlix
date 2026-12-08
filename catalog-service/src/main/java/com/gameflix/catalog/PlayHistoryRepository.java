@@ -56,4 +56,16 @@ public interface PlayHistoryRepository extends JpaRepository<PlayHistory, PlayHi
      * @return its play history
      */
     List<PlayHistory> findByUserIdOrderByLastPlayedAtDesc(Long userId);
+
+    /**
+     * Deletes every play-history row of one user, all profiles: the anonymization of a deleted account
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the user
+     * @return how many rows were deleted
+     */
+    // @Modifying: this query changes rows. @Query: the JPQL written out.
+    @Modifying
+    @Query("DELETE FROM PlayHistory e WHERE e.userId = :userId")
+    int deleteByUser(@Param("userId") Long userId);
 }

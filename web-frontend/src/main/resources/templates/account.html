@@ -147,6 +147,9 @@
         <form th:action="@{/account/export}" method="post">
             <button type="submit" class="btn btn-outline-secondary">Download my data</button>
         </form>
+        <!-- Delete the account (docs/SPEC-R2.md sections 4.6, 8.2); the next page explains and confirms. -->
+        <h3 class="h5 mt-4">Delete your account</h3>
+        <p><a class="btn btn-outline-danger" th:href="@{/account/delete}">Delete my account</a></p>
     </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

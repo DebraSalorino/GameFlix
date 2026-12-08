@@ -3,6 +3,7 @@ package com.gameflix.auth;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -22,4 +23,13 @@ public interface DataExportRepository extends JpaRepository<DataExport, Long> {
     // @Lock(PESSIMISTIC_WRITE): the second download waits, then sees the row already used.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<DataExport> findWithLockByTokenHash(String tokenHash);
+
+    /**
+     * Deletes every data export of one account (the anonymization, docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the account
+     */
+    // @Transactional: a derived delete must run inside a transaction.
+    @Transactional
+    void deleteByUserId(Long userId);
 }

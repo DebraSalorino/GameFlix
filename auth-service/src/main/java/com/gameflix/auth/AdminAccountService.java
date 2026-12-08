@@ -146,12 +146,15 @@ public class AdminAccountService {
 
     /**
      * @param user an account
-     * @return what the administrator sees: LOCKED while the lock lasts, else ACTIVE
+     * @return what the administrator sees: PENDING_DELETION or ANONYMIZED as stored; otherwise
+     *         LOCKED while the lock lasts, else ACTIVE
      */
     private AdminAccountResponse toResponse(User user) {
         Instant now = clock.instant();
-        String status = "ACTIVE";
-        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+        // A deleted account shows its stored status (run 24); an account in use is LOCKED or ACTIVE.
+        String status = user.getStatus().name();
+        if (user.getStatus() == AccountStatus.ACTIVE && user.getLockedUntil() != null
+                && user.getLockedUntil().isAfter(now)) {
             status = "LOCKED";
         }
         return new AdminAccountResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRegion(),

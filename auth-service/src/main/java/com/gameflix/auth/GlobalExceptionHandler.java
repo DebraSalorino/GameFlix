@@ -199,6 +199,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Subscription could not be reached during a deletion request; nothing changed (SPEC-R2 4.6).
+     *
+     * @param ex the failure
+     * @return 503 with {@code {"message":"Your account cannot be deleted right now. Please try again later."}}
+     */
+    @ExceptionHandler(DeletionUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleDeletionUnavailable(DeletionUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse("Your account cannot be deleted right now. Please try again later."));
+    }
+
+    /**
      * Catalog or Subscription could not give its part of a data export (docs/SPEC-R2.md 4.6).
      *
      * @param ex the failure

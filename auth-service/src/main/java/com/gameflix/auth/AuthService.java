@@ -268,6 +268,13 @@ public class AuthService {
         // also writes the failure count, a small difference recorded in KNOWN_LIMITATIONS.md.)
         boolean passwordMatches = passwordEncoder.matches(password, user.getPassword());
 
+        // SECURITY: an account waiting for deletion or anonymized cannot sign in (docs/SPEC-R2.md
+        // section 4.6), with the same generic failure, after the same one bcrypt check. Its
+        // attempts are not counted.
+        if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw new InvalidCredentialsException();
+        }
+
         // Locked: refuse, even with the right password. Attempts during the lock are not counted.
         boolean locked = user.getLockedUntil() != null && user.getLockedUntil().isAfter(now);
         if (locked) {
@@ -366,9 +373,9 @@ public class AuthService {
         // Use the token once (a reused token revokes its family inside consume).
         RefreshToken used = refreshTokenService.consume(rawRefreshToken);
 
-        // The account must still exist.
+        // The account must still exist and be in use (not waiting for deletion or anonymized).
         Optional<User> foundUser = userRepository.findById(used.getUserId());
-        if (foundUser.isEmpty()) {
+        if (foundUser.isEmpty() || foundUser.get().getStatus() != AccountStatus.ACTIVE) {
             throw new RefreshRejectedException();
         }
 

@@ -7,7 +7,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -69,4 +68,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Transactional
     @Query("UPDATE VERSIONED RefreshToken t SET t.selectedProfileId = NULL WHERE t.userId = :userId AND t.selectedProfileId = :profileId")
     int clearSelectedProfile(@Param("userId") Long userId, @Param("profileId") Long profileId);
+
+    /**
+     * Deletes every refresh token of one account (the anonymization, docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the account
+     */
+    // @Transactional: a derived delete must run inside a transaction.
+    @Transactional
+    void deleteByUserId(Long userId);
 }

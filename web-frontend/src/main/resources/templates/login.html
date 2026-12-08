@@ -9,6 +9,7 @@
     <h1 class="h3 mb-3">Sign in</h1>
     <p class="alert alert-success" role="status" th:if="${param.registered}">Your account was created. Please sign in.</p>
     <p class="alert alert-warning" role="status" th:if="${param.expired}">Your session has ended. Please sign in again.</p>
+    <p class="alert alert-success" role="status" th:if="${param.recovered}">Your account has been restored. Sign in to continue.</p>
     <p class="alert alert-success" role="status" th:if="${param.passwordChanged}">Your password was changed. Please sign in with your new password.</p>
 
     <form th:action="@{/login}" method="post" novalidate>
@@ -27,6 +28,7 @@
         <button type="submit" class="btn btn-primary">Sign in</button>
     </form>
     <p class="mt-3">New here? <a th:href="@{/register}">Create an account</a></p>
+    <p>Deleted your account by mistake? <a th:href="@{/account/recover}">Restore it with your recovery code</a></p>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

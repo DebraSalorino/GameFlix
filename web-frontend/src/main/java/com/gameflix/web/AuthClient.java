@@ -2,6 +2,7 @@ package com.gameflix.web;
 
 import com.gameflix.web.dto.AdminAccount;
 import com.gameflix.web.dto.AuditPage;
+import com.gameflix.web.dto.DeletionResult;
 import com.gameflix.web.dto.ExportLink;
 import com.gameflix.web.dto.ProfileInfo;
 import com.gameflix.web.dto.SelectedProfileToken;
@@ -276,6 +277,48 @@ public class AuthClient {
         return restClient.get().uri("/api/v1/exports/{downloadToken}", downloadToken)
                 .retrieve()
                 .body(byte[].class);
+    }
+
+    /**
+     * Asks Auth to delete the signed-in account. {@code POST /api/v1/users/me/deletion}
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param token           the access token
+     * @param password        the password as typed
+     * @param confirmUsername the username as typed
+     * @return the recovery code and how long it works
+     * @throws org.springframework.web.client.HttpClientErrorException 400 (password, username) or
+     *         409 (a subscription to cancel first)
+     */
+    public DeletionResult requestDeletion(String token, String password, String confirmUsername) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("password", password);
+        body.put("confirmUsername", confirmUsername);
+        return restClient.post().uri("/api/v1/users/me/deletion")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(DeletionResult.class);
+    }
+
+    /**
+     * Restores a deleted account with its recovery code. {@code POST /api/v1/account-recovery};
+     * no sign-in (the account cannot sign in until restored).
+     *
+     * @param username     the username as typed
+     * @param recoveryCode the code as typed
+     * @throws org.springframework.web.client.HttpClientErrorException 400 when the code is not valid
+     */
+    public void recoverAccount(String username, String recoveryCode) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("username", username);
+        body.put("recoveryCode", recoveryCode);
+        restClient.post().uri("/api/v1/account-recovery")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     /**

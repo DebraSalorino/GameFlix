@@ -1,6 +1,7 @@
 package com.gameflix.auth;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,4 +36,13 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
      * @return the profile, or empty
      */
     Optional<Profile> findByIdAndUserId(Long id, Long userId);
+
+    /**
+     * Deletes every profile of one account (the anonymization, docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the account
+     */
+    // @Transactional: a derived delete must run inside a transaction.
+    @Transactional
+    void deleteByUserId(Long userId);
 }

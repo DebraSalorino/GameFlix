@@ -44,4 +44,16 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Favorite.Key
      * @return its favorites
      */
     List<Favorite> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    /**
+     * Deletes every favorite of one user, all profiles: the anonymization of a deleted account
+     * (docs/SPEC-R2.md section 4.6).
+     *
+     * @param userId the user
+     * @return how many rows were deleted
+     */
+    // @Modifying: this query changes rows. @Query: the JPQL written out.
+    @Modifying
+    @Query("DELETE FROM Favorite e WHERE e.userId = :userId")
+    int deleteByUser(@Param("userId") Long userId);
 }
