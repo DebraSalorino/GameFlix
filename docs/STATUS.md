@@ -47,6 +47,7 @@ scripts/demo-reset.sh
 | 20-admin-catalog | done: administrator catalog and tier-schedule pages, audited; flow-check cache step pauses Catalog (D-101) | `work/done/20-admin-catalog/result.md`, `docs/evidence/run-20-admin-catalog.txt` |
 | 21-admin-accounts | done: administrator account search, region, unlock, cancel, overrides; audited | `work/done/21-admin-accounts/result.md`, `docs/evidence/run-21-admin-accounts.txt` |
 | 22-audit-viewer | done: administrator audit page merging the three services' logs | `work/done/22-audit-viewer/result.md`, `docs/evidence/run-22-audit-viewer.txt` |
+| 23-data-export | done: one-time JSON export of an account's data from the three services | `work/done/23-data-export/result.md`, `docs/evidence/run-23-data-export.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |

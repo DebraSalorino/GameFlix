@@ -1,0 +1,61 @@
+Run 23-data-export evidence. 2026-12-07 19:30 EST.
+
+$ scripts/verify.sh (full, after the review fixes)
+PASS export link shown once: matched /^/exports/[A-Za-z0-9_-]{43}$/
+PASS export page says the link works once: found "This link works once."
+PASS export downloads as gameflix-export.json: found "filename="gameflix-export.json""
+PASS export holds this user's account: found ""username":"flow_1796689775""
+PASS the same link a second time: 410
+TOTAL: 138 passed, 0 failed
+VERIFY FULL: PASS
+
+$ module tests
+tests 828 failures 0 errors 0 skipped 0 {'subscription-service': 218, 'catalog-service': 188, 'auth-service': 168, 'web-frontend': 254}
+
+$ docker compose ps
+auth-service healthy
+catalog-service healthy
+mysql healthy
+subscription-service healthy
+web-frontend healthy
+
+$ work/active/23-data-export/acceptance.sh
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/dto/ExportFavorite.java exists
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/dto/ExportPlay.java exists
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/dto/CatalogExportResponse.java exists
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/CatalogExportService.java exists
+PASS contract: catalog-service/src/main/java/com/gameflix/catalog/CatalogExportController.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/ExportSubscription.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/ExportSession.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/dto/SubscriptionExportResponse.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/SubscriptionExportService.java exists
+PASS contract: subscription-service/src/main/java/com/gameflix/subscription/SubscriptionExportController.java exists
+PASS contract: auth-service/src/main/resources/db/migration/V9__data_export.sql exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/DataExport.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/DataExportRepository.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/ExportUnavailableException.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/SubscriptionClient.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/dto/ExportCreatedResponse.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/DataExportService.java exists
+PASS contract: auth-service/src/main/java/com/gameflix/auth/DataExportController.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/dto/ExportLink.java exists
+PASS contract: web-frontend/src/main/java/com/gameflix/web/DataExportPageController.java exists
+PASS contract: auth-service/src/main/resources/db/migration/V9__data_export.sql creates data_export with token_hash
+PASS contract: Auth SecurityConfig permits /api/v1/exports
+PASS contract: auth-service/src/main/resources/application.properties has gameflix.subscription.base-url
+PASS contract: compose.yaml gives auth-service SUBSCRIPTION_BASE_URL
+PASS contract: web-frontend/src/main/resources/templates/account-export.html exists
+PASS contract: web-frontend/src/main/resources/templates/account-export.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/account-export.html has no <script>
+PASS contract: web-frontend/src/main/resources/templates/export-gone.html exists
+PASS contract: web-frontend/src/main/resources/templates/export-gone.html has a <main> landmark
+PASS contract: web-frontend/src/main/resources/templates/export-gone.html has no <script>
+PASS contract: account.html has the Download my data form to /account/export
+PASS AC-6: scripts/flow-check.sh has the /account/export step
+PASS records: docs/walkthroughs/data-export.md exists
+PASS records: DECISION_LOG.md has a new row for run 23
+PASS live: GET /api/v1/exports/not-a-real-token on Auth is 410
+PASS live: POST /api/v1/users/me/exports without a token on Auth is 401
+PASS live: GET /api/v1/me/export without a token on Catalog is 401
+PASS live: GET /api/v1/me/export without a token on Subscription is 401
+TOTAL: 38 passed, 0 failed, 0 skipped
