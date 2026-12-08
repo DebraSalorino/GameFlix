@@ -114,6 +114,6 @@ class GamePageTierChangeWebTest {
     private static GameDetail game(Long gameId, UpcomingTierChange upcoming) {
         return new GameDetail(gameId, "Hollow Crown of Vael", "Short.", "https://placehold.co/400x225",
                 List.of("RPG"), 3, false, "Long.", "Publisher", "Developer", LocalDate.of(2026, 2, 1),
-                List.of("EU", "UK", "US"), upcoming);
+                List.of("EU", "UK", "US"), upcoming, null);
     }
 }

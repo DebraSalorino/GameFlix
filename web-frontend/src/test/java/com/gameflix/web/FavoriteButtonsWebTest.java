@@ -231,6 +231,6 @@ class FavoriteButtonsWebTest {
     private static GameDetail detail(Long gameId, String title) {
         return new GameDetail(gameId, title, "Short.", "https://placehold.co/400x225",
                 List.of("Action"), 1, false, "Long.", "Publisher", "Developer", LocalDate.of(2026, 2, 1),
-                List.of("EU", "UK", "US"), null);
+                List.of("EU", "UK", "US"), null, null);
     }
 }

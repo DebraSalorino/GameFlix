@@ -120,7 +120,7 @@ class PopularGamesJsonTest {
     void detail_stillWorks() throws Exception {
         when(gameService.getVisibleGame(5L)).thenReturn(new GameDetailResponse(5L, "Echo", "Short.",
                 "https://placehold.co/400x225", List.of("Action"), 1, false, "Long.", "Publisher", "Developer",
-                LocalDate.of(2026, 1, 1), List.of("EU", "UK", "US"), null));
+                LocalDate.of(2026, 1, 1), List.of("EU", "UK", "US"), null, null));
 
         mockMvc.perform(get("/api/v1/games/5"))
                 .andExpect(status().isOk())

@@ -114,6 +114,6 @@ class GameDetailJsonTest {
     private static GameDetailResponse detail(Long gameId, int tierRequired, UpcomingTierChange upcoming) {
         return new GameDetailResponse(gameId, "Some Game", "Short.", "https://placehold.co/400x225",
                 List.of("Action"), tierRequired, false, "Long.", "Publisher", "Developer",
-                LocalDate.of(2026, 1, 1), List.of("EU", "UK", "US"), upcoming);
+                LocalDate.of(2026, 1, 1), List.of("EU", "UK", "US"), upcoming, null);
     }
 }

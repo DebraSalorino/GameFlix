@@ -38,7 +38,8 @@ import static org.mockito.Mockito.when;
  * PUBLISHED games (D-63), the "available at tier" filter (D-64), and the tier schedule
  * (run 11-tier-schedule, spec.md AC-1 to AC-3; docs/SPEC-R2.md section 6.1), relevance search
  * (run 12-search, spec.md AC-1 to AC-5; docs/SPEC-R2.md section 6.4), and the home page rows with
- * the summary's slug and leavingOn (run 31-catalog-data, spec.md AC-4).
+ * the summary's slug and leavingOn (run 31-catalog-data, spec.md AC-4), and the detail's leavingOn
+ * (run 35-game-page, spec.md AC-6).
  *
  * <p>The repositories are Mockito mocks and the clock is fixed, so these tests need no MySQL,
  * no Spring and no network, and "now" never moves.
@@ -1025,6 +1026,43 @@ class GameServiceTest {
         assertNotNull(rows.featured());
         assertEquals("ember-wastes-run", rows.featured().slug());
         assertEquals(LocalDate.of(2026, 12, 12), rows.featured().leavingOn());
+    }
+
+    /**
+     * Run 35 AC-6 (spec.md "Contract", Catalog). Rule: the detail response carries leavingOn by
+     * the same rule as the summaries: the UTC date of the licence end when the game is leaving soon.
+     * Sends: getVisibleGame(5) for a visible game whose licence ends at 2026-12-12T01:00:00Z
+     * (3 days 13 hours after NOW; still the 11th in US time zones).
+     * Expects: leavingSoon true; leavingOn 2026-12-12.
+     */
+    @Test
+    void detail_leavingGame_carriesLeavingOn() {
+        Game game = rowGame(EMBER, GameStatus.PUBLISHED, LocalDate.of(2026, 3, 27),
+                NOW.minus(days(365)), Instant.parse("2026-12-12T01:00:00Z"));
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+
+        GameDetailResponse detail = gameService.getVisibleGame(5L);
+
+        assertTrue(detail.leavingSoon());
+        assertEquals(LocalDate.of(2026, 12, 12), detail.leavingOn());
+    }
+
+    /**
+     * Run 35 AC-6 (spec.md "Contract", Catalog). Rule: a game that is not leaving soon has no
+     * leavingOn in its detail.
+     * Sends: getVisibleGame(6) for a visible game ending in 15 days.
+     * Expects: leavingSoon false; leavingOn null.
+     */
+    @Test
+    void detail_stayingGame_hasNullLeavingOn() {
+        Game game = rowGame("Staying Game", GameStatus.PUBLISHED, LocalDate.of(2026, 3, 27),
+                NOW.minus(days(365)), NOW.plus(days(15)));
+        when(gameRepository.findById(6L)).thenReturn(Optional.of(game));
+
+        GameDetailResponse detail = gameService.getVisibleGame(6L);
+
+        assertFalse(detail.leavingSoon());
+        assertNull(detail.leavingOn());
     }
 
     // ------------------------------------------------------------------ helpers
