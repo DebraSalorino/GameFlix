@@ -8,7 +8,6 @@
 |---|---|
 | Claude (Anthropic), in the claude.ai chat | Turning Debra's SRS, user stories, architecture, endpoint and ERD documents into `docs/SPEC.md` and `CLAUDE.md`; earlier course deliverables and the decision log (decisions D-01 to D-26). |
 | Claude Code (Anthropic), on Debra's Mac | Writing, building and testing the code in this repository from `docs/SPEC.md`, phases 0 to 6, in one unattended run on 2026-12-02 (decision D-25): the changes to `auth-service`, all of `catalog-service`, `subscription-service` and `web-frontend`, `compose.yaml`, the CI workflow, the scripts, and the documents in `docs/`. |
-
 | Claude Code (Anthropic), on Debra's Mac, release 2 | The 28 backlog runs of `work/backlog.md` (prompts P-05 to P-09 in `PROMPT_JOURNAL.md`, 2026-12-07), each following `work/RUN-PROTOCOL.md`: spec, acceptance tests, plan, code, full verify, independent review, fixes, records, merge. Every run's spec, assumptions, review and result are in `work/done/<slug>/`. |
 | Claude Code subagents (fresh contexts started by the main session) | Writing each run's acceptance tests from its `spec.md` before the code, the independent review of each run's diff (`review.md`), and, in runs 25 and 28, drafting some files (the OpenAPI contract files; README, runbook and module READMEs) that the main session then checked. |
 

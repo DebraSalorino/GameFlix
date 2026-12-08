@@ -53,7 +53,7 @@ scripts/demo-reset.sh
 | 25-api-contract | done: OpenAPI 3.1 files in `docs/api/` and `ApiContractTest` in each service, failing the build on path/method drift | `work/done/25-api-contract/result.md`, `docs/evidence/run-25-api-contract.txt` |
 | 26-accessibility-gate | done: `scripts/a11y-gate.sh` and the CI `accessibility` job (axe on five public pages); local scan: no violations; sign-in error element fixed | `work/done/26-accessibility-gate/result.md`, `docs/evidence/run-26-accessibility-gate.txt` |
 | 27-performance-check | done: `tools/LoadCheck.java`; search, API and page thresholds pass, the entitlement check misses p95 and p99 (likely a missing `user_id` index, TD-28) | `work/done/27-performance-check/result.md`, `docs/PERFORMANCE.md`, `docs/evidence/load-check.txt` |
-| 28-release-documents | active: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
+| 28-release-documents | done: README, runbook, limitations, debt, test report (938 tests), AI disclosure, module READMEs, CHANGELOG 2.0.0, walkthrough index; a fresh clone ran by the README and passed the flow check (145) | `work/done/28-release-documents/result.md`, `docs/evidence/run-28-fresh-clone.txt` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -106,11 +106,11 @@ to ADR-004 are all Accepted.
 ## For Debra to check
 1. **CI (required before the demo):** open https://github.com/DebraSalorino/GameFlix/actions. The
    runs for the latest commits should be green in all four `build` matrix jobs (each listing
-   `sbom-<module>` and `test-reports-<module>` artifacts) **and in the new `accessibility` job**
+   `sbom-<module>` and `test-reports-<module>` artifacts) **and in the new `accessibility` job on GitHub Actions**
    (run 26), which should list an `accessibility-results` artifact. If a step is red, its log names it.
 2. **A browser walk-through of each release 2 page** at http://localhost:8081 (keyboard and screen
    reader too): "Who's playing?" (`/profiles`) and `/account/profiles` (run 10); favorites buttons
-   and `/favorites` (run 13); `/history` and "Popular on GameFlix" (run 14); the account page's plan
+   and `/favorites` (run 13); `/history`, and "Popular on GameFlix" after a search that finds nothing (run 14); the account page's plan
    status, billing history, cancel, password and consent (runs 07, 15); `/plans` and the upgrade
    page (run 17); a playing page kept open for a few minutes, the heartbeat (run 18); the grace
    banner and `/account/payment` with `scripts/demo-time-travel.sh <username> renew-due` and

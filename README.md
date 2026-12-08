@@ -14,7 +14,7 @@ Docker Compose. This is release 2 (`docs/SPEC-R2.md`); release 1 is the tag `v1.
 | `subscription-service` | 8083 | Plans, simulated checkout, the lifecycle (renewal, grace, past due, cancel, expiry), invoices, plan changes; the play access decision with reason codes, sessions with heartbeat, entitlement overrides |
 | `mysql` | 3307 on your Mac | One schema and one database account per service |
 
-Each of the three services keeps an append-only audit log, which administrators read at
+Each of the three services keeps an append-only audit log (append-only in code, TD-11), which administrators read at
 `/admin/audit`.
 
 ```
@@ -81,7 +81,8 @@ Sign in at http://localhost:8081/login as `admin@gameflix.test` (`ADMIN_EMAIL`) 
 `ADMIN_PASSWORD` from your `.env` (look it up in the file; do not paste it anywhere). The
 navigation then shows **Admin**, which opens `/admin`: `/admin/games` (games and tier schedules),
 `/admin/accounts` (search, region, unlock, cancel, overrides) and `/admin/audit` (the three
-audit logs). Anyone else who opens an `/admin` page gets the 404 page.
+audit logs). A visitor who is not signed in is sent to the sign-in page; any other signed-in
+user gets the 404 page.
 
 ## Scripts and demo tools
 
@@ -91,9 +92,9 @@ audit logs). Anyone else who opens an `/admin` page gets the 404 page.
 | `scripts/verify.sh` | The single definition of done: the tests, then build the JARs, start the stack and run `scripts/flow-check.sh` |
 | `scripts/flow-check.sh` | Drives the running site with curl like a browser (register, sign in, subscribe, play, profiles, administration, export, deletion and more); one PASS or FAIL line per check, exit 1 on any FAIL |
 | `scripts/demo-reset.sh` | Fresh demo data: **deletes** this project's database volume, rebuilds and starts the stack, so the seeders run again |
-| `scripts/demo-time-travel.sh <username> renew-due` | Moves the user's subscription period end to one minute ago |
-| `scripts/demo-time-travel.sh <username> grace-over` | Moves the user's grace period start to 8 days ago |
-| `scripts/demo-time-travel.sh <username> deletion-due` | Moves the user's deletion request to 15 days ago |
+| `scripts/demo-time-travel.sh <username> renew-due` | Moves the period end of the user's ACTIVE or CANCELED subscription to one minute ago |
+| `scripts/demo-time-travel.sh <username> grace-over` | Moves the grace start of the user's GRACE subscription to 8 days ago |
+| `scripts/demo-time-travel.sh <username> deletion-due` | Moves the deletion request of a PENDING_DELETION account to 15 days ago |
 | `scripts/a11y-gate.sh a11y-results/*.json` | Reads axe scan results and fails on any critical or serious violation (the CI `accessibility` job runs it) |
 | `java tools/LoadCheck.java` | Load check against the running stack, one PASS or MISS line per SRS threshold (`docs/PERFORMANCE.md`) |
 | `scripts/with-env.sh <auth\|catalog\|subscription\|web> <command>` | Runs a command in a module folder with `.env` loaded (tests or a service outside Docker) |
