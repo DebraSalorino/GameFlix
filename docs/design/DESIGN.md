@@ -41,9 +41,9 @@ custom markup; restyle them through the theme.
 | `--gf-text` | `#F2F4F8` | Main text |
 | `--gf-text-2` | `#C9CFDA` | Body copy on panels, links |
 | `--gf-muted` | `#9AA3B2` | Secondary text (passes 4.5:1 on bg and surface) |
-| `--gf-accent` | `#9D8CFF` | Primary buttons (with `#0B0D12` text), active nav underline |
+| `--gf-accent` | `#9D8CFF` | The old violet accent; kept as a value, no longer used (D-128) |
 | `--gf-focus` | `#B4A7FF` | Focus outline, 2px, offset 3px |
-| `--gf-brand` | `#F4511E` | Only the "FLIX" half of the logo |
+| `--gf-brand` | `#F4511E` | The "FLIX" half of the logo, and the fill for primary actions (with `#0B0D12` text): primary buttons, the active nav underline, checked boxes, the current plan's border, the active page number (D-128) |
 | `--gf-warn` | `#FFB547` | Leaving-soon badges and notices (dark text on a filled badge) |
 | `--gf-ok` | `#7FE0C4` | Passed checks, success |
 | `--gf-danger` | `#FF8A80` | Errors and destructive actions on dark |
@@ -61,13 +61,13 @@ in `--gf-brand`. Text only, no image.
 ## Components
 | Component | Description |
 |---|---|
-| Top bar | Logo; links Browse, Favorites, History, Plans (signed-in links only when signed in); search box (posts to `/` with `q`); on the right the profile chip (avatar circle, profile name, plan name) or Sign in and Register. Account, Profiles, Switch profile, Admin and Sign out live in a details/summary menu under the chip (no JavaScript). The active link has a 2px accent underline. Wraps on small screens. |
+| Top bar | Logo; links Browse, Favorites, History, Plans (signed-in links only when signed in); search box (posts to `/` with `q`); on the right the profile chip (avatar circle, profile name, plan name) or Sign in and Register. Account, Profiles, Switch profile, Admin and Sign out live in a details/summary menu under the chip (no JavaScript). The active link has a 2px brand-colour underline. Wraps on small screens. |
 | Cover card | Portrait 3:4 image with 10px radius; plan badge top-left (Essential, Premium, Ultimate as text on `#0B0D12`); title bar across the bottom on `#0B0D12`, Chakra Petch 700 uppercase 17px; below the card the genre in muted text and an optional note ("Leaves Dec 21" in `--gf-warn`, "Played yesterday" in muted). The whole card is one link. On hover or focus the art lifts 4px with a 2px focus-colour ring. One Thymeleaf fragment used everywhere a game is listed. |
 | Row | Section heading (26px) with an optional "see all" link, then a grid: `repeat(auto-fill, minmax(170px, 1fr))`, gap 24px 20px. |
 | Hero | Panel with 16px radius: left, badges, game title (60px), meta line, short description, Play now or Details, favorite button; right, the game's wide art if it has one, else its cover. |
 | Chips | Genre filters as 44px pill links; the selected chip is filled light with dark text. |
 | Panel | `--gf-surface`, 1px border, 14px radius, 22px padding. Used for the game page action box, "Your access", plan cards, account sections. |
-| Buttons | Primary: accent fill, dark text, 48px tall, 10px radius. Secondary: 1px `#3A4354` outline, light text. Danger: outline in `--gf-danger`. |
+| Buttons | Primary: brand fill (`--gf-brand`), dark text, brightens slightly on hover, 48px tall, 10px radius. Secondary: 1px `#3A4354` outline, light text. Danger: outline in `--gf-danger`. |
 | Forms and tables | Bootstrap's, themed: inputs on `--gf-surface` with `#2A3140` border and 44px height; tables with hairline rows, no zebra stripes; field errors in `--gf-danger` with text, never colour alone. |
 | Notices | Success, warning and error alerts as panels with a 1px border in the matching colour and an icon; the grace banner is a warning notice under the top bar. |
 | Access checklist | A list of the five access conditions, each with a check or cross icon (with a text alternative), a label and one line of detail. |

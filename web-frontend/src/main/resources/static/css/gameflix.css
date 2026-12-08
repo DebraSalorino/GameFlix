@@ -61,9 +61,9 @@
   --gf-text: #F2F4F8;        /* main text */
   --gf-text-2: #C9CFDA;      /* body copy on panels, links */
   --gf-muted: #9AA3B2;       /* secondary text; at least 4.5:1 on bg and surface */
-  --gf-accent: #9D8CFF;      /* primary buttons (dark text on it), active link underline */
+  --gf-accent: #9D8CFF;      /* the old violet accent: kept as a design value, no longer used (D-128) */
   --gf-focus: #B4A7FF;       /* keyboard focus outline */
-  --gf-brand: #F4511E;       /* only the "FLIX" half of the logo */
+  --gf-brand: #F4511E;       /* the logo's "FLIX", primary buttons (dark text on it), accents (D-128) */
   --gf-warn: #FFB547;        /* leaving-soon badges and warning notices */
   --gf-ok: #7FE0C4;          /* passed checks, success */
   --gf-danger: #FF8A80;      /* errors and destructive actions */
@@ -207,10 +207,10 @@ summary:focus-visible,
   text-decoration: none;
   border-bottom: 2px solid transparent;
 }
-/* The page you are on (aria-current="page"): white, with the accent underline. */
+/* The page you are on (aria-current="page"): white, with the brand-colour underline. */
 .gf-nav a[aria-current="page"] {
   color: #FFFFFF;
-  border-bottom-color: var(--gf-accent);
+  border-bottom-color: var(--gf-brand);
 }
 .gf-search {
   flex: 1 1 240px;
@@ -373,17 +373,23 @@ summary:focus-visible,
 .btn-success,
 .btn-warning {
   --bs-btn-color: var(--gf-bg);
-  --bs-btn-bg: var(--gf-accent);
-  --bs-btn-border-color: var(--gf-accent);
+  --bs-btn-bg: var(--gf-brand);
+  --bs-btn-border-color: var(--gf-brand);
   --bs-btn-hover-color: var(--gf-bg);
-  --bs-btn-hover-bg: var(--gf-focus);
-  --bs-btn-hover-border-color: var(--gf-focus);
+  --bs-btn-hover-bg: var(--gf-brand);
+  --bs-btn-hover-border-color: var(--gf-brand);
   --bs-btn-active-color: var(--gf-bg);
-  --bs-btn-active-bg: var(--gf-focus);
-  --bs-btn-active-border-color: var(--gf-focus);
+  --bs-btn-active-bg: var(--gf-brand);
+  --bs-btn-active-border-color: var(--gf-brand);
   --bs-btn-disabled-color: var(--gf-bg);
-  --bs-btn-disabled-bg: var(--gf-accent);
-  --bs-btn-disabled-border-color: var(--gf-accent);
+  --bs-btn-disabled-bg: var(--gf-brand);
+  --bs-btn-disabled-border-color: var(--gf-brand);
+}
+/* On hover the brand fill brightens a little, so the colour stays the same red-orange (D-128). */
+.btn-primary:hover,
+.btn-success:hover,
+.btn-warning:hover {
+  filter: brightness(1.12);
 }
 .btn-outline-primary,
 .btn-outline-secondary,
@@ -441,8 +447,8 @@ summary:focus-visible,
   border-color: var(--gf-border-strong);
 }
 .form-check-input:checked {
-  background-color: var(--gf-accent);
-  border-color: var(--gf-accent);
+  background-color: var(--gf-brand);
+  border-color: var(--gf-brand);
 }
 .form-label {
   font-weight: 500;
@@ -994,7 +1000,7 @@ summary:focus-visible,
 }
 
 /* ---------- Plans ----------------------------------------------------------------------------
-   Three panels side by side; one column on a phone. The user's plan has an accent border. */
+   Three panels side by side; one column on a phone. The user's plan has a brand-colour border. */
 .gf-plans {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1005,7 +1011,7 @@ summary:focus-visible,
   flex-direction: column;
 }
 .gf-plan-current {
-  border: 2px solid var(--gf-accent);
+  border: 2px solid var(--gf-brand);
 }
 .gf-plan-badge {
   align-self: flex-start;
@@ -1218,9 +1224,9 @@ summary:focus-visible,
   --bs-pagination-disabled-bg: var(--gf-bg);
   --bs-pagination-disabled-color: var(--gf-muted);
   --bs-pagination-disabled-border-color: var(--gf-border);
-  --bs-pagination-active-bg: var(--gf-accent);
+  --bs-pagination-active-bg: var(--gf-brand);
   --bs-pagination-active-color: var(--gf-bg);
-  --bs-pagination-active-border-color: var(--gf-accent);
+  --bs-pagination-active-border-color: var(--gf-brand);
 }
 .page-link {
   min-height: 44px;

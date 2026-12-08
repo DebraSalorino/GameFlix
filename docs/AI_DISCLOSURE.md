@@ -60,6 +60,9 @@ only crops each original to 3:4 from the top and resizes it to 600 by 800 (D-118
 are not committed (`cover-originals/` is git-ignored). Games without a cover file show a cover
 drawn by `CoverController` from fixed shapes and colours, with no AI involved. The rule against
 real products' names and artwork stays (D-23).
+Later on 2026-12-08, 56 more ChatGPT covers and a wide Saltglass image were imported, and the 34
+games without painted art received filler covers that Claude (in the claude.ai chat) generated
+with a Python script, one scene per game (D-129, D-130).
 
 ## Where every AI decision is recorded
 - `DECISION_LOG.md`: every choice the specification left open, with alternatives and who proposed
