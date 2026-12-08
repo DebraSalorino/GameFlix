@@ -1,0 +1,27 @@
+# Earlier runs of tools/LoadCheck.java on the same stack, 2026-12-07 (kept to show the trend; the final run is docs/evidence/load-check.txt)
+# Run A: trial with the first draft, about 22:28 EST, on a table of a few hundred play_session rows. Output:
+Percentile self-test: the 95th percentile of 1 to 100 is 95. OK
+Creating 100 test users with the Essential plan ...
+Driving catalog search  GET /api/v1/games?q=ember with 100 users for 30 s ...
+Driving plans list      GET /api/v1/plans with 100 users for 30 s ...
+Driving home page       GET / with 100 users for 30 s ...
+Driving play            POST /api/v1/sessions with 100 users for 30 s ...
+
+Results (100 concurrent users, 30 s per target; nearest-rank percentiles):
+target                                  requests  errors    p95 ms    p99 ms  threshold        result
+catalog search  GET /api/v1/games?q=ember     20892       0       153       276  p95 < 300 ms     PASS
+plans list      GET /api/v1/plans         659381       0        11        17  p95 < 500 ms     PASS
+home page       GET /                      26041       0       185       234  p95 < 1200 ms    PASS
+play            POST /api/v1/sessions      26377       0       145       195  p95 < 100 ms     MISS
+play            POST /api/v1/sessions      26377       0       145       195  p99 < 250 ms     PASS
+exit=0
+
+# Run B: commit 74bcb53 (the first committed version), 22:33 EST. Output as committed in 74bcb53:
+Results (100 concurrent users, 30 s per target; nearest-rank percentiles):
+target                                      requests  errors    p95 ms    p99 ms  threshold        result
+catalog search  GET /api/v1/games?q=ember      21672       0       146       265  p95 < 300 ms     PASS
+plans list      GET /api/v1/plans             705792       0        10        16  p95 < 500 ms     PASS
+home page       GET /                          23608       0       190       241  p95 < 1200 ms    PASS
+play            POST /api/v1/sessions          19035       0       202       267  p95 < 100 ms     MISS
+play            POST /api/v1/sessions          19035       0       202       267  p99 < 250 ms     MISS
+exit=0
