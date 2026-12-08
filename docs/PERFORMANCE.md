@@ -6,7 +6,7 @@ run the check (out of scope), and nothing was tuned to meet them.
 
 ## How it was measured
 - **When and where:** 2026-12-07, Debra's Mac (Apple M5 Max, 18 cores, 128 GB; Docker Desktop with
-  18 CPUs and about 8 GB), commit `96edb52`, the stack as `scripts/verify.sh` left it (all five
+  18 CPUs and about 8 GB), commit `96edb52` with `tools/LoadCheck.java` as committed in `74bcb53`, the stack as `scripts/verify.sh` left it (all five
   containers healthy). The load generator ran on the same Mac, so it competed with the stack for CPU.
 - **Load:** 100 concurrent virtual users per target, each sending requests back to back for 30
   seconds; one target after the other. Percentiles are nearest-rank (the 95th of 1 to 100 is 95;

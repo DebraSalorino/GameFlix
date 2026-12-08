@@ -1,4 +1,4 @@
-# java tools/LoadCheck.java  (2026-12-07 22:33 EST, commit 96edb52, branch run/27-performance-check)
+# java tools/LoadCheck.java  (2026-12-07 22:33 EST, commit 96edb52 plus tools/LoadCheck.java as committed in 74bcb53, branch run/27-performance-check)
 # Machine: Apple M5 Max, 18 cores, 128 GB; Docker Desktop: 18 CPUs, 8317202432 bytes; openjdk version "26.0.1" 2026-04-21
 # Stack: this project's Compose stack as left by scripts/verify.sh, all five containers healthy; load generator on the same Mac.
 
