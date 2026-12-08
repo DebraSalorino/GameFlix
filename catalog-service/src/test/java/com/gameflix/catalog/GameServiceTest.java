@@ -739,6 +739,67 @@ class GameServiceTest {
         assertEquals("Old Ember Mine", second.content().get(0).title());
     }
 
+    // ------------------------------------------------------------------ search per word (run 29)
+
+    /**
+     * Run 29 AC-1 (D-113). Rule: each query word matches on its own, and the score is the lowest
+     * level any word needed: "embr" needs a typo (1), "was" is a word start (2).
+     * Sends: searchScore("Ember Wastes Run", "embr was").
+     * Expects: 1.
+     */
+    @Test
+    void searchScore_typoWordAndPrefixWord_is1() {
+        assertEquals(1, gameService.searchScore(EMBER, "embr was"));
+    }
+
+    /**
+     * Run 29 AC-2 (D-113). Rule: the word order does not matter; the lowest word level still wins.
+     * Sends: searchScore("Ember Wastes Run", "was embr").
+     * Expects: 1.
+     */
+    @Test
+    void searchScore_prefixWordThenTypoWord_is1() {
+        assertEquals(1, gameService.searchScore(EMBER, "was embr"));
+    }
+
+    /**
+     * Run 29 AC-2 (D-113). Rule: if any query word matches no title word, the game does not match.
+     * Sends: searchScore("Ember Wastes Run", "embr xyz") ("xyz" matches nothing).
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_oneWordMatchesNothing_is0() {
+        assertEquals(0, gameService.searchScore(EMBER, "embr xyz"));
+    }
+
+    /**
+     * EDGE CASE. Run 29 AC-2 (D-113). Rule: a 3-letter word still allows no typo when it is
+     * matched on its own, so "sun" (1 edit from "run") fails and the whole query scores 0.
+     * Sends: searchScore("Ember Wastes Run", "sun was").
+     * Expects: 0.
+     */
+    @Test
+    void searchScore_threeLetterTypoWordWithPrefixWord_is0() {
+        assertEquals(0, gameService.searchScore(EMBER, "sun was"));
+    }
+
+    /**
+     * Run 29 AC-1 (D-113). Rule: a mixed query (one typo word, one word start) now finds the game
+     * through the normal search path.
+     * Sends: a search with q="embr was" over the visible game "Ember Wastes Run".
+     * Expects: totalElements 1, and the one result is "Ember Wastes Run".
+     */
+    @Test
+    void searchGames_typoWordAndPrefixWord_findsEmberWastesRun() {
+        Game game = gameReleased(EMBER, 1, LocalDate.of(2025, 3, 1));
+        when(gameRepository.findAllByOrderByReleaseDateDescIdAsc()).thenReturn(List.of(game));
+
+        GamePageResponse page = gameService.searchGames(new GameSearchParams("embr was", null, null, null, null, null));
+
+        assertEquals(1, page.totalElements());
+        assertEquals(EMBER, page.content().get(0).title());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** @return a Duration of the given number of days */
