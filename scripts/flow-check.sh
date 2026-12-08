@@ -189,6 +189,17 @@ check_browse() {
   # which stops at the first match, and under pipefail a long text then counts as a failure.
   json="$(curl -s --max-time 20 "$CATALOG_URL/api/v1/games/rows" | head -c 300)"
   expect_match "rows endpoint has a featured game" "$json" '"featured":\{"gameId":[0-9]+'
+  # Run 32 (D-118): an imported cover and a generated one are served by the web frontend, and
+  # the catalog's images point at them.
+  local headers
+  headers="$(curl -sI --max-time 20 "$BASE/covers/ember-wastes-run.jpg")"
+  expect_match "imported cover served as JPEG" "$headers" '^HTTP/[0-9.]+ 200'
+  expect_match "imported cover content type" "$headers" '[Cc]ontent-[Tt]ype: image/jpeg'
+  headers="$(curl -sI --max-time 20 "$BASE/covers/generated/ember-wastes-run.svg")"
+  expect_match "generated cover served as SVG" "$headers" '^HTTP/[0-9.]+ 200'
+  expect_match "generated cover content type" "$headers" '[Cc]ontent-[Tt]ype: image/svg\+xml'
+  html="$(page "$BASE/")"
+  expect_text "catalog images come from /covers/" "$html" 'src="/covers/'
 }
 
 # 2. Filters: genre and region together; the empty state with the active filters and Clear link.

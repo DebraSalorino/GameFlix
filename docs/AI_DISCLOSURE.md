@@ -46,6 +46,18 @@ itself AI-assisted and documented there (its `README.md` and `PROMPT_JOURNAL.md`
   (`docs/PERFORMANCE.md`); run 28 started a fresh clone by the README alone
   (`docs/evidence/run-28-fresh-clone.txt`).
 
+## Cover art (run 32)
+
+The game covers in `web-frontend/src/main/resources/static/covers/` were generated with
+**ChatGPT** (image generation) from prompts written by Claude (in the claude.ai chat), one per
+game, in `docs/design/gameflix-games.csv` (column `art_prompt`). Debra generated them and chose
+which to keep (D-116); she accepted the first ten as generated, including two with small emblems
+that Claude had flagged. Claude Code did not create or edit any artwork: `scripts/import-covers.sh`
+only crops each original to 3:4 from the top and resizes it to 600 by 800 (D-118). The originals
+are not committed (`cover-originals/` is git-ignored). Games without a cover file show a cover
+drawn by `CoverController` from fixed shapes and colours, with no AI involved. The rule against
+real products' names and artwork stays (D-23).
+
 ## Where every AI decision is recorded
 - `DECISION_LOG.md`: every choice the specification left open, with alternatives and who proposed
   it. Claude Code's proposals stay "Pending review" until Debra accepts them.

@@ -1,5 +1,7 @@
 package com.gameflix.web.dto;
 
+import com.gameflix.web.CoverResolver;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.time.LocalDate;
@@ -33,4 +35,14 @@ public record GameDetail(Long gameId, String title, String shortDescription, Str
                          String longDescription, String publisher, String developer,
                          LocalDate releaseDate, List<String> permittedRegions,
                          UpcomingTierChange upcomingTierChange) {
+
+    /**
+     * The picture the page shows (run 32): the cover file, or a generated cover. This record has
+     * no slug, so CoverResolver reads it from the cover address.
+     *
+     * @return the address for the page's img src
+     */
+    public String coverUrl() {
+        return CoverResolver.cover(null, coverImage);
+    }
 }

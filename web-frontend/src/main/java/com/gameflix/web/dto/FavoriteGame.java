@@ -1,5 +1,7 @@
 package com.gameflix.web.dto;
 
+import com.gameflix.web.CoverResolver;
+
 import java.util.List;
 
 /**
@@ -16,4 +18,14 @@ import java.util.List;
  */
 public record FavoriteGame(Long gameId, String title, String shortDescription, String coverImage,
                            List<String> genres, Integer tierRequired, boolean leavingSoon, boolean available) {
+
+    /**
+     * The picture the page shows (run 32): the cover file, or a generated cover. This record has
+     * no slug, so CoverResolver reads it from the cover address.
+     *
+     * @return the address for the page's img src
+     */
+    public String coverUrl() {
+        return CoverResolver.cover(null, coverImage);
+    }
 }

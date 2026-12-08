@@ -13,8 +13,9 @@
             <!-- A game that is gone: only its cover is greyed (opacity-50) and a muted border is
                  added; the text and the Remove button keep full contrast (run 13 review). -->
             <article class="card h-100" th:classappend="${!game.available} ? 'border-secondary bg-light'">
+                <!-- CoverResolver (run 32) picks the cover file or a generated cover. -->
                 <img class="card-img-top cover" th:classappend="${!game.available} ? 'opacity-50'"
-                     th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+                     th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
                 <div class="card-body">
                     <h2 class="h5 card-title">
                         <a th:if="${game.available}" th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>

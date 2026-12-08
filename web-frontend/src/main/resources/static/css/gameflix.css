@@ -512,6 +512,7 @@ summary:focus-visible,
 .cover {
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: top;   /* portrait covers (run 32) show their top, where the art is */
   background: var(--gf-surface);
 }
 

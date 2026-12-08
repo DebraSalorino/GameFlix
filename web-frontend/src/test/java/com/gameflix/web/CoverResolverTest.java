@@ -23,7 +23,6 @@ class CoverResolverTest {
     // A slug that has no cover file anywhere.
     private static final String WITHOUT_FILE = "no-such-cover-game";
 
-    private final CoverResolver resolver = new CoverResolver();
 
     /**
      * Rule AC-2 (contract: file present → the file path).
@@ -32,7 +31,7 @@ class CoverResolverTest {
      */
     @Test
     void cover_filePresent_returnsFilePath() {
-        assertEquals("/covers/fixture-cover.jpg", resolver.cover(WITH_FILE, null));
+        assertEquals("/covers/fixture-cover.jpg", CoverResolver.cover(WITH_FILE, null));
     }
 
     /**
@@ -42,7 +41,7 @@ class CoverResolverTest {
      */
     @Test
     void cover_fileAbsent_returnsGeneratedPath() {
-        assertEquals("/covers/generated/no-such-cover-game.svg", resolver.cover(WITHOUT_FILE, null));
+        assertEquals("/covers/generated/no-such-cover-game.svg", CoverResolver.cover(WITHOUT_FILE, null));
     }
 
     /**
@@ -54,7 +53,7 @@ class CoverResolverTest {
     @Test
     void cover_fileAbsentWithLocalCoverImage_returnsGeneratedPath() {
         assertEquals("/covers/generated/no-such-cover-game.svg",
-                resolver.cover(WITHOUT_FILE, "/covers/no-such-cover-game.jpg"));
+                CoverResolver.cover(WITHOUT_FILE, "/covers/no-such-cover-game.jpg"));
     }
 
     /**
@@ -65,7 +64,7 @@ class CoverResolverTest {
      */
     @Test
     void cover_nullSlug_usesSlugFromCoverImage() {
-        assertEquals("/covers/fixture-cover.jpg", resolver.cover(null, "/covers/fixture-cover.jpg"));
+        assertEquals("/covers/fixture-cover.jpg", CoverResolver.cover(null, "/covers/fixture-cover.jpg"));
     }
 
     /**
@@ -75,8 +74,8 @@ class CoverResolverTest {
      */
     @Test
     void wide_absent_returnsNull() {
-        assertNull(resolver.wide(WITH_FILE, null));
-        assertNull(resolver.wide(WITHOUT_FILE, null));
+        assertNull(CoverResolver.wide(WITH_FILE, null));
+        assertNull(CoverResolver.wide(WITHOUT_FILE, null));
     }
 
     /**
@@ -89,8 +88,8 @@ class CoverResolverTest {
     void httpsCoverImage_isPassedThrough() {
         String external = "https://example.test/a.png";
 
-        assertEquals(external, resolver.cover(WITH_FILE, external));
-        assertNull(resolver.wide(WITH_FILE, external));
+        assertEquals(external, CoverResolver.cover(WITH_FILE, external));
+        assertNull(CoverResolver.wide(WITH_FILE, external));
     }
 
     /**
@@ -100,7 +99,7 @@ class CoverResolverTest {
      */
     @Test
     void httpsCoverImage_nullSlug_isPassedThrough() {
-        assertEquals("https://example.test/a.png", resolver.cover(null, "https://example.test/a.png"));
+        assertEquals("https://example.test/a.png", CoverResolver.cover(null, "https://example.test/a.png"));
     }
 
     /**
@@ -111,7 +110,7 @@ class CoverResolverTest {
      */
     @Test
     void cover_pathSlug_fallsBackToCoverImageKey() {
-        assertEquals("/covers/fixture-cover.jpg", resolver.cover("../x", "/covers/fixture-cover.jpg"));
+        assertEquals("/covers/fixture-cover.jpg", CoverResolver.cover("../x", "/covers/fixture-cover.jpg"));
     }
 
     /**
@@ -121,8 +120,8 @@ class CoverResolverTest {
      */
     @Test
     void cover_badSlugNoCoverImage_usesGame() {
-        assertEquals("/covers/generated/game.svg", resolver.cover("../x", null));
-        assertEquals("/covers/generated/game.svg", resolver.cover("A B", null));
+        assertEquals("/covers/generated/game.svg", CoverResolver.cover("../x", null));
+        assertEquals("/covers/generated/game.svg", CoverResolver.cover("A B", null));
     }
 
     /**
@@ -133,8 +132,8 @@ class CoverResolverTest {
      */
     @Test
     void cover_badSlugAndOddCoverImage_usesGame() {
-        assertEquals("/covers/generated/game.svg", resolver.cover("A B", "/covers/../secret.jpg"));
-        assertEquals("/covers/generated/game.svg", resolver.cover(null, "/img/x.png"));
+        assertEquals("/covers/generated/game.svg", CoverResolver.cover("A B", "/covers/../secret.jpg"));
+        assertEquals("/covers/generated/game.svg", CoverResolver.cover(null, "/img/x.png"));
     }
 
     /**
@@ -144,6 +143,6 @@ class CoverResolverTest {
      */
     @Test
     void wide_badSlug_returnsNull() {
-        assertNull(resolver.wide("../x", null));
+        assertNull(CoverResolver.wide("../x", null));
     }
 }

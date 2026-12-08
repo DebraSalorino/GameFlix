@@ -1,5 +1,7 @@
 package com.gameflix.web.dto;
 
+import com.gameflix.web.CoverResolver;
+
 import java.time.Instant;
 
 /**
@@ -15,4 +17,14 @@ import java.time.Instant;
  */
 public record PlayedGame(Long gameId, String title, String coverImage, Instant lastPlayedAt, int playCount,
                          boolean available) {
+
+    /**
+     * The picture the page shows (run 32): the cover file, or a generated cover. This record has
+     * no slug, so CoverResolver reads it from the cover address.
+     *
+     * @return the address for the page's img src
+     */
+    public String coverUrl() {
+        return CoverResolver.cover(null, coverImage);
+    }
 }

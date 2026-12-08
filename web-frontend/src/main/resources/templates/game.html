@@ -7,7 +7,8 @@
 <main class="container">
     <div class="row g-4">
         <div class="col-md-5">
-            <img class="img-fluid rounded cover w-100" th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+            <!-- The picture comes from CoverResolver through GameDetail.coverUrl() (run 32). -->
+            <img class="img-fluid rounded cover w-100" th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
         </div>
         <div class="col-md-7">
             <h1 class="h2" th:text="${game.title}">Title</h1>

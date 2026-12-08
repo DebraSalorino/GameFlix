@@ -12,8 +12,9 @@
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" th:unless="${#lists.isEmpty(history)}">
         <div class="col" th:each="entry : ${history}">
             <article class="card h-100" th:classappend="${!entry.available} ? 'border-secondary bg-light'">
+                <!-- CoverResolver (run 32) picks the cover file or a generated cover. -->
                 <img class="card-img-top cover" th:classappend="${!entry.available} ? 'opacity-50'"
-                     th:src="${entry.coverImage}" th:alt="'Cover of ' + ${entry.title}">
+                     th:src="${entry.coverUrl()}" th:alt="${entry.title} + ' cover'">
                 <div class="card-body">
                     <h2 class="h5 card-title">
                         <a th:if="${entry.available}" th:href="@{/games/{id}(id=${entry.gameId})}" th:text="${entry.title}">Title</a>

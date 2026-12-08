@@ -66,7 +66,8 @@
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
             <div class="col" th:each="game : ${games.content}">
                 <article class="card h-100">
-                    <img class="card-img-top cover" th:src="${game.coverImage}" th:alt="'Cover of ' + ${game.title}">
+                    <!-- The picture comes from CoverResolver through GameSummary.coverUrl() (run 32): the cover file, or a generated cover. -->
+                    <img class="card-img-top cover" th:src="${game.coverUrl()}" th:alt="${game.title} + ' cover'">
                     <div class="card-body">
                         <h2 class="h5 card-title">
                             <a th:href="@{/games/{id}(id=${game.gameId})}" th:text="${game.title}">Title</a>
