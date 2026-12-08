@@ -1,0 +1,871 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GameFlix subscription-service",
+    "version": "2.0.0",
+    "description": "Plans, checkout, the access decision, play sessions and subscription administration. Hand-maintained: update it in the same commit as any controller mapping change. ApiContractTest checks that its paths and methods match the controllers exactly; request and response bodies are deliberately not described or compared (D-76). x-gameflix-access says who may call each operation (PUBLIC, SIGNED_IN = a USER or ADMIN token, ADMIN, SERVICE), as SecurityConfig decides."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8083",
+      "description": "Local Docker Compose stack"
+    }
+  ],
+  "paths": {
+    "/api/v1/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "summary": "The subscription plans",
+        "description": "Public; a token is optional and only changes the currency.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The plans (prices in the caller's currency when a token is sent)"
+          },
+          "401": {
+            "description": "A token was sent but is invalid or expired"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "summary": "Start a subscription (PENDING until paid)",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the PENDING subscription and the payment page URL"
+          },
+          "400": {
+            "description": "Invalid input, or the withdrawal acknowledgement was not accepted"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "You already have a subscription"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{subscriptionId}/payment-confirmation": {
+      "post": {
+        "operationId": "confirmPayment",
+        "summary": "Record the simulated payment outcome",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription's new status"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this subscription belongs to another user"
+          },
+          "404": {
+            "description": "Subscription not found"
+          },
+          "409": {
+            "description": "This subscription is not waiting for payment; or the subscription changed at the same moment"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current": {
+      "get": {
+        "operationId": "getCurrentSubscription",
+        "summary": "The caller's current subscription",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "No active subscription"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/cancel": {
+      "post": {
+        "operationId": "cancelSubscription",
+        "summary": "Cancel the current subscription",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The canceled subscription"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "409": {
+            "description": "Only an active subscription can be canceled; or the subscription changed at the same moment"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/simulated-payment-method": {
+      "put": {
+        "operationId": "setSimulatedPaymentMethod",
+        "summary": "Choose whether the simulated card pays (OK) or fails (FAILING)",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription"
+          },
+          "400": {
+            "description": "Choose OK or FAILING, or an unreadable body"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "No active subscription"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/payment-recovery": {
+      "post": {
+        "operationId": "recoverPayment",
+        "summary": "Retry a failed payment",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "409": {
+            "description": "This subscription has no payment to recover; or the subscription changed at the same moment"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/upgrade-quote": {
+      "get": {
+        "operationId": "getUpgradeQuote",
+        "summary": "Price of upgrading now",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "planId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The plan to upgrade to"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The prorated amount for the new plan"
+          },
+          "400": {
+            "description": "Missing or invalid planId, or not a higher plan"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "Only an active subscription can change plan"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/upgrade": {
+      "post": {
+        "operationId": "upgrade",
+        "summary": "Upgrade to a higher plan now",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription (PAID), or status DECLINED with a message"
+          },
+          "400": {
+            "description": "Invalid input, or not a higher plan"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "Only an active subscription can change plan; or the subscription changed at the same moment"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/current/pending-change": {
+      "put": {
+        "operationId": "schedulePendingChange",
+        "summary": "Schedule a downgrade for the next renewal",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The scheduled plan and when it takes effect"
+          },
+          "400": {
+            "description": "Invalid input, or not a lower plan"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "Only an active subscription can change plan; or the subscription changed at the same moment"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelPendingChange",
+        "summary": "Cancel a scheduled downgrade",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Canceled"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "No pending plan change"
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/invoices": {
+      "get": {
+        "operationId": "listInvoices",
+        "summary": "The caller's invoices",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoices"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "operationId": "startSession",
+        "summary": "Ask to play a game (the access decision)",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the play session"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or play denied, with a reasonCode (NO_SUBSCRIPTION, TIER_TOO_LOW, LICENSE_EXPIRED, REGION_BLOCKED, SESSION_LIMIT)"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "409": {
+            "description": "Choose a profile first"
+          },
+          "503": {
+            "description": "Catalog cannot be reached"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listSessions",
+        "summary": "The caller's active sessions",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sessions, newest first"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endAllSessions",
+        "summary": "End all of the caller's sessions",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{sessionId}/heartbeat": {
+      "post": {
+        "operationId": "heartbeat",
+        "summary": "Keep a session alive and re-check access",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session id and its new last-seen time"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or not the session's owner, or play denied with a reasonCode"
+          },
+          "404": {
+            "description": "Session not found"
+          },
+          "409": {
+            "description": "This session has ended"
+          },
+          "503": {
+            "description": "Catalog cannot be reached"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "endSession",
+        "summary": "End one of the caller's sessions",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or you can only end your own sessions"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "operationId": "exportSubscriptionData",
+        "summary": "The caller's subscription data for a data export",
+        "description": "SIGNED_IN; Auth calls it with the user's forwarded token.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's subscriptions, invoices and sessions"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/internal/users/{userId}/data": {
+      "delete": {
+        "operationId": "deleteUserSubscriptionData",
+        "summary": "Delete a user's subscription data (account anonymization)",
+        "description": "SERVICE token only, and its user must be the userId in the path.",
+        "x-gameflix-access": "SERVICE",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not SERVICE; or the path and the token name different users"
+          }
+        }
+      }
+    },
+    "/api/v1/internal/users/{userId}/renewing-subscription": {
+      "get": {
+        "operationId": "hasRenewingSubscription",
+        "summary": "Whether a user has a subscription that still renews",
+        "description": "SERVICE token only, and its user must be the userId in the path.",
+        "x-gameflix-access": "SERVICE",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{\"renewing\": true|false}"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not SERVICE; or this token is for another user"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "operationId": "listSubscriptionAudit",
+        "summary": "Audit log page",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Page number from 0"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "description": "Entries per page, 1 to 50"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of this service's audit log, newest first"
+          },
+          "400": {
+            "description": "Invalid input: page or size out of range"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/subscription": {
+      "get": {
+        "operationId": "adminGetAccountSubscription",
+        "summary": "An account's subscription, invoices, active sessions and overrides",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The view (subscription is null when the account has none)"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      },
+      "put": {
+        "operationId": "adminEditSubscription",
+        "summary": "Refused: subscriptions cannot be edited",
+        "description": "Exists only to refuse; nothing is read or changed.",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "405": {
+            "description": "Subscriptions cannot be edited. No price, payment outcome or billing date can be changed."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/subscription/cancel": {
+      "post": {
+        "operationId": "adminCancelSubscription",
+        "summary": "Cancel an account's subscription",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The canceled subscription"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "409": {
+            "description": "Only an active subscription can be canceled; or the subscription changed at the same moment"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overrides": {
+      "post": {
+        "operationId": "adminCreateOverride",
+        "summary": "Grant a user access to a game until a time",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the override"
+          },
+          "400": {
+            "description": "Invalid input, or the override does not expire in the future"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      },
+      "get": {
+        "operationId": "adminListOverrides",
+        "summary": "A user's overrides",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The user whose overrides to list"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The overrides, newest first"
+          },
+          "400": {
+            "description": "Missing or invalid userId"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

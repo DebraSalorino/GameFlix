@@ -1,0 +1,920 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GameFlix catalog-service",
+    "version": "2.0.0",
+    "description": "Games, search, access rules, favorites, play history and catalog administration. Hand-maintained: update it in the same commit as any controller mapping change. ApiContractTest checks that its paths and methods match the controllers exactly; request and response bodies are deliberately not described or compared (D-76). x-gameflix-access says who may call each operation (PUBLIC, SIGNED_IN = a USER or ADMIN token, ADMIN, SERVICE), as SecurityConfig decides."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8082",
+      "description": "Local Docker Compose stack"
+    }
+  ],
+  "paths": {
+    "/api/v1/games/popular": {
+      "get": {
+        "operationId": "listPopularGames",
+        "summary": "Up to four popular games",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Up to four game summaries"
+          }
+        }
+      }
+    },
+    "/api/v1/games": {
+      "get": {
+        "operationId": "searchGames",
+        "summary": "Search and browse the catalog",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text to search for"
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "description": "Genre name"
+          },
+          {
+            "name": "tier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "description": "Tier rank 1 to 3"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "US",
+                "EU",
+                "UK"
+              ]
+            },
+            "description": "Region"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Page number from 0"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "description": "Games per page, 1 to 48"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of game summaries"
+          },
+          "400": {
+            "description": "Invalid input: a query parameter breaks a rule"
+          }
+        }
+      }
+    },
+    "/api/v1/games/{gameId}": {
+      "get": {
+        "operationId": "getGame",
+        "summary": "One game's details",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game's details"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "404": {
+            "description": "Game not found (missing or not visible)"
+          }
+        }
+      }
+    },
+    "/api/v1/games/{gameId}/access-rules": {
+      "get": {
+        "operationId": "getAccessRules",
+        "summary": "A game's access rules",
+        "description": "SIGNED_IN; Subscription calls it with the player's forwarded token.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rules (tier, regions, license window)"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Game not found (missing or not PUBLISHED)"
+          }
+        }
+      }
+    },
+    "/api/v1/genres": {
+      "get": {
+        "operationId": "listGenres",
+        "summary": "All genre names",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Genre names, A to Z"
+          }
+        }
+      }
+    },
+    "/api/v1/favorites": {
+      "get": {
+        "operationId": "listFavorites",
+        "summary": "The selected profile's favorites",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The favorites"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "409": {
+            "description": "Choose a profile first (the token carries no profile)"
+          }
+        }
+      }
+    },
+    "/api/v1/favorites/{gameId}": {
+      "put": {
+        "operationId": "addFavorite",
+        "summary": "Add a game to the profile's favorites",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Added (or already a favorite)"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Game not found (missing or not visible)"
+          },
+          "409": {
+            "description": "Choose a profile first (the token carries no profile)"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFavorite",
+        "summary": "Remove a game from the profile's favorites",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed (also when it was not a favorite)"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "409": {
+            "description": "Choose a profile first (the token carries no profile)"
+          }
+        }
+      }
+    },
+    "/api/v1/play-history": {
+      "post": {
+        "operationId": "recordPlay",
+        "summary": "Count one play of a game for the selected profile",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Counted"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "Game not found (unknown or missing gameId)"
+          },
+          "409": {
+            "description": "Choose a profile first (the token carries no profile)"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPlayHistory",
+        "summary": "The selected profile's play history",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The play history"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "409": {
+            "description": "Choose a profile first (the token carries no profile)"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{profileId}/library": {
+      "delete": {
+        "operationId": "deleteProfileLibrary",
+        "summary": "Delete a profile's favorites and play history",
+        "description": "SIGNED_IN; Auth calls it with the user's forwarded token before deleting a profile.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (also when there was nothing); only rows of the caller's own account"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "operationId": "exportCatalogData",
+        "summary": "The caller's catalog data for a data export",
+        "description": "SIGNED_IN; Auth calls it with the user's forwarded token.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's favorites and play history"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/internal/users/{userId}/data": {
+      "delete": {
+        "operationId": "deleteUserCatalogData",
+        "summary": "Delete a user's catalog data (account anonymization)",
+        "description": "SERVICE token only, and its user must be the userId in the path.",
+        "x-gameflix-access": "SERVICE",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not SERVICE; or the path and the token name different users"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "operationId": "listCatalogAudit",
+        "summary": "Audit log page",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Page number from 0"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "description": "Entries per page, 1 to 50"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of this service's audit log, newest first"
+          },
+          "400": {
+            "description": "Invalid input: page or size out of range"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/games": {
+      "get": {
+        "operationId": "adminListGames",
+        "summary": "Every game in every status",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Page number from 0"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Games per page, 1 to 50"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of games, newest first"
+          },
+          "400": {
+            "description": "Invalid input: page or size out of range"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminCreateGame",
+        "summary": "Create a DRAFT game",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the new DRAFT game"
+          },
+          "400": {
+            "description": "Invalid input, unknown genre, no initial tier, or a license that ends before it starts"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "409": {
+            "description": "That slug is already in use"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/games/{gameId}": {
+      "get": {
+        "operationId": "adminGetGame",
+        "summary": "A game's full record with its tier schedule",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Game not found"
+          }
+        }
+      },
+      "put": {
+        "operationId": "adminUpdateGame",
+        "summary": "Edit a game",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game afterwards"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "409": {
+            "description": "That slug is already in use"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "adminDeleteGame",
+        "summary": "Refused: games cannot be deleted",
+        "description": "Exists only to refuse; nothing is changed.",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "405": {
+            "description": "Games cannot be deleted. Archive the game instead."
+          }
+        }
+      }
+    },
+    "/api/v1/admin/games/{gameId}/status": {
+      "post": {
+        "operationId": "adminChangeGameStatus",
+        "summary": "Change a game's status",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game afterwards"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Game not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/games/{gameId}/delist": {
+      "post": {
+        "operationId": "adminDelistGame",
+        "summary": "End a game's license now",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game, its license ended now"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "409": {
+            "description": "The license has not started yet; archive the game instead"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/games/{gameId}/tier-schedule": {
+      "post": {
+        "operationId": "adminAddTierEntry",
+        "summary": "Schedule a tier change",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the new tier-schedule entry"
+          },
+          "400": {
+            "description": "Invalid input, or the change does not start in the future"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Game not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tier-schedule/{entryId}": {
+      "put": {
+        "operationId": "adminUpdateTierEntry",
+        "summary": "Edit a scheduled tier change",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entry afterwards"
+          },
+          "400": {
+            "description": "Invalid input, or the change does not start in the future"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Tier change not found"
+          },
+          "409": {
+            "description": "A tier change that has taken effect cannot be changed"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "adminDeleteTierEntry",
+        "summary": "Remove a scheduled tier change",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Tier change not found"
+          },
+          "409": {
+            "description": "A tier change that has taken effect cannot be changed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -1,0 +1,762 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GameFlix auth-service",
+    "version": "2.0.0",
+    "description": "Accounts, passwords, tokens, profiles, data export and account deletion. Hand-maintained: update it in the same commit as any controller mapping change. ApiContractTest checks that its paths and methods match the controllers exactly; request and response bodies are deliberately not described or compared (D-76). x-gameflix-access says who may call each operation (PUBLIC, SIGNED_IN = a USER or ADMIN token, ADMIN, SERVICE), as SecurityConfig decides."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local Docker Compose stack"
+    }
+  ],
+  "paths": {
+    "/register": {
+      "post": {
+        "operationId": "legacyRegister",
+        "summary": "Register with username and password (legacy course contract)",
+        "description": "Legacy endpoint imposed by the course (docs/SPEC.md section 5). Returns no token.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Registered: {\"message\":\"User registered successfully\"}"
+          },
+          "400": {
+            "description": "Invalid input (a broken rule, a reserved deleted- username or an unreadable body)"
+          },
+          "409": {
+            "description": "Username already exists"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "operationId": "legacyLogin",
+        "summary": "Check a username and password (legacy course contract)",
+        "description": "Legacy endpoint imposed by the course (docs/SPEC.md section 5). Returns no token.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Login successful (no token is returned)"
+          },
+          "400": {
+            "description": "The body is not readable JSON"
+          },
+          "401": {
+            "description": "Invalid username or password (also for a missing field, a locked or deleted account)"
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Register a new account",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Created: the new user"
+          },
+          "400": {
+            "description": "Invalid input (a broken rule, a reserved deleted- username or an unreadable body)"
+          },
+          "409": {
+            "description": "Email or username already registered"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Sign in with email and password",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Signed in: access and refresh tokens"
+          },
+          "400": {
+            "description": "Invalid input: a missing field or an unreadable body"
+          },
+          "401": {
+            "description": "Invalid email or password (also for a locked or deleted account)"
+          }
+        }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "summary": "The caller's own account",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's account (no password)"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired, or its account no longer exists"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refreshTokens",
+        "summary": "Exchange a refresh token for new tokens",
+        "description": "Public in SecurityConfig: the refresh token in the body is the credential.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "New access and refresh tokens"
+          },
+          "401": {
+            "description": "Please sign in again: the refresh token is unknown, expired, revoked, reused or missing"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Sign out by revoking the refresh token's family",
+        "description": "Public in SecurityConfig: the refresh token in the body is the credential.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Signed out (always, even for an unknown or missing refresh token)"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/password": {
+      "put": {
+        "operationId": "changePassword",
+        "summary": "Change the caller's password",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Changed; every sign-in of the account is revoked"
+          },
+          "400": {
+            "description": "Current password is incorrect, or invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/marketing-consent": {
+      "put": {
+        "operationId": "setMarketingConsent",
+        "summary": "Give or withdraw marketing consent",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The consent state afterwards"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/deletion": {
+      "post": {
+        "operationId": "requestAccountDeletion",
+        "summary": "Ask for the caller's account to be deleted",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion requested: the recovery code and the recoverable-until time"
+          },
+          "400": {
+            "description": "Invalid input, password is incorrect, or the username does not match"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "The token's account no longer exists"
+          },
+          "409": {
+            "description": "The account is already being deleted, or a subscription must be canceled first"
+          },
+          "503": {
+            "description": "Subscription cannot be reached; nothing changed"
+          }
+        }
+      }
+    },
+    "/api/v1/account-recovery": {
+      "post": {
+        "operationId": "recoverAccount",
+        "summary": "Restore an account with its recovery code",
+        "description": "Public in SecurityConfig: used while the account cannot sign in; the recovery code is the protection.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Restored: the account can sign in again"
+          },
+          "400": {
+            "description": "Invalid input, or the username and recovery code do not match a recoverable account"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/exports": {
+      "post": {
+        "operationId": "requestDataExport",
+        "summary": "Prepare a download of the caller's data",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: export id, single-use download token and expiry"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token)"
+          },
+          "404": {
+            "description": "The token's account no longer exists"
+          },
+          "503": {
+            "description": "Catalog or Subscription cannot give its part; nothing stored"
+          }
+        }
+      }
+    },
+    "/api/v1/exports/{downloadToken}": {
+      "get": {
+        "operationId": "downloadDataExport",
+        "summary": "Download a data export once",
+        "description": "Public in SecurityConfig: the single-use token in the link is the protection.",
+        "x-gameflix-access": "PUBLIC",
+        "security": [],
+        "parameters": [
+          {
+            "name": "downloadToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export document (gameflix-export.json)"
+          },
+          "410": {
+            "description": "The link is unknown, expired or already used"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts": {
+      "get": {
+        "operationId": "searchAccounts",
+        "summary": "Find accounts by username or email",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text to find in usernames and emails (at least 2 characters)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 20 matching accounts"
+          },
+          "400": {
+            "description": "Enter at least 2 characters"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "One account, for an administrator",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Account not found"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/region": {
+      "put": {
+        "operationId": "changeAccountRegion",
+        "summary": "Change an account's region",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account afterwards"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "409": {
+            "description": "The account changed at the same moment; try again"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/accounts/{userId}/unlock": {
+      "post": {
+        "operationId": "unlockAccount",
+        "summary": "Clear an account's sign-in lock",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlocked (also when nothing was locked)"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "409": {
+            "description": "The account changed at the same moment; try again"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "operationId": "listAuthAudit",
+        "summary": "Audit log page",
+        "x-gameflix-access": "ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Page number from 0"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "description": "Entries per page, 1 to 50"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of this service's audit log, newest first"
+          },
+          "400": {
+            "description": "Invalid input: page or size out of range"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not ADMIN"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{accountId}/profiles": {
+      "get": {
+        "operationId": "listProfiles",
+        "summary": "List an account's profiles",
+        "description": "SIGNED_IN, and the account must be the caller's own unless the caller is ADMIN.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profiles, oldest first"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this account belongs to another user"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProfile",
+        "summary": "Create a profile",
+        "description": "SIGNED_IN, and only the account's own user.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created: the profile"
+          },
+          "400": {
+            "description": "Invalid name or avatar, or invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this account belongs to another user"
+          },
+          "409": {
+            "description": "An account can have up to five profiles"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{accountId}/profiles/{profileId}": {
+      "put": {
+        "operationId": "updateProfile",
+        "summary": "Rename a profile or change its avatar",
+        "description": "SIGNED_IN, and only the account's own user.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile afterwards"
+          },
+          "400": {
+            "description": "Invalid name or avatar, or invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this account belongs to another user"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProfile",
+        "summary": "Delete a profile and its library",
+        "description": "SIGNED_IN, and only the account's own user.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "A path variable is not a number"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this account belongs to another user"
+          },
+          "404": {
+            "description": "Profile not found"
+          },
+          "409": {
+            "description": "You cannot delete your last profile"
+          },
+          "503": {
+            "description": "Catalog cannot delete the profile's library; the profile was kept"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{accountId}/profiles/{profileId}/select": {
+      "post": {
+        "operationId": "selectProfile",
+        "summary": "Select a profile for this sign-in",
+        "description": "SIGNED_IN, and only the account's own user.",
+        "x-gameflix-access": "SIGNED_IN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A new access token carrying the profile"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired, or the refresh token is not usable"
+          },
+          "403": {
+            "description": "The token's role is not USER or ADMIN (for example a SERVICE token); or this account belongs to another user"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
