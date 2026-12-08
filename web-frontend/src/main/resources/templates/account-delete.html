@@ -5,8 +5,9 @@
 <head th:replace="~{fragments :: head('Delete your account')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 36rem">
-    <h1 class="h3 mb-3">Delete your account</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3">Delete your account</h1>
     <p>What happens:</p>
     <ul>
         <li>You are signed out everywhere and can no longer sign in.</li>
@@ -28,6 +29,7 @@
         <button type="submit" class="btn btn-danger">Delete my account</button>
         <a class="btn btn-link" th:href="@{/account}">Keep my account</a>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

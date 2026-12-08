@@ -6,10 +6,12 @@
 <head th:replace="~{fragments :: head('Something went wrong')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3">Sorry</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3">Sorry</h1>
     <p role="alert" th:text="${message} ?: 'Something went wrong. Please try again.'">Something went wrong.</p>
     <a class="btn btn-primary" th:href="@{/}">Back to the catalog</a>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

@@ -4,8 +4,9 @@
 <head th:replace="~{fragments :: head('Restore an account')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 32rem">
-    <h1 class="h3 mb-3">Restore an account</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3">Restore an account</h1>
     <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That recovery code is not valid</p>
     <form th:action="@{/account/recover}" method="post">
         <div class="mb-2">
@@ -18,6 +19,7 @@
         </div>
         <button type="submit" class="btn btn-primary">Restore my account</button>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

@@ -5,14 +5,16 @@
 <head th:replace="~{fragments :: head('Delete profile')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3" th:text="'Delete ' + ${profile.name} + '?'">Delete Kid?</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3" th:text="'Delete ' + ${profile.name} + '?'">Delete Kid?</h1>
     <p th:text="|This also deletes ${profile.name}'s favorites and play history.|">
         This also deletes Kid's favorites and play history.</p>
     <form th:action="@{/account/profiles/{id}/delete(id=${profile.profileId})}" method="post" class="d-inline">
         <button type="submit" class="btn btn-danger">Delete</button>
     </form>
     <a class="btn btn-link" th:href="@{/account/profiles}">Cancel</a>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

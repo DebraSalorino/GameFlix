@@ -461,6 +461,8 @@ public class AdminPageController {
                               HttpClientErrorException refused, Map<String, String> extraErrors) {
         addFormModel(model, form, refused, extraErrors);
         model.addAttribute("game", game);
+        // The game's cover beside the title (run 37): the cover file or a generated cover.
+        model.addAttribute("adminCover", game == null ? null : CoverResolver.cover(game.slug(), game.coverImage()));
         // Entry ids that have not taken effect yet: only these can be changed or removed.
         List<Long> futureEntries = new ArrayList<>();
         Instant now = clock.instant();

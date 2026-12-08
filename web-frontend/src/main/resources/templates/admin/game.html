@@ -6,9 +6,15 @@
 <head th:replace="~{fragments :: head(${game.title})}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 56rem">
-    <h1 class="h3" th:text="${game.title}">Frost Harbor</h1>
-    <p th:text="'Status: ' + ${game.status} + '. Current tier: ' + (${game.currentTier} ?: 'none') + '.'">Status: DRAFT.</p>
+<main class="container gf-narrow-xl">
+    <!-- The cover beside the title (run 37); decorative, the title names the game. -->
+    <div class="gf-admin-head">
+        <img class="gf-admin-cover" th:if="${adminCover != null}" th:src="${adminCover}" alt="">
+        <div>
+            <h1 th:text="${game.title}">Frost Harbor</h1>
+            <p th:text="'Status: ' + ${game.status} + '. Current tier: ' + (${game.currentTier} ?: 'none') + '.'">Status: DRAFT.</p>
+        </div>
+    </div>
     <p class="alert alert-success" role="status" th:if="${param.created}">Game created as a draft.</p>
     <p class="alert alert-success" role="status" th:if="${param.saved}">Changes saved.</p>
     <p class="alert alert-success" role="status" th:if="${param.statusChanged}">Status changed.</p>
@@ -19,33 +25,37 @@
     <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That slug is already in use</p>
 
     <!-- Status and delisting. -->
-    <section class="mb-4" aria-labelledby="status-heading">
-        <h2 class="h5" id="status-heading">Status</h2>
+    <section class="gf-panel mb-4" aria-labelledby="status-heading">
+        <h2 id="status-heading">Status</h2>
         <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
             <input type="hidden" name="status" value="PUBLISHED">
             <button type="submit" class="btn btn-success btn-sm">Publish</button>
         </form>
         <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
-            <input type="hidden" name="status" value="ARCHIVED">
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Archive</button>
-        </form>
-        <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="d-inline">
             <input type="hidden" name="status" value="DRAFT">
             <button type="submit" class="btn btn-outline-secondary btn-sm">Back to draft</button>
         </form>
-        <form th:action="@{/admin/games/{id}/delist(id=${game.gameId})}" method="post" class="mt-2">
+        <!-- Archive and Delist take a game out of the catalog: kept apart, as danger buttons (run 37). -->
+        <div class="gf-danger-zone">
+        <h3>Danger zone</h3>
+        <form th:action="@{/admin/games/{id}/status(id=${game.gameId})}" method="post" class="mb-3">
+            <input type="hidden" name="status" value="ARCHIVED">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Archive</button>
+        </form>
+        <form th:action="@{/admin/games/{id}/delist(id=${game.gameId})}" method="post">
             <p class="mb-1">Delisting ends the license now: the game leaves the catalog and can no longer be played.</p>
             <div class="form-check mb-1">
                 <input class="form-check-input" type="checkbox" id="confirmDelist" name="confirm" value="yes">
                 <label class="form-check-label" for="confirmDelist">I understand that delisting cannot be undone here</label>
             </div>
-            <button type="submit" class="btn btn-outline-danger btn-sm">Delist</button>
+            <button type="submit" class="btn btn-danger btn-sm">Delist</button>
         </form>
+        </div>
     </section>
 
     <!-- The edit form. -->
-    <section class="mb-4" aria-labelledby="edit-heading">
-        <h2 class="h5" id="edit-heading">Details</h2>
+    <section class="gf-panel mb-4" aria-labelledby="edit-heading">
+        <h2 id="edit-heading">Details</h2>
         <form th:action="@{/admin/games/{id}(id=${game.gameId})}" method="post" novalidate>
             <th:block th:replace="~{admin/fields :: fields}"></th:block>
             <button type="submit" class="btn btn-primary">Save changes</button>
@@ -53,9 +63,10 @@
     </section>
 
     <!-- The tier schedule: entries in effect are read-only, future ones can be changed or removed. -->
-    <section class="mb-4" aria-labelledby="tiers-heading">
-        <h2 class="h5" id="tiers-heading">Tier schedule (UTC)</h2>
-        <table class="table">
+    <section class="gf-panel mb-4" aria-labelledby="tiers-heading">
+        <h2 id="tiers-heading">Tier schedule (UTC)</h2>
+        <div class="gf-table-scroll">
+        <table class="table gf-table-dense">
             <thead><tr><th scope="col">Tier</th><th scope="col">From</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
             <tr th:each="entry : ${game.tierSchedule}" th:with="future=${#lists.contains(futureEntries, entry.entryId)}">
@@ -81,6 +92,7 @@
             </tr>
             </tbody>
         </table>
+        </div>
         <form th:action="@{/admin/games/{id}/tier-schedule(id=${game.gameId})}" method="post" class="row g-2 align-items-end">
             <div class="col-auto">
                 <label class="form-label" for="newTierRank">New tier</label>

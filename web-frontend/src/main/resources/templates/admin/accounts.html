@@ -6,7 +6,7 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">Accounts</h1>
+    <h1 class="mb-3">Accounts</h1>
     <form th:action="@{/admin/accounts}" method="get" class="row g-2 align-items-end mb-3" role="search">
         <div class="col-auto">
             <label class="form-label" for="query">Username or email contains</label>
@@ -17,7 +17,8 @@
         <div class="col-auto"><button type="submit" class="btn btn-primary">Search</button></div>
     </form>
     <p th:if="${query != null and !#strings.isEmpty(query) and queryError == null and #lists.isEmpty(accounts)}">No accounts found.</p>
-    <table class="table" th:unless="${#lists.isEmpty(accounts)}">
+    <div class="gf-table-scroll" th:unless="${#lists.isEmpty(accounts)}">
+    <table class="table gf-table-dense">
         <caption>Up to 20 accounts, oldest first</caption>
         <thead>
         <tr><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Region</th><th scope="col">Role</th><th scope="col">Status</th></tr>
@@ -32,6 +33,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

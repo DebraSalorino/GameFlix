@@ -5,9 +5,10 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">Games</h1>
+    <h1 class="mb-3">Games</h1>
     <p><a class="btn btn-primary" th:href="@{/admin/games/new}">New game</a></p>
-    <table class="table">
+    <div class="gf-table-scroll">
+    <table class="table gf-table-dense">
         <caption th:text="${games.totalElements} + ' games, newest first; dates in UTC'">12 games</caption>
         <thead>
         <tr><th scope="col">Title</th><th scope="col">Slug</th><th scope="col">Status</th><th scope="col">License</th><th scope="col">Current tier</th></tr>
@@ -22,6 +23,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
     <nav th:if="${games.totalPages > 1}" aria-label="Pages">
         <a th:if="${games.page > 0}" th:href="@{/admin/games(page=${games.page - 1})}">Previous</a>
         <a th:if="${games.page + 1 < games.totalPages}" th:href="@{/admin/games(page=${games.page + 1})}">Next</a>

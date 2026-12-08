@@ -47,6 +47,23 @@ a 60-second SERVICE token (`docs/adr/ADR-008-service-tokens.md`).
 - Privacy: a one-time data export and account deletion with a 14-day recovery code.
 - Engineering: OpenAPI files with a contract test, an accessibility gate in CI, a load check.
 
+## How it looks
+
+Release 2.1 (runs 30 to 37) gives every page one dark design, written down in
+`docs/design/DESIGN.md` (colours, type, spacing, components and page layouts) with two mockups in
+`docs/design/reference/`. The styles are in `web-frontend/src/main/resources/static/css/gameflix.css`,
+one section per component; no page has an inline style.
+
+- **Covers:** put the original images in `cover-originals/` (git-ignored; one file per game, named
+  by its slug) and run `scripts/import-covers.sh`; it crops them to 3:4, resizes them to 600 by
+  800 and writes `web-frontend/src/main/resources/static/covers/`. A game without a file shows a
+  drawn cover (`/covers/generated/<slug>.svg`). Rebuild the web frontend afterwards.
+- **The 100 games:** the catalog is read from `catalog-service/src/main/resources/seed/games.json`
+  when the database is empty, so an existing database keeps its old games: run
+  `scripts/demo-reset.sh` once to see all 100.
+- **Screenshots:** `scripts/screenshots.sh <name>` saves the five public pages under
+  `docs/evidence/screens/<name>/`.
+
 ## From clone to running (about 10 minutes)
 
 **You need:** Git, Docker Desktop (running), and a JDK 21 or newer (`java -version`). Ports 3307

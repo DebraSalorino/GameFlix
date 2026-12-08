@@ -123,6 +123,8 @@ public class AdminAuditPageController {
         }
 
         model.addAttribute("rows", rows);
+        // The same rows grouped by request, for the table's row groups (run 37).
+        model.addAttribute("groups", AuditLogMerger.group(rows));
         model.addAttribute("service", filter);
         model.addAttribute("page", wantedPage);
         // long arithmetic: a huge page number must not overflow into a negative one.

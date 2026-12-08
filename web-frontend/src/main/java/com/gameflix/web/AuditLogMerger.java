@@ -1,6 +1,7 @@
 package com.gameflix.web;
 
 import com.gameflix.web.dto.AuditEntry;
+import com.gameflix.web.dto.AuditGroup;
 import com.gameflix.web.dto.AuditRow;
 import org.springframework.stereotype.Component;
 
@@ -58,5 +59,32 @@ public class AuditLogMerger {
             previousId = id;
         }
         return result;
+    }
+
+    /**
+     * Puts the page's rows into groups for the audit table (run 37): rows next to each other with
+     * the same correlation id came from one request and share one heading. A row without a
+     * correlation id is a group of its own.
+     *
+     * @param rows the page's rows, in order
+     * @return the groups, in the same order
+     */
+    public static List<AuditGroup> group(List<AuditRow> rows) {
+        List<AuditGroup> groups = new ArrayList<>();
+        List<AuditRow> current = null;
+        String currentId = null;
+        for (AuditRow row : rows) {
+            String id = row.entry().correlationId();
+            // Same request as the group being built: add to it. Otherwise start a new group.
+            if (current != null && id != null && id.equals(currentId)) {
+                current.add(row);
+            } else {
+                current = new ArrayList<>();
+                current.add(row);
+                groups.add(new AuditGroup(id, current));
+                currentId = id;
+            }
+        }
+        return groups;
     }
 }

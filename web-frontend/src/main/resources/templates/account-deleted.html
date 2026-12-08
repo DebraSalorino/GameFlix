@@ -4,13 +4,15 @@
 <head th:replace="~{fragments :: head('Account deleted')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 36rem">
-    <h1 class="h3 mb-3">Your account is being deleted</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3">Your account is being deleted</h1>
     <p>Your recovery code:</p>
     <p class="fs-4 font-monospace" th:text="${recoveryCode}">K7QPM-2M9XA-RT4NB-8HZWE</p>
     <p class="alert alert-warning" role="alert">Save this code. It is the only way to restore your account within 14 days.</p>
     <p>It works until <span th:text="${#temporals.format(recoverableUntil, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2026-12-22 00:00 UTC</span>.
         To restore the account, use <a th:href="@{/account/recover}">Restore an account</a>.</p>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

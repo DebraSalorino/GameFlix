@@ -5,13 +5,15 @@
 <head th:replace="~{fragments :: head('Your data')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 40rem">
-    <h1 class="h3 mb-3">Your data is ready</h1>
+<main class="container gf-narrow">
+<div class="gf-panel">
+    <h1 class="mb-3">Your data is ready</h1>
     <p><a class="btn btn-primary" th:href="${link}" href="/exports/token">Download gameflix-export.json</a></p>
     <p><strong>This link works once.</strong>
         It expires on <span th:text="${#temporals.format(expiresAt, 'yyyy-MM-dd HH:mm', 'UTC')} + ' UTC'">2026-12-15 00:00 UTC</span>.
         Keep this page open until the download has finished.</p>
     <p><a th:href="@{/account}">Back to your account</a></p>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

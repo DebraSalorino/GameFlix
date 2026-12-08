@@ -5,12 +5,22 @@
 <body>
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1 class="h3 mb-3">Administration</h1>
-    <ul>
-        <li><a th:href="@{/admin/games}">Games and tier schedules</a></li>
-        <li><a th:href="@{/admin/accounts}">Accounts, subscriptions and overrides</a></li>
-        <li><a th:href="@{/admin/audit}">Audit log</a></li>
-    </ul>
+    <h1 class="mb-3">Administration</h1>
+    <!-- Three link panels (run 37): the whole panel is the link. -->
+    <div class="gf-admin-links">
+        <a class="gf-panel gf-admin-link" th:href="@{/admin/games}">
+            <h2>Games and tier schedules</h2>
+            <p>Create, edit, publish, archive and delist games; plan tier changes.</p>
+        </a>
+        <a class="gf-panel gf-admin-link" th:href="@{/admin/accounts}">
+            <h2>Accounts, subscriptions and overrides</h2>
+            <p>Find an account; see its plan, invoices and sessions; grant access to a game.</p>
+        </a>
+        <a class="gf-panel gf-admin-link" th:href="@{/admin/audit}">
+            <h2>Audit log</h2>
+            <p>Every change made in the three services, newest first.</p>
+        </a>
+    </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

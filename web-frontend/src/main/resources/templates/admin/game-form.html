@@ -5,8 +5,9 @@
 <head th:replace="~{fragments :: head('New game')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main class="container" style="max-width: 48rem">
-    <h1 class="h3 mb-3">New game</h1>
+<main class="container gf-narrow-wide">
+<div class="gf-panel">
+    <h1 class="mb-3">New game</h1>
     <p class="alert alert-danger" role="alert" th:if="${formError != null}" th:text="${formError}">That slug is already in use</p>
     <form th:action="@{/admin/games}" method="post" novalidate>
         <th:block th:replace="~{admin/fields :: fields}"></th:block>
@@ -19,6 +20,7 @@
         <button type="submit" class="btn btn-primary">Create game</button>
         <a class="btn btn-link" th:href="@{/admin/games}">Cancel</a>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

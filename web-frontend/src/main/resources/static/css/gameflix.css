@@ -1123,6 +1123,87 @@ summary:focus-visible,
   margin-bottom: 16px;
 }
 
+/* ---------- Wide narrow pages ----------------------------------------------------------------
+   The administrator's game and account pages: one centred column, wider than a form (run 37). */
+.gf-narrow-xl {
+  max-width: 896px;
+  margin-inline: auto;
+}
+.gf-form-narrow {
+  max-width: 512px;
+}
+
+/* ---------- Admin ----------------------------------------------------------------------------
+   /admin: three link panels; the game page's cover and its danger zone. */
+.gf-admin-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+.gf-admin-link {
+  display: block;
+  color: var(--gf-text);
+  text-decoration: none;
+}
+.gf-admin-link:hover {
+  border-color: var(--gf-border-strong);
+}
+.gf-admin-link h2 {
+  color: var(--gf-accent);
+}
+.gf-admin-link p {
+  margin: 0;
+  color: var(--gf-text-2);
+}
+.gf-admin-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.gf-admin-cover {
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--gf-radius);
+}
+/* Archive and Delist sit apart, under a red top border. */
+.gf-danger-zone {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gf-danger);
+}
+
+/* ---------- Dense tables ---------------------------------------------------------------------
+   Administrator lists: smaller cells; .gf-table-scroll (run 36) lets them scroll on a phone. */
+.gf-table-dense th,
+.gf-table-dense td {
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+/* ---------- Audit ----------------------------------------------------------------------------
+   The heading row of a request's rows, and the details toggle (a 44px target). */
+.audit-group-head th {
+  background: var(--gf-surface);
+  color: var(--gf-text-2);
+  font-weight: 600;
+}
+.gf-table-dense summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--gf-accent);
+}
+.gf-audit-details {
+  margin: 8px 0 0;
+}
+.gf-audit-details code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
 /* ---------- Paging ---------------------------------------------------------------------------
  * Bootstrap's Previous / Next links: themed, 44px tall, and with the same focus ring as every
  * other control (Bootstrap's own .page-link:focus removes the outline, so it is set here). */

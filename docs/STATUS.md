@@ -122,14 +122,18 @@ to ADR-004 are all Accepted.
    `grace-over` (run 16); `/account/export` (run 23); `/account/delete` and `/account/recover`
    (run 24); "Moves to Premium on …" on Hollow Crown of Vael (run 11); as the administrator,
    `/admin/games`, `/admin/accounts` and `/admin/audit` (runs 20 to 22).
-3. **The redesigned pages (runs 30 to 36), at desktop and phone width (375px):** the catalog
+3. **The redesigned pages (runs 30 to 37), at desktop and phone width (375px):** the catalog
    page `/` (hero, chips, rows, grid); a game page `/games/5` signed out, as a Premium subscriber
    (the "Your access" checklist) and as an Essential subscriber (the Plan line "Not met"); `/plans`
    (three panels, "Current plan"); `/checkout`, the upgrade page, `/account/payment` and the
    cancel confirmation (order summary); `/account` (five panels); `/profiles` (96px tiles) and
    `/account/profiles`; `/favorites` and `/history` (cover cards, a gone game greyed, the empty
-   states); a playing page (cover, start time, heartbeat line). Check focus outlines and text
-   size, and that nothing overlaps on a phone.
+   states); a playing page (cover, start time, heartbeat line); `/login`, `/register`,
+   `/account/recover`, `/account/delete`, `/account/export` and an unknown address (the 404 page);
+   as the administrator, `/admin` (three link panels), `/admin/games` and a game (cover, "Danger
+   zone"), `/admin/games/new`, `/admin/accounts` and an account, `/admin/audit` (rows of one
+   request grouped, "Details" opens). Check focus outlines and text size, and that nothing
+   overlaps on a phone.
 4. **Accessibility "needs review":** axe could not judge the contrast of the select boxes on `/`,
    `/plans` and `/register` (Bootstrap's arrow image); look at them (`docs/evidence/run-26-accessibility-gate.txt`).
 5. **Before recording:** run `scripts/demo-reset.sh` (run 29 reset the database, but its two load
