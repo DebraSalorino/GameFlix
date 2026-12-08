@@ -1149,7 +1149,7 @@ summary:focus-visible,
   border-color: var(--gf-border-strong);
 }
 .gf-admin-link h2 {
-  color: var(--gf-accent);
+  color: var(--gf-text);
 }
 .gf-admin-link p {
   margin: 0;
@@ -1178,7 +1178,7 @@ summary:focus-visible,
    Administrator lists: smaller cells; .gf-table-scroll (run 36) lets them scroll on a phone. */
 .gf-table-dense th,
 .gf-table-dense td {
-  padding: 6px 8px;
+  padding: 8px;
   font-size: 14px;
 }
 
@@ -1189,12 +1189,13 @@ summary:focus-visible,
   color: var(--gf-text-2);
   font-weight: 600;
 }
+/* The browser's own triangle stays (display: list-item), so it shows open or closed; the
+   padding makes the toggle a 44px target. */
 .gf-table-dense summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
+  display: list-item;
+  padding: 12px 0;
   cursor: pointer;
-  color: var(--gf-accent);
+  font-weight: 600;
 }
 .gf-audit-details {
   margin: 8px 0 0;

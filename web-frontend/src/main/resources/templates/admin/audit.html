@@ -42,7 +42,9 @@
             </tr>
             <tr th:each="row : ${group.rows}" th:classappend="${row.sameRequestAsPrevious} ? 'audit-same-request'"
                 th:with="e=${row.entry}">
-                <td th:text="${#temporals.format(e.occurredAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">2026-12-07 22:00:00</td>
+                <td><span th:text="${#temporals.format(e.occurredAt, 'yyyy-MM-dd HH:mm:ss', 'UTC')}">2026-12-07 22:00:00</span>
+                    <!-- Visible without opening the details: this row belongs to the request above. -->
+                    <span class="gf-badge" th:if="${row.sameRequestAsPrevious}">same request</span></td>
                 <td th:text="${row.service}">Catalog</td>
                 <td th:text="${e.actorUserId != null} ? ${e.actorRole} + ' ' + ${e.actorUserId} : 'system'">ADMIN 1</td>
                 <td th:text="${e.action}">GAME_CREATED</td>
@@ -54,8 +56,7 @@
                         <dl class="gf-summary gf-audit-details">
                             <dt>Source address</dt><dd th:text="${e.sourceIp} ?: '—'">172.18.0.6</dd>
                             <dt>Correlation id</dt>
-                            <dd><span th:text="${e.correlationId} ?: '—'">abc</span>
-                                <span class="gf-badge" th:if="${row.sameRequestAsPrevious}">same request</span></dd>
+                            <dd th:text="${e.correlationId} ?: '—'">abc</dd>
                             <dt>Before</dt><dd><code th:text="${e.beforeJson} ?: '—'">{}</code></dd>
                             <dt>After</dt><dd><code th:text="${e.afterJson} ?: '—'">{}</code></dd>
                         </dl>

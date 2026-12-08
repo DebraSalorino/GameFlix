@@ -1,14 +1,16 @@
 # Build status
 
-A new session starts here. Written by Claude Code at the end of the unattended release 2 backlog
-(prompt P-09, work/RUN-PROTOCOL.md).
+A new session starts here. Written by Claude Code at the end of the UX backlog (prompt P-11,
+`work/RUN-PROTOCOL.md`, `docs/design/DESIGN.md`).
 
-**Phase in progress:** none. Release 1 (phases 0 to 6) and release 2 (backlog runs 01 to 29) are
-done; no run is blocked. Phase 7 (the demo) is Debra's.
-**Last updated:** 2026-12-08, during prompt P-11 (UX backlog, runs 30 to 37): runs 30 to 36 done.
-**Code state:** release 2 complete on `main`. 943 automated tests pass (auth 223, catalog 212,
-subscription 240, web 268) and `scripts/flow-check.sh` passes 146 of 146 (`docs/TEST_REPORT.md`).
-The local stack (`gameflix-final`) is running and healthy at http://localhost:8081.
+**Phase in progress:** none. Release 1 (phases 0 to 6), release 2 (runs 01 to 29) and release
+2.1, the UX backlog (runs 30 to 37), are done; no run is blocked. Phase 7 (the demo) is Debra's.
+**Last updated:** 2026-12-08, end of prompt P-11: runs 30 to 37 done, each merged into `main`.
+**Code state:** release 2.1 on `main`. 1,106 automated tests pass (auth 223, catalog 239,
+subscription 271, web 373), `scripts/flow-check.sh` passes 165 of 165, and the full
+`scripts/verify.sh` passes. The axe gate passes on every public page scanned in runs 30 to 37.
+The local stack (`gameflix-final`) is running and healthy at http://localhost:8081. Run
+`scripts/demo-reset.sh` once to see the 100 games.
 
 ## Fallback (the graded release 1 demo)
 If release 2 work ever breaks the demo, go back to the tagged release 1 state:
@@ -62,7 +64,7 @@ scripts/demo-reset.sh
 | 34-access-explain | done: `GET /api/v1/access-check` explains the five conditions without playing; region display names (V9, D-124) | `work/done/34-access-explain/result.md` |
 | 35-game-page | done: game page after the mockup with the "Your access" checklist, leaving notice, More like this (D-125, D-126) | `work/done/35-game-page/result.md`, `docs/evidence/screens/35-game-page/` |
 | 36-account-and-plans | done: plans, checkout family, account, profiles, favorites, history and playing pages in the design (D-127) | `work/done/36-account-and-plans/result.md`, `docs/evidence/screens/36-account-and-plans/` |
-| 37-admin-and-polish | queued | |
+| 37-admin-and-polish | done: administrator pages, grouped audit rows, remaining pages in panels, no inline styles; documents | `work/done/37-admin-and-polish/result.md`, `docs/evidence/screens/37-admin-and-polish/` |
 
 ## Done (release 1)
 | Phase | Result | Evidence |
@@ -129,7 +131,10 @@ to ADR-004 are all Accepted.
    cancel confirmation (order summary); `/account` (five panels); `/profiles` (96px tiles) and
    `/account/profiles`; `/favorites` and `/history` (cover cards, a gone game greyed, the empty
    states); a playing page (cover, start time, heartbeat line); `/login`, `/register`,
-   `/account/recover`, `/account/delete`, `/account/export` and an unknown address (the 404 page);
+   `/account/recover`, `/account/delete` and the "being deleted" page with its code,
+   `/account/export` and a used export link (the "no longer works" page), 16 sign-in attempts
+   for one email within 15 minutes (the "Please wait" page), deleting a profile on `/account/profiles`, an unknown address
+   (the 404 page) and a service stopped with `docker compose stop catalog-service` (the error page);
    as the administrator, `/admin` (three link panels), `/admin/games` and a game (cover, "Danger
    zone"), `/admin/games/new`, `/admin/accounts` and an account, `/admin/audit` (rows of one
    request grouped, "Details" opens). Check focus outlines and text size, and that nothing
@@ -150,6 +155,19 @@ to ADR-004 are all Accepted.
 ## Questions for Debra
 1. **Carried over from DECISION_LOG.md:** the Module 2 project board, and the Module 3 migrations
    for the 28-table ERD (not in `gameflix-auth-service`).
+2. **D-121:** the top bar's profile chip shows the avatar and name only, not the plan name. Keep?
+3. **D-122:** the featured game on a fresh reset is Saltglass (the visible game leaving soonest),
+   not Ember Wastes Run as run 33's example says. Keep the rule, or pin Ember for the demo?
+4. **D-123:** the seed schedules three tier changes (Hollow Crown of Vael, Cinder Crown,
+   Rustline), not one; SPEC-R2 has notes. Accept?
+5. **D-124:** region names ("the United States", …) live in a new column
+   `region_currency.display_name` (migration V9). Accept?
+6. **D-125 to D-127:** the catalog and game pages make more service calls than their ideas'
+   budgets; the game page's short sentences and moved favorite button; the "Sessions" heading
+   and 640px narrow pages. All "Pending review".
+7. **Covers:** 90 of the 100 games still show a generated cover. Generate more with the prompts in
+   `docs/design/gameflix-games.csv`, put them in `cover-originals/` and run
+   `scripts/import-covers.sh`.
 
 ## Resolved on 2026-12-07 (prompt P-10, run 29)
 - Search: each query word may match by word start or by typo on its own; the score is the lowest

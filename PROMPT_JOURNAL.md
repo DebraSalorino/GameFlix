@@ -195,6 +195,8 @@ PROMPT_JOURNAL.md."
 `cover-originals/`.)
 
 **What was produced:** backlog rows 30 to 37, D-114 to D-120, `cover-originals/` git-ignored
-(D-118); runs 30 to 37 (`work/done/30-*` to `work/done/37-*`).
+(D-118); runs 30 to 37 (`work/done/30-*` to `work/done/37-*`), all done and merged; decisions
+D-121 to D-127 (Claude Code, pending review); 1,106 tests and 165 flow checks pass; open
+questions in `docs/STATUS.md`.
 
 **What Debra changed and why:**

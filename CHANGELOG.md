@@ -3,8 +3,7 @@
 One line per user-visible change, newest first within each date.
 
 ## 2.1.0 (2026-12-08: UX backlog, runs 30 to 37)
-
-- Administrator pages: `/admin` as link panels, dense tables that scroll on a phone, the game's cover and a "Danger zone" for Archive and Delist; the audit log groups the rows of one request under a heading and shows the details in a `<details>` element. The sign-in, register, recover, delete, export and error pages sit in one centred panel. No template has an inline style or a colour outside the design values (run 37).
+- Administrator pages: `/admin` as link panels, dense tables that scroll on a phone, the game's cover and a "Danger zone" for Archive and Delist; the audit log groups the rows of one request under a heading and shows the details in a `<details>` element. The recover, delete, export and error pages sit in one centred panel, like sign-in and register (run 30). No template has an inline style or a colour outside the design values (run 37).
 
 - Plans, checkout, account, profiles, favorites, history and the playing page use panels, cover cards and order summaries; no inline styles on these pages (run 36).
 - The game page has a breadcrumb, the cover beside the details, a "Your access" checklist of the five conditions, a leaving-soon notice and "More like this" (run 35).

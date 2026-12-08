@@ -7,9 +7,10 @@
 
 ## 2. A game (`/admin/games/{id}`)
 `AdminPageController.addGameModel` adds `adminCover` (`CoverResolver.cover(slug, coverImage)`),
-shown beside the title. Publish and Back to draft stay together; Archive (`btn-outline-danger`)
-and the delist form (`btn-danger`, with its confirmation box) sit in `div.gf-danger-zone` under a
-red line and the h3 "Danger zone". Details and the tier schedule are panels.
+shown beside the title. Publish and Back to draft stay together; Archive and the delist form
+(with its confirmation box) sit in `div.gf-danger-zone` under a red line and the h3 "Danger
+zone". Both are danger buttons (`btn-outline-danger`, `btn-danger`; the theme draws them the
+same way). Details and the tier schedule are panels.
 
 ## 3. The audit log
 `AuditLogMerger.group(rows)` walks the page's rows once: a row with the same correlation id as

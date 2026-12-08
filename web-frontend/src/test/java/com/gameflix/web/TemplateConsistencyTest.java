@@ -44,7 +44,7 @@ class TemplateConsistencyTest {
 
     // The three shared fragments every page template includes.
     private static final List<String> SHARED_FRAGMENTS = List.of(
-            "fragments :: head", "fragments :: header", "fragments :: footer");
+            "fragments :: head(", "fragments :: header", "fragments :: footer");
 
     /**
      * Rule AC-2 (spec.md "Consistency": no style attribute in any template; idea.md "Done when" 2).
@@ -109,7 +109,7 @@ class TemplateConsistencyTest {
      * Rule AC-3 (spec.md "Consistency"; idea.md "Done when" 3): every page template includes the
      * shared head, top bar and footer.
      * Sends: nothing; reads every template except fragments.html and admin/fields.html.
-     * Expects: each contains "fragments :: head", "fragments :: header" and "fragments :: footer";
+     * Expects: each contains "fragments :: head(" (the bracket tells it apart from "header"), "fragments :: header" and "fragments :: footer";
      * the message names each file and the missing fragment. At least 30 page templates are read,
      * so a wrong folder cannot pass by reading nothing.
      */

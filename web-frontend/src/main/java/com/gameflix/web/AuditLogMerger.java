@@ -66,6 +66,9 @@ public class AuditLogMerger {
      * the same correlation id came from one request and share one heading. A row without a
      * correlation id is a group of its own.
      *
+     * <p>static: it only reads its argument and keeps no state, so it needs no instance; the
+     * controller calls it as {@code AuditLogMerger.group(rows)}.
+     *
      * @param rows the page's rows, in order
      * @return the groups, in the same order
      */
